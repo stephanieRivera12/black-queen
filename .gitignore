@@ -1,0 +1,6 @@
+# macOS
+.DS_Store
+
+# Configuración local de Claude Code (permisos y ajustes personales)
+.claude/settings.local.json
+.claude/.cc-writes/
