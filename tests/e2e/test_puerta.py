@@ -1,6 +1,8 @@
 import json
 import os
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,8 @@ from pathlib import Path
 from tests.contexto import RAIZ, leer_ejemplo
 from tests.mutaciones import MUTACIONES, aplicar
 
+SHELL_POSIX = shutil.which("sh") or "/bin/sh"
+MOTIVO_SIN_SHEBANG = "los interpretes falsos dependen de #!/bin/sh y bit ejecutable (solo POSIX)"
 LANZADOR = RAIZ / "plugin" / "scripts" / "lanzador"
 PUERTA = RAIZ / "plugin" / "scripts" / "puerta_redactor.py"
 EVENTO_REDACTOR = '{"agent_type":"black-queen:redactor-prd","stop_hook_active":false}'
@@ -28,7 +32,7 @@ def ejecutar(proyecto, entrada):
 def ejecutar_lanzador(ruta_path, *argumentos):
     entorno = dict(os.environ, PATH=str(ruta_path))
     return subprocess.run(
-        ["/bin/sh", str(LANZADOR), *argumentos],
+        [SHELL_POSIX, str(LANZADOR), *argumentos],
         capture_output=True, encoding="utf-8", env=entorno,
     )
 
@@ -113,12 +117,14 @@ class TestLanzador(unittest.TestCase):
         self.assertEqual(resultado.returncode, 0)
         self.assertIn("no se encontro Python 3.9+", resultado.stderr)
 
+    @unittest.skipIf(sys.platform == "win32", MOTIVO_SIN_SHEBANG)
     def test_interprete_roto_se_omite_y_sin_otro_avisa(self):
         self.escribir_interprete("python3", "exit 1")
         resultado = ejecutar_lanzador(self.vacio, "x")
         self.assertEqual(resultado.returncode, 0)
         self.assertIn("no se encontro Python 3.9+", resultado.stderr)
 
+    @unittest.skipIf(sys.platform == "win32", MOTIVO_SIN_SHEBANG)
     def test_interprete_roto_cae_al_siguiente_con_argumentos(self):
         self.escribir_interprete("python3", "exit 1")
         self.escribir_interprete("python", 'echo "usado $1"')
