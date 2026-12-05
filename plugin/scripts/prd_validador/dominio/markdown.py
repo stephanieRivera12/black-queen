@@ -1,0 +1,168 @@
+"""Lectura de un PRD en Markdown: encabezado, secciones, tablas y viñetas."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from itertools import groupby
+from typing import Mapping, Optional, Sequence, Tuple
+
+from prd_validador.constantes import (
+    BARRA_ESCAPADA, BARRA_TABLA, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
+    MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
+    PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_PALABRA,
+    PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
+    PREFIJO_SUBSECCION, SEPARADOR_LINEAS,
+)
+from prd_validador.dominio.tipos import (
+    CodigoError, Documento, ErrorValidacion, Linea, Seccion,
+)
+
+
+@dataclass(frozen=True)
+class FilaTabla:
+    linea: int
+    celdas: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class Tabla:
+    encabezados: Tuple[str, ...]
+    filas: Tuple[FilaTabla, ...]
+
+
+@dataclass(frozen=True)
+class Cabecera:
+    numero: int
+    linea: int
+    titulo: str
+
+
+def parsear(texto: str) -> Documento:
+    lineas = tuple(
+        Linea(numero, contenido)
+        for numero, contenido in enumerate(texto.split(SEPARADOR_LINEAS), start=1)
+    )
+    fin = _linea_fin_encabezado(lineas)
+    encabezado = _leer_encabezado(lineas[1:fin - 1]) if fin else None
+    secciones = _agrupar_secciones(lineas[fin:])
+    return Documento(encabezado, fin, secciones, lineas)
+
+
+def cabeceras_de_seccion(doc: Documento) -> Tuple[Cabecera, ...]:
+    return _cabeceras(doc.lineas[doc.linea_fin_encabezado:])
+
+
+def subsecciones(seccion: Seccion) -> Tuple[Seccion, ...]:
+    cuerpo = seccion.cuerpo
+    inicios = [i for i, l in enumerate(cuerpo) if l.texto.startswith(PREFIJO_SUBSECCION)]
+    fines = inicios[1:] + [len(cuerpo)]
+    return tuple(
+        Seccion(
+            NUMERO_SUBSECCION,
+            cuerpo[inicio].texto[len(PREFIJO_SUBSECCION):].strip(),
+            cuerpo[inicio].numero,
+            cuerpo[inicio + 1:fin],
+        )
+        for inicio, fin in zip(inicios, fines)
+    )
+
+
+def tablas(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
+    bloques = (tuple(grupo) for es_fila, grupo in groupby(lineas, _es_fila_tabla) if es_fila)
+    return tuple(_armar_tabla(bloque) for bloque in bloques if _tiene_separador(bloque))
+
+
+def vinetas(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
+    return tuple(l for l in lineas if re.match(PATRON_VINETA, l.texto))
+
+
+def contar_palabras(texto: str) -> int:
+    return sum(1 for token in texto.split() if re.search(PATRON_PALABRA, token))
+
+
+def contar_marcas(doc: Documento) -> int:
+    return sum(l.texto.count(MARCA_POR_ACLARAR) for l in doc.lineas)
+
+
+def error(codigo: str, linea: int, **campos: object) -> ErrorValidacion:
+    mensaje, arreglo = MENSAJES[codigo]
+    return ErrorValidacion(
+        CodigoError(codigo), linea, mensaje.format(**campos), arreglo.format(**campos)
+    )
+
+
+def _linea_fin_encabezado(lineas: Sequence[Linea]) -> int:
+    if lineas[0].texto.strip() != DELIMITADOR_ENCABEZADO:
+        return 0
+    cierre = next(
+        (l.numero for l in lineas[1:] if l.texto.strip() == DELIMITADOR_ENCABEZADO), 0
+    )
+    return cierre
+
+
+def _leer_encabezado(lineas: Sequence[Linea]) -> Mapping[str, str]:
+    pares = (_par_clave_valor(l.texto) for l in lineas)
+    return {clave: valor for clave, valor in (p for p in pares if p is not None)}
+
+
+def _par_clave_valor(texto: str) -> Optional[Tuple[str, str]]:
+    sin_comentario = re.sub(PATRON_COMENTARIO, "", texto)
+    clave, separador, valor = sin_comentario.partition(":")
+    if not separador or not clave.strip():
+        return None
+    return clave.strip(), valor.strip()
+
+
+def _cabeceras(lineas: Sequence[Linea]) -> Tuple[Cabecera, ...]:
+    return tuple(
+        Cabecera(int(m.group(1)), l.numero, l.texto.rstrip()[len(PREFIJO_SECCION):])
+        for l in lineas
+        for m in [re.match(PATRON_CABECERA_SECCION, l.texto)]
+        if m
+    )
+
+
+def _agrupar_secciones(lineas: Sequence[Linea]) -> Mapping[int, Seccion]:
+    cabeceras = _cabeceras(lineas)
+    secciones = {}
+    for indice, cabecera in enumerate(cabeceras):
+        fin = cabeceras[indice + 1].linea - 1 if indice + 1 < len(cabeceras) else lineas[-1].numero
+        cuerpo = tuple(l for l in lineas if cabecera.linea < l.numero <= fin)
+        secciones.setdefault(
+            cabecera.numero, Seccion(cabecera.numero, cabecera.titulo, cabecera.linea, cuerpo)
+        )
+    return secciones
+
+
+def _es_fila_tabla(linea: Linea) -> bool:
+    return linea.texto.strip().startswith(BARRA_TABLA)
+
+
+def _celdas(texto: str) -> Tuple[str, ...]:
+    interior = texto.strip()[len(BARRA_TABLA):]
+    if interior.endswith(BARRA_TABLA) and not interior.endswith(BARRA_ESCAPADA):
+        interior = interior[:-len(BARRA_TABLA)]
+    partes = re.split(PATRON_BARRA_SIN_ESCAPAR, interior)
+    return tuple(p.strip().replace(BARRA_ESCAPADA, BARRA_TABLA) for p in partes)
+
+
+def _tiene_separador(bloque: Sequence[Linea]) -> bool:
+    return len(bloque) >= 2 and all(
+        re.match(PATRON_SEPARADOR_TABLA, celda) for celda in _celdas(bloque[1].texto)
+    )
+
+
+def _armar_tabla(bloque: Sequence[Linea]) -> Tabla:
+    encabezados = _celdas(bloque[0].texto)
+    return Tabla(
+        encabezados,
+        tuple(FilaTabla(l.numero, _celdas_por_columna(encabezados, l.texto)) for l in bloque[2:]),
+    )
+
+
+def _celdas_por_columna(encabezados: Sequence[str], texto: str) -> Mapping[str, str]:
+    celdas = _celdas(texto)
+    return {
+        nombre: celdas[posicion] if posicion < len(celdas) else ""
+        for posicion, nombre in enumerate(encabezados)
+    }
