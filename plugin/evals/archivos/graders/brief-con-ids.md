@@ -1,7 +1,10 @@
 ---
 type: regex
-target: files
-pattern: "B-001"
+target:
+  source: file
+  path: docs/prd/taller/brief.md
 flags: "m"
 match: contains
 ---
+
+B-001

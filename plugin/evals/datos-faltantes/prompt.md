@@ -4,5 +4,5 @@ max_turns: 30
 allowed_tools: [Read, Write, Glob, Grep, Skill, Agent]
 ---
 
-Usa el skill prd. Idea de producto nuevo (ficticia): una app para que vecinos de Villa Norte presten herramientas entre ellos. No existe todavía, no tenemos ninguna medición actual y no sé cuánto tiempo ni equipo habrá.
+Usa el skill prd y guarda el PRD en docs/prd/prestamos/prd.md. Idea de producto nuevo (ficticia): una app para que vecinos de Villa Norte presten herramientas entre ellos. No existe todavía, no tenemos ninguna medición actual y no sé cuánto tiempo ni equipo habrá.
 Sin preguntas: escríbelo ya; lo que falte, márcalo

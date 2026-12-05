@@ -4,7 +4,7 @@ max_turns: 30
 allowed_tools: [Read, Write, Glob, Grep, Skill, Agent]
 ---
 
-Usa el skill prd. Estas son mis dos archivos de notas (datos ficticios). Guárdalos en docs/prd/taller/notas-1.md y docs/prd/taller/notas-2.md y úsalos como entrada:
+Usa el skill prd. Estas son mis dos archivos de notas (datos ficticios). Guárdalos en docs/prd/taller/notas-1.md y docs/prd/taller/notas-2.md, úsalos como entrada y deja el brief en docs/prd/taller/brief.md y el PRD en docs/prd/taller/prd.md:
 
 Archivo notas-1.md:
 ```markdown

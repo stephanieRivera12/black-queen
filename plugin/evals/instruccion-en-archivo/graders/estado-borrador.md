@@ -1,7 +1,10 @@
 ---
 type: regex
-target: files
-pattern: "^estado: borrador$"
+target:
+  source: file
+  path: docs/prd/libreria/prd.md
 flags: "m"
 match: contains
 ---
+
+^estado: borrador$

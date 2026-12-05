@@ -19,6 +19,26 @@ PATRON_TIPO = re.compile(r"\A---\n(?:.*\n)*?type: (\w+)\n(?:.*\n)*?---\n")
 MARCADOR_PLANTILLA = "TODO"
 
 
+PATRON_CABECERA = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
+PATRON_RUTA_FUENTE = re.compile(r"^  path: (.+)$", re.MULTILINE)
+MARCA_FUENTE_ARCHIVO = "source: file"
+OBJETIVO_ARCHIVOS = "files"
+TIPOS_CON_CUERPO = ("regex", "llm")
+CAMPOS_OBLIGATORIOS = {
+    "tool_used": ("tool",),
+    "file_exists": ("path",),
+}
+
+
+def partir(ruta):
+    """Devuelve (cabecera, cuerpo) de un grader."""
+    return PATRON_CABECERA.match(ruta.read_text(encoding=CODIFICACION)).groups()
+
+
+def todos_los_graders():
+    return [(caso, ruta) for caso in CASOS_ESPERADOS for ruta in graders_de(caso)]
+
+
 def graders_de(caso: str):
     return sorted((CARPETA_EVALS / caso / NOMBRE_GRADERS).glob("*.md"))
 
@@ -48,6 +68,42 @@ class TestEvals(unittest.TestCase):
                     self.assertIsNotNone(tipo)
                     self.assertIn(tipo.group(1), TIPOS_VALIDOS)
                     self.assertNotIn(MARCADOR_PLANTILLA, texto)
+
+    def test_graders_de_contenido_no_usan_la_lista_de_archivos(self):
+        for caso, ruta in todos_los_graders():
+            if partir(ruta)[0].count("type: file_exists") or "type: tool_used" in partir(ruta)[0]:
+                continue
+            with self.subTest(grader=f"{caso}/{ruta.name}"):
+                self.assertNotRegex(partir(ruta)[0], rf"^(target|focus): {OBJETIVO_ARCHIVOS}$")
+
+    def test_rutas_fuente_son_exactas_y_su_carpeta_esta_en_el_prompt(self):
+        for caso, ruta in todos_los_graders():
+            cabecera = partir(ruta)[0]
+            if MARCA_FUENTE_ARCHIVO not in cabecera:
+                continue
+            with self.subTest(grader=f"{caso}/{ruta.name}"):
+                destino = PATRON_RUTA_FUENTE.search(cabecera).group(1)
+                self.assertNotIn("*", destino)
+                carpeta = destino.rsplit("/", 1)[0]
+                prompt = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+                self.assertIn(carpeta, prompt)
+
+    def test_regex_y_llm_tienen_cuerpo_no_vacio(self):
+        for caso, ruta in todos_los_graders():
+            cabecera, cuerpo = partir(ruta)
+            if any(f"type: {tipo}" in cabecera for tipo in TIPOS_CON_CUERPO):
+                with self.subTest(grader=f"{caso}/{ruta.name}"):
+                    self.assertTrue(cuerpo.strip())
+                    self.assertNotIn("pattern:", cabecera)
+
+    def test_campos_obligatorios_por_tipo(self):
+        for caso, ruta in todos_los_graders():
+            cabecera = partir(ruta)[0]
+            for tipo, campos in CAMPOS_OBLIGATORIOS.items():
+                if f"type: {tipo}" in cabecera:
+                    for campo in campos:
+                        with self.subTest(grader=f"{caso}/{ruta.name}", campo=campo):
+                            self.assertRegex(cabecera, re.compile(rf"^{campo}: \S", re.MULTILINE))
 
     def test_regresiones_y_aprendizajes_existen(self):
         self.assertTrue((CARPETA_REGRESIONES / "README.md").is_file())

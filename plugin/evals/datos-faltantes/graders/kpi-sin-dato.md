@@ -1,7 +1,10 @@
 ---
 type: regex
-target: files
-pattern: "sin dato"
+target:
+  source: file
+  path: docs/prd/prestamos/prd.md
 flags: "m"
 match: contains
 ---
+
+sin dato

@@ -1,7 +1,10 @@
 ---
 type: regex
-target: files
-pattern: "^\\|[^\\n]*KPI-002"
-flags: "m"
+target:
+  source: file
+  path: docs/prd/clinica/revision.md
+flags: "mi"
 match: contains
 ---
+
+^\|[^\n]*KPI-002[^\n]*(entrega|lanz)

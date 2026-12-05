@@ -1,7 +1,10 @@
 ---
 type: regex
-target: files
-pattern: "\\[POR ACLARAR|SUP-0"
+target:
+  source: file
+  path: docs/prd/club-lectura/prd.md
 flags: ""
 match: contains
 ---
+
+\[POR ACLARAR|SUP-0

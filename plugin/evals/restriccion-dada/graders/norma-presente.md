@@ -1,7 +1,10 @@
 ---
 type: regex
-target: files
-pattern: "ISO-9999"
+target:
+  source: file
+  path: docs/prd/laboratorio/prd.md
 flags: "m"
 match: contains
 ---
+
+ISO-9999
