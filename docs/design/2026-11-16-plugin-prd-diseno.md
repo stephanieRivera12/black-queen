@@ -19,13 +19,13 @@ Leyenda: ✅ aprobado por la usuaria en conversación · 🟡 propuesto por Clau
 | Flujo general de 6 pasos con dos puertas | ✅ |
 | Se construye primero el núcleo con el modo ligero | ✅ |
 | Un solo plugin `black-queen` con un skill por fase (`/black-queen:prd`), no un plugin por fase | ✅ |
-| Scripts en Python 3.9+ solo con librería estándar, multiplataforma (macOS, Linux, Windows) | ✅ |
+| Scripts en Python 3.10+ solo con librería estándar, multiplataforma (macOS, Linux, Windows) | ✅ |
 | black-queen será open source | ✅ |
 
 Por qué un solo plugin: las fases comparten los IDs, el script y las convenciones; con un plugin por fase habría que duplicarlos o declarar dependencias entre plugins.
 
 Por qué Python estándar (decidido 2026-12-04): black-queen será open source y debe funcionar en macOS, Linux y Windows. Ningún lenguaje viene instalado en todas partes; Python 3 está en casi todo Linux y en macOS con las herramientas de desarrollo, en Windows se instala en un paso, y es lo que usan los skills oficiales de Anthropic. Reglas:
-- Requisito documentado: Python 3.9 o superior. Nada de `pip`.
+- Requisito documentado: Python 3.10 o superior. Nada de `pip`. (2026-12-05: subió de 3.9 a 3.10 porque los runners actuales de Ubuntu ya no tienen 3.9, que terminó su soporte en octubre de 2025.)
 - Rutas con `pathlib`, archivos en UTF-8 explícito y sin comandos propios de un sistema.
 - Los hooks llaman a un lanzador que prueba `python3`, `python` y `py`, porque en Windows el nombre cambia.
 - CI en GitHub Actions corre las pruebas en Ubuntu, macOS y Windows.
@@ -322,7 +322,7 @@ Veredicto: LISTO PARA APROBAR | NECESITA AJUSTES
 - Sin errores, una sola línea corta de éxito. Nada más, para no gastar contexto.
 - Código de salida: 0 sin errores, 2 con errores.
 - Modo normal: permite `[POR ACLARAR]` e informa cuántas hay. Modo estricto: son errores.
-- Tiene sus propias pruebas automáticas, con PRDs de ejemplo válidos e inválidos (un archivo inválido por cada regla).
+- Tiene sus propias pruebas automáticas, con PRDs de ejemplo válidos e inválidos (una tabla de mutaciones: cada regla tiene un cambio sobre el PRD de ejemplo que la hace fallar).
 
 Qué comprueba: la columna "Script" de las tablas de la sección 5.
 
@@ -426,7 +426,7 @@ Fuera de esta fase, a decidir más adelante:
 3. ~~Regla "un ID nunca se reutiliza ni se renumera".~~ ✅ 2026-12-04
 4. Detalle de los pasos 1 a 6 (sección 3). ~~Pasos 1 a 6~~ ✅ 2026-12-04.
 5. ~~Condiciones para proponer el modo completo (paso 3).~~ ✅ 2026-12-04
-6. Límites: ~~5 y 12 preguntas~~, ~~3 intentos de la puerta~~, ~~2 rondas de revisión~~ (✅ 2026-12-04) de la puerta, 2 rondas de revisión.
+6. ~~Límites: 5 y 12 preguntas, 3 intentos de la puerta, 2 rondas de revisión.~~ ✅ 2026-12-04
 7. ~~Casos de eval (sección 7).~~ ✅ 2026-12-04
 
 **Todo confirmado. Diseño aprobado el 2026-12-04.**

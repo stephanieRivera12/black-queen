@@ -1,0 +1,22 @@
+#!/bin/sh
+# Ejecuta el primer interprete de Python 3.10+ que funcione, con los argumentos recibidos.
+# Sin Python util no bloquea al agente: avisa por stderr y sale con 0.
+funciona() {
+  "$@" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1
+}
+if funciona python3; then
+  exec python3 "$@"
+elif funciona python; then
+  exec python "$@"
+fi
+# macOS trae un python3 3.9 en /usr/bin: se prueban tambien los nombres con version.
+for version in 14 13 12 11 10; do
+  if funciona "python3.$version"; then
+    exec "python3.$version" "$@"
+  fi
+done
+if funciona py -3; then
+  exec py -3 "$@"
+fi
+echo "black-queen: no se encontro Python 3.10+ (python3, python3.1X o py). Instalalo para activar la validacion del PRD." >&2
+exit 0
