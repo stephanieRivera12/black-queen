@@ -159,6 +159,23 @@ PRIMERA_LINEA = 1
 PRIORIDAD_ALTA = "P1"
 MIN_CRITERIOS_P1 = 2
 
+# --- Sección 7 ----------------------------------------------------------
+NUMERO_SECCION_REQUISITOS = 7
+SUBSECCION_FUNCIONALES = "Funcionales"
+SUBSECCION_NO_FUNCIONALES = "No funcionales"
+SUBSECCION_RESTRICCIONES = "Restricciones dadas"
+COLUMNA_REQUISITO = "Requisito"
+COLUMNA_HISTORIA = "Historia"
+COLUMNA_CATEGORIA = "Categoría"
+COLUMNAS_RESTRICCION: Tuple[str, ...] = ("ID", "Restricción", "Origen")
+INICIOS_EARS: Tuple[str, ...] = ("cuando ", "mientras ", "si ", "donde ", "el sistema debe")
+INICIO_CONDICIONAL = "si "
+CONECTOR_SI = " entonces "
+FRASE_OBLIGATORIA = "el sistema debe"
+CATEGORIAS_NFR: Tuple[str, ...] = (
+    "rendimiento", "seguridad", "privacidad", "accesibilidad", "disponibilidad",
+)
+
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
 ARC_02 = "ARC-02"

@@ -139,4 +139,14 @@ Segmentos: SEG-002
         "- **CA-2** Dado que el negocio programa un recordatorio, cuando la fecha elegida ya pasó, entonces recibe un aviso que explica que debe elegir una fecha futura.\n",
         "",
     ),
+    "REQ-01": Mutacion(
+        "El sistema debe permitir programar un recordatorio de pago con una fecha futura.",
+        "Permitir programar un recordatorio de pago con una fecha futura.",
+    ),
+    "REQ-02": Mutacion(
+        "El sistema debe mostrar el estado de envío de cada recordatorio. | US-004 |",
+        "El sistema debe mostrar el estado de envío de cada recordatorio. | US-009 |",
+    ),
+    "REQ-03": Mutacion("| NFR-001 | Privacidad |", "| NFR-001 | Rapidez |"),
+    "RST-01": Mutacion("| Decisión previa de la usuaria |", "|  |"),
 }

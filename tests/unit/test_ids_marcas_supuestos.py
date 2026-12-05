@@ -116,7 +116,9 @@ class TestSupuestos(unittest.TestCase):
         self.assertEqual(codigos(texto), [])
 
     def test_sin_seccion_8_las_reglas_callan(self):
-        texto = leer_ejemplo().replace("## 8. Supuestos, riesgos y preguntas abiertas\n", "")
+        # Se quita la sección entera: solo el título dejaría su tabla dentro de la sección 7.
+        ejemplo = leer_ejemplo()
+        texto = ejemplo[:ejemplo.index("## 8. ")] + ejemplo[ejemplo.index("## 9. "):]
         self.assertEqual(codigos(texto), ["SEC-01"])
 
     def test_riesgo_vacio_da_SUP_01(self):
