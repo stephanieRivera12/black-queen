@@ -66,6 +66,26 @@ class TestPuerta(unittest.TestCase):
         self.assertEqual(self.estado()["fallos"], 3)
         self.assertTrue(self.estado()["errores_restantes"])
 
+    def test_corrida_interrumpida_con_fallos_a_medias_sigue_contando(self):
+        self.preparar(aplicar(leer_ejemplo(), MUTACIONES["ENC-03"]))
+        estado = self.estado()
+        estado["fallos"] = 2
+        (self.proyecto / RUTA_ESTADO).write_text(json.dumps(estado), encoding="utf-8")
+        resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(self.estado()["fallos"], 3)
+
+    def test_ruta_con_traversal_en_estado(self):
+        fuera = self.proyecto.parent / "fuera-del-proyecto"
+        fuera.mkdir(exist_ok=True)
+        self.addCleanup(shutil.rmtree, fuera, ignore_errors=True)
+        (fuera / "prd.md").write_text(aplicar(leer_ejemplo(), MUTACIONES["ENC-03"]), encoding="utf-8")
+        estado = {"ruta_prd": f"../{fuera.name}/prd.md", "fallos": 0, "errores_restantes": []}
+        (self.proyecto / RUTA_ESTADO).write_text(json.dumps(estado), encoding="utf-8")
+        resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(self.estado()["fallos"], 0)
+
     def test_valido_deja_terminar(self):
         self.preparar(leer_ejemplo())
         resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
