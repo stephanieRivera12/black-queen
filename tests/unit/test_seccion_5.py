@@ -103,6 +103,7 @@ class TestRecorte(unittest.TestCase):
 
     def test_capacidad_con_comas_se_acepta_si_esta_en_dentro(self):
         texto = leer_ejemplo().replace("Ver el estado de los recordatorios enviados", "Ver estados, fechas y montos")
+        texto = texto.replace("Reintentar un envío fallido una vez, Ver estados", "Ver estados")
         self.assertEqual(codigos(texto), [])
 
     def test_el_recorte_es_opcional(self):
