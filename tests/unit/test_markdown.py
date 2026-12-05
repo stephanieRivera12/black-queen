@@ -1,7 +1,15 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from tests.contexto import leer_ejemplo
+from tests.mutaciones import MUTACIONES, aplicar
+from prd_validador.adaptadores.archivo import FuenteArchivoUtf8
+from prd_validador.aplicacion.validar import validar_ruta
+from prd_validador.dominio.tipos import Modo, RutaPrd
 from prd_validador.dominio.markdown import contar_palabras, parsear, tablas
+
+BOM = "\ufeff"
 
 TABLA_KPI = (
     "| ID | KPI | Línea base | Objetivo | Plazo | Cómo se mide |\n"
@@ -37,6 +45,20 @@ class TestMarkdown(unittest.TestCase):
 
     def test_contar_palabras(self):
         self.assertEqual(contar_palabras("Hola, mundo  feliz"), 3)
+
+    def test_crlf_y_bom_validan_igual(self):
+        originales = (leer_ejemplo(), aplicar(leer_ejemplo(), MUTACIONES["ENC-03"]))
+        for original in originales:
+            with self.subTest(valido=original == originales[0]):
+                self.assertEqual(
+                    self._validar(original), self._validar(BOM + original.replace("\n", "\r\n"))
+                )
+
+    def _validar(self, texto):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "prd.md"
+            ruta.write_bytes(texto.encode("utf-8"))
+            return validar_ruta(RutaPrd(ruta), Modo.NORMAL, FuenteArchivoUtf8())
 
 
 if __name__ == "__main__":

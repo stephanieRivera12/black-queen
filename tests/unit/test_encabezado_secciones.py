@@ -1,3 +1,4 @@
+import time
 import unittest
 
 from tests.contexto import leer_ejemplo
@@ -7,6 +8,8 @@ from prd_validador.dominio.tipos import Modo
 from prd_validador.dominio.validador import validar_documento
 
 MODO_ESTRICTO_PARA = {"ACL-01"}
+CANTIDAD_DE_CABECERAS = 20_000
+TIEMPO_MAXIMO_SEGUNDOS = 5
 
 
 def codigos(texto, modo=Modo.NORMAL):
@@ -38,6 +41,13 @@ class TestEncabezadoYSecciones(unittest.TestCase):
     def test_seccion_repetida_da_SEC_03(self):
         texto = leer_ejemplo() + "\n## 4. Objetivos y KPI esperados\n"
         self.assertIn("SEC-03", codigos(texto))
+
+    def test_muchas_cabeceras_se_validan_en_tiempo_lineal(self):
+        texto = leer_ejemplo() + "## 1\n" * CANTIDAD_DE_CABECERAS
+        inicio = time.monotonic()
+        resultado = validar_documento(parsear(texto), Modo.NORMAL)
+        self.assertLess(time.monotonic() - inicio, TIEMPO_MAXIMO_SEGUNDOS)
+        self.assertIn("SEC-03", {e.codigo for e in resultado.errores})
 
 
 if __name__ == "__main__":

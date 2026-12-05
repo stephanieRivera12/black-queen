@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from prd_validador.constantes import FORMATO_MOTIVO_TAMANO
 from prd_validador.dominio.tipos import RutaPrd
 
 
@@ -13,7 +14,7 @@ class ArchivoIlegible(Exception):
 
 class ArchivoDemasiadoGrande(ArchivoIlegible):
     def __init__(self, tamano: int, maximo: int) -> None:
-        super().__init__(f"{tamano} > {maximo}")
+        super().__init__(FORMATO_MOTIVO_TAMANO.format(tamano=tamano, maximo=maximo))
         self.tamano = tamano
         self.maximo = maximo
 

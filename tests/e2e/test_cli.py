@@ -7,9 +7,6 @@ from pathlib import Path
 
 from tests.contexto import SCRIPTS, leer_ejemplo
 from tests.mutaciones import MUTACIONES, aplicar
-from prd_validador.adaptadores.archivo import FuenteArchivoUtf8
-from prd_validador.aplicacion.validar import validar_ruta
-from prd_validador.dominio.tipos import Modo, RutaPrd
 
 CLI = SCRIPTS / "validar_prd.py"
 LINEA_DE_ERROR = re.compile(r"^[A-Z]{3}-\d{2} línea \d+: .+\. Arreglo: .+$")
@@ -65,19 +62,6 @@ class TestCli(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("ENC-01", r.stdout)
         self.assertNotIn("Traceback", r.stderr)
-
-    def test_crlf_y_bom_validan_igual(self):
-        original = leer_ejemplo()
-        windows = "﻿" + original.replace("\n", "\r\n")
-        ruta_a = self.dir / "a.md"
-        ruta_b = self.dir / "b.md"
-        ruta_a.write_bytes(original.encode("utf-8"))
-        ruta_b.write_bytes(windows.encode("utf-8"))
-        fuente = FuenteArchivoUtf8()
-        self.assertEqual(
-            validar_ruta(RutaPrd(ruta_a), Modo.NORMAL, fuente),
-            validar_ruta(RutaPrd(ruta_b), Modo.NORMAL, fuente),
-        )
 
     def test_archivo_demasiado_grande_da_ARC_02(self):
         from prd_validador.constantes import TAMANO_MAXIMO_BYTES

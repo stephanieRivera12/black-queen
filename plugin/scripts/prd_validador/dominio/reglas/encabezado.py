@@ -6,8 +6,9 @@ from typing import Callable, Iterable, Mapping, Tuple
 
 from prd_validador.constantes import (
     CAMPO_ENTRADA, CAMPO_ESTADO, CAMPO_FECHA, CAMPO_MODO, CAMPO_VERSION,
-    CAMPOS_ENCABEZADO, ESPERADO_FECHA, ESPERADO_UNO_DE, ESPERADO_VERSION,
-    LINEA_INICIAL, PATRON_FECHA, PATRON_VERSION, VALORES_ENTRADA,
+    CAMPOS_ENCABEZADO, ENC_01, ENC_02, ENC_03, ESPERADO_FECHA, ESPERADO_UNO_DE, ESPERADO_VERSION,
+    LINEA_INICIAL, PATRON_FECHA, PATRON_VERSION, SEPARADOR_CLAVE_VALOR,
+    SEPARADOR_VALORES, VALORES_ENTRADA,
     VALORES_ESTADO, VALORES_MODO, VERSION_MINIMA,
 )
 from prd_validador.dominio.markdown import error
@@ -21,7 +22,7 @@ def _pertenece(valores: Tuple[str, ...]) -> Predicado:
 
 
 def _uno_de(valores: Tuple[str, ...]) -> str:
-    return ESPERADO_UNO_DE.format(valores=", ".join(valores))
+    return ESPERADO_UNO_DE.format(valores=SEPARADOR_VALORES.join(valores))
 
 
 def _es_version(valor: str) -> bool:
@@ -51,14 +52,14 @@ COMPROBACIONES: Mapping[str, Tuple[Predicado, str]] = {
 def _linea_del_campo(doc: Documento, campo: str) -> int:
     return next(
         (l.numero for l in doc.lineas[:doc.linea_fin_encabezado]
-         if l.texto.lstrip().startswith(campo + ":")),
+         if l.texto.lstrip().startswith(campo + SEPARADOR_CLAVE_VALOR)),
         LINEA_INICIAL,
     )
 
 
 def regla_encabezado_presente(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     if doc.encabezado is None:
-        yield error("ENC-01", LINEA_INICIAL)
+        yield error(ENC_01, LINEA_INICIAL)
 
 
 def regla_campos_completos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -66,7 +67,7 @@ def regla_campos_completos(doc: Documento, modo: Modo) -> Iterable[ErrorValidaci
         return
     for campo in CAMPOS_ENCABEZADO:
         if campo not in doc.encabezado:
-            yield error("ENC-02", LINEA_INICIAL, campo=campo)
+            yield error(ENC_02, LINEA_INICIAL, campo=campo)
 
 
 def regla_valores_validos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -75,7 +76,7 @@ def regla_valores_validos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacio
     for campo, (es_valido, esperado) in COMPROBACIONES.items():
         valor = doc.encabezado.get(campo)
         if valor is not None and not es_valido(valor):
-            yield error("ENC-03", _linea_del_campo(doc, campo),
+            yield error(ENC_03, _linea_del_campo(doc, campo),
                         campo=campo, valor=valor, esperado=esperado)
 
 

@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from prd_validador.aplicacion.puertos import ArchivoDemasiadoGrande, ArchivoIlegible
 from prd_validador.constantes import (
-    CODIFICACION_CON_BOM, FIN_DE_LINEA_WINDOWS, SEPARADOR_LINEAS,
-    TAMANO_MAXIMO_BYTES,
+    CODIFICACION_CON_BOM, FIN_DE_LINEA_WINDOWS, MOTIVO_NO_UTF8,
+    SEPARADOR_LINEAS, TAMANO_MAXIMO_BYTES,
 )
 from prd_validador.dominio.tipos import RutaPrd
-
-MOTIVO_NO_UTF8 = "el archivo no está en UTF-8"
 
 
 class FuenteArchivoUtf8:

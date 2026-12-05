@@ -7,11 +7,11 @@ from itertools import groupby
 from typing import Mapping, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
-    BARRA_ESCAPADA, BARRA_TABLA, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
+    BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
     MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
     PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
-    PREFIJO_SUBSECCION, SEPARADOR_LINEAS,
+    PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS,
 )
 from prd_validador.dominio.tipos import (
     CodigoError, Documento, ErrorValidacion, Linea, Seccion,
@@ -106,8 +106,8 @@ def _leer_encabezado(lineas: Sequence[Linea]) -> Mapping[str, str]:
 
 
 def _par_clave_valor(texto: str) -> Optional[Tuple[str, str]]:
-    sin_comentario = re.sub(PATRON_COMENTARIO, "", texto)
-    clave, separador, valor = sin_comentario.partition(":")
+    sin_comentario = re.sub(PATRON_COMENTARIO, CADENA_VACIA, texto)
+    clave, separador, valor = sin_comentario.partition(SEPARADOR_CLAVE_VALOR)
     if not separador or not clave.strip():
         return None
     return clave.strip(), valor.strip()
@@ -124,14 +124,15 @@ def _cabeceras(lineas: Sequence[Linea]) -> Tuple[Cabecera, ...]:
 
 def _agrupar_secciones(lineas: Sequence[Linea]) -> Mapping[int, Seccion]:
     cabeceras = _cabeceras(lineas)
-    secciones = {}
-    for indice, cabecera in enumerate(cabeceras):
-        fin = cabeceras[indice + 1].linea - 1 if indice + 1 < len(cabeceras) else lineas[-1].numero
-        cuerpo = tuple(l for l in lineas if cabecera.linea < l.numero <= fin)
-        secciones.setdefault(
-            cabecera.numero, Seccion(cabecera.numero, cabecera.titulo, cabecera.linea, cuerpo)
-        )
-    return secciones
+    primera_linea = lineas[0].numero if lineas else 0
+    inicios = tuple(c.linea - primera_linea for c in cabeceras)
+    fines = inicios[1:] + (len(lineas),)
+    secciones = tuple(
+        Seccion(c.numero, c.titulo, c.linea, lineas[inicio + 1:fin])
+        for c, inicio, fin in zip(cabeceras, inicios, fines)
+    )
+    # Al recorrer al revés, la primera aparición de cada número es la que queda.
+    return {s.numero: s for s in reversed(secciones)}
 
 
 def _es_fila_tabla(linea: Linea) -> bool:
@@ -163,6 +164,6 @@ def _armar_tabla(bloque: Sequence[Linea]) -> Tabla:
 def _celdas_por_columna(encabezados: Sequence[str], texto: str) -> Mapping[str, str]:
     celdas = _celdas(texto)
     return {
-        nombre: celdas[posicion] if posicion < len(celdas) else ""
+        nombre: celdas[posicion] if posicion < len(celdas) else CADENA_VACIA
         for posicion, nombre in enumerate(encabezados)
     }
