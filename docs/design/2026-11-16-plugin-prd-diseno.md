@@ -322,7 +322,7 @@ Veredicto: LISTO PARA APROBAR | NECESITA AJUSTES
 - Sin errores, una sola línea corta de éxito. Nada más, para no gastar contexto.
 - Código de salida: 0 sin errores, 2 con errores.
 - Modo normal: permite `[POR ACLARAR]` e informa cuántas hay. Modo estricto: son errores.
-- Tiene sus propias pruebas automáticas, con PRDs de ejemplo válidos e inválidos (un archivo inválido por cada regla).
+- Tiene sus propias pruebas automáticas, con PRDs de ejemplo válidos e inválidos (una tabla de mutaciones: cada regla tiene un cambio sobre el PRD de ejemplo que la hace fallar).
 
 Qué comprueba: la columna "Script" de las tablas de la sección 5.
 
@@ -426,7 +426,7 @@ Fuera de esta fase, a decidir más adelante:
 3. ~~Regla "un ID nunca se reutiliza ni se renumera".~~ ✅ 2026-12-04
 4. Detalle de los pasos 1 a 6 (sección 3). ~~Pasos 1 a 6~~ ✅ 2026-12-04.
 5. ~~Condiciones para proponer el modo completo (paso 3).~~ ✅ 2026-12-04
-6. Límites: ~~5 y 12 preguntas~~, ~~3 intentos de la puerta~~, ~~2 rondas de revisión~~ (✅ 2026-12-04) de la puerta, 2 rondas de revisión.
+6. ~~Límites: 5 y 12 preguntas, 3 intentos de la puerta, 2 rondas de revisión.~~ ✅ 2026-12-04
 7. ~~Casos de eval (sección 7).~~ ✅ 2026-12-04
 
 **Todo confirmado. Diseño aprobado el 2026-12-04.**
