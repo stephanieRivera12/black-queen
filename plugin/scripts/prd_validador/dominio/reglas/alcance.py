@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Iterable, Optional, Tuple
+from typing import Collection, Iterable, Optional, Tuple
 
 from prd_validador.constantes import (
     AFECTA_APETITO, ALC_01, ALC_02, APE_01, APE_02, CADENA_VACIA, COLUMNA_ID, COLUMNA_POR_QUE,
@@ -18,7 +18,7 @@ from prd_validador.dominio.tipos import Documento, ErrorValidacion, Linea, Modo,
 
 def _subseccion(doc: Documento, titulo: str) -> Optional[Seccion]:
     subsecciones = subsecciones_de_seccion(doc, NUMERO_SECCION_ALCANCE) or ()
-    return next((s for s in subsecciones if es_subseccion(s, titulo)), None)
+    return next((subseccion for subseccion in subsecciones if es_subseccion(subseccion, titulo)), None)
 
 
 def _vinetas_de(subseccion: Optional[Seccion]) -> Tuple[Linea, ...]:
@@ -27,7 +27,7 @@ def _vinetas_de(subseccion: Optional[Seccion]) -> Tuple[Linea, ...]:
 
 def capacidades_dentro(doc: Documento) -> Tuple[str, ...]:
     """Una capacidad por viñeta de "Dentro de la primera versión"."""
-    return tuple(texto_de_vineta(v) for v in _vinetas_de(_subseccion(doc, SUBSECCION_DENTRO)))
+    return tuple(texto_de_vineta(vineta) for vineta in _vinetas_de(_subseccion(doc, SUBSECCION_DENTRO)))
 
 
 def regla_lista_dentro(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -59,9 +59,11 @@ def regla_no_objetivos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
 
 
 def _apetito(doc: Documento) -> Optional[Tuple[Linea, str]]:
-    seccion = doc.secciones[NUMERO_SECCION_ALCANCE]
-    valores = ((l, valor_de_etiqueta(l, ETIQUETA_APETITO)) for l in seccion.cuerpo)
-    return next(((l, v) for l, v in valores if v is not None), None)
+    seccion = doc.secciones.get(NUMERO_SECCION_ALCANCE)
+    if seccion is None:
+        return None
+    valores = ((linea, valor_de_etiqueta(linea, ETIQUETA_APETITO)) for linea in seccion.cuerpo)
+    return next(((linea, valor) for linea, valor in valores if valor is not None), None)
 
 
 def regla_apetito_presente(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -89,23 +91,32 @@ def regla_apetito_sin_definir_con_supuesto(doc: Documento, modo: Modo) -> Iterab
     return (error(APE_02, apetito[0].numero),)
 
 
-def _capacidades_nombradas(valor: str) -> Tuple[str, ...]:
-    """Lo que sigue a `→` describe la versión reducida, no es una capacidad."""
-    elementos = (e.split(SEPARADOR_VERSION_REDUCIDA)[0] for e in valor.split(SEPARADOR_LISTA))
-    return tuple(e.strip() for e in elementos if e.strip())
+def _valor_del_recorte(vineta: Linea) -> Optional[str]:
+    """El valor de la primera etiqueta de recorte que tenga la viñeta, sin la versión reducida tras `→`."""
+    valores = (valor_de_etiqueta(vineta, etiqueta) for etiqueta in ETIQUETAS_RECORTE)
+    valor = next((valor for valor in valores if valor is not None), None)
+    return None if valor is None else valor.split(SEPARADOR_VERSION_REDUCIDA)[0].strip()
+
+
+def _capacidades_recortadas(vineta: Linea, conocidas: Collection[str]) -> Tuple[str, ...]:
+    """Las capacidades nombradas; el valor entero cuenta como una si una capacidad de "Dentro" lleva comas."""
+    valor = _valor_del_recorte(vineta)
+    if valor is None:
+        return ()
+    if normalizar_comparacion(valor) in conocidas:
+        return (valor,)
+    elementos = (elemento.strip() for elemento in valor.split(SEPARADOR_LISTA))
+    return tuple(elemento for elemento in elementos if elemento)
 
 
 def regla_recorte_nombra_capacidades_dentro(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
-    conocidas = {normalizar_comparacion(c) for c in capacidades_dentro(doc)}
+    conocidas = {normalizar_comparacion(capacidad) for capacidad in capacidades_dentro(doc)}
     if not conocidas:
         return ()
     return tuple(
         error(REC_01, vineta.numero, capacidad=capacidad)
         for vineta in _vinetas_de(_subseccion(doc, SUBSECCION_RECORTE))
-        for etiqueta in ETIQUETAS_RECORTE
-        for valor in [valor_de_etiqueta(vineta, etiqueta)]
-        if valor is not None
-        for capacidad in _capacidades_nombradas(valor)
+        for capacidad in _capacidades_recortadas(vineta, conocidas)
         if normalizar_comparacion(capacidad) not in conocidas
     )
 

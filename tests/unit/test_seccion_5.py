@@ -101,6 +101,10 @@ class TestRecorte(unittest.TestCase):
         texto = leer_ejemplo().replace("Registrar si un cliente pagó →", "Registrar cobros →", 1)
         self.assertEqual(codigos(texto), ["REC-01"])
 
+    def test_capacidad_con_comas_se_acepta_si_esta_en_dentro(self):
+        texto = leer_ejemplo().replace("Ver el estado de los recordatorios enviados", "Ver estados, fechas y montos")
+        self.assertEqual(codigos(texto), [])
+
     def test_el_recorte_es_opcional(self):
         texto = leer_ejemplo()
         sin_recorte = texto[:texto.index("### Orden de recorte")] + texto[texto.index("### Rabbit holes"):]

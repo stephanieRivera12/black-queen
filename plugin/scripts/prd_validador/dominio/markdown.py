@@ -106,7 +106,7 @@ def tablas_de_ids(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
 
 
 def vinetas(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
-    return tuple(l for l in lineas if re.match(PATRON_VINETA, l.texto))
+    return tuple(linea for linea in lineas if re.match(PATRON_VINETA, linea.texto))
 
 
 def contar_palabras(texto: str) -> int:
