@@ -7,7 +7,7 @@ from prd_validador.constantes import (
     PARTES_COMUNICADO, PREFIJO_PREGUNTA_FAQ, RANGO_PREGUNTAS_FAQ, SEPARADOR_LINEAS,
 )
 from prd_validador.dominio.markdown import (
-    contar_palabras, error, es_subseccion, subsecciones, texto_de_vineta, vinetas,
+    contar_palabras, error, es_subseccion, subsecciones_de_seccion, texto_de_vineta, vinetas,
 )
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla, Seccion
 
@@ -16,8 +16,7 @@ MINIMO_PREGUNTAS, MAXIMO_PREGUNTAS = RANGO_PREGUNTAS_FAQ
 
 
 def _parte(doc: Documento, nombre: str) -> Optional[Seccion]:
-    seccion = doc.secciones.get(NUMERO_SECCION_COMUNICADO)
-    partes = subsecciones(seccion) if seccion else ()
+    partes = subsecciones_de_seccion(doc, NUMERO_SECCION_COMUNICADO) or ()
     return next((parte for parte in partes if es_subseccion(parte, nombre)), None)
 
 
@@ -47,14 +46,22 @@ def regla_largo_del_comunicado(doc: Documento, modo: Modo) -> Iterable[ErrorVali
     return (error(CPR_02, parte.linea, palabras=palabras, maximo=MAX_PALABRAS_COMUNICADO),)
 
 
+def _fuera_de_rango(cantidad: int) -> bool:
+    return not MINIMO_PREGUNTAS <= cantidad <= MAXIMO_PREGUNTAS
+
+
 def regla_preguntas_de_las_faq(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
-    errores = []
-    for nombre in (PARTE_FAQ_EXTERNA, PARTE_FAQ_INTERNA):
-        parte = _parte(doc, nombre)
-        cantidad = 0 if parte is None else _preguntas(parte)
-        if parte is not None and not MINIMO_PREGUNTAS <= cantidad <= MAXIMO_PREGUNTAS:
-            errores.append(error(CPR_03, parte.linea, faq=nombre, cantidad=cantidad))
-    return tuple(errores)
+    existentes = tuple(
+        (nombre, parte)
+        for nombre, parte in ((nombre, _parte(doc, nombre)) for nombre in (PARTE_FAQ_EXTERNA, PARTE_FAQ_INTERNA))
+        if parte is not None
+    )
+    conteos = tuple((nombre, parte, _preguntas(parte)) for nombre, parte in existentes)
+    return tuple(
+        error(CPR_03, parte.linea, faq=nombre, cantidad=cantidad)
+        for nombre, parte, cantidad in conteos
+        if _fuera_de_rango(cantidad)
+    )
 
 
 REGLAS_COMUNICADO: Tuple[Regla, ...] = (

@@ -331,7 +331,7 @@ MENSAJES: Mapping[str, Tuple[str, str]] = {
     CPR_02: ("El comunicado tiene {palabras} palabras y el máximo es {maximo}",
                "Acórtalo a {maximo} palabras o menos"),
     CPR_03: ("\"{faq}\" tiene {cantidad} preguntas y debe tener de 3 a 5",
-               "Deja entre 3 y 5 preguntas"),
+               "Deja entre 3 y 5 preguntas con el formato \"- **¿Pregunta?** Respuesta\""),
     MER_01: ("{competidor} tiene la columna \"{columna}\" vacía",
                "Completa la columna \"{columna}\" con dato, fuente y fecha"),
 }

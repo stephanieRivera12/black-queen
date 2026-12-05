@@ -4,7 +4,7 @@ from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
 from prd_validador.constantes import (
     ARC_01, ARC_02, CPR_01, CPR_02, CPR_03, MAX_PALABRAS_COMUNICADO, MENSAJES, MER_01,
-    NUMERO_SECCION_COMUNICADO, PARTES_COMUNICADO,
+    NUMERO_SECCION_COMUNICADO, PARTES_COMUNICADO, SEPARADOR_LINEAS,
 )
 from prd_validador.dominio.markdown import contar_palabras, es_subseccion, parsear, subsecciones
 from prd_validador.dominio.tipos import Modo, Seccion
@@ -70,13 +70,20 @@ class TestSeccionesOpcionales(unittest.TestCase):
         texto = aplicar(leer_ejemplo(), Mutacion("### FAQ externa", "### FAQ externa\n\nsin preguntas\n\n### Otra"))
         self.assertIn(CPR_03, codigos(texto))
 
+    def test_preguntas_sin_negrita_dan_CPR_03_y_el_arreglo_dice_el_formato(self):
+        externa, interna = leer_ejemplo().split("### FAQ interna")
+        texto = externa.replace("- **¿", "- ¿").replace("?** ", "? ") + "### FAQ interna" + interna
+        errores = validar_documento(parsear(texto), Modo.NORMAL).errores
+        self.assertEqual([error.codigo for error in errores], [CPR_03])
+        self.assertIn("- **¿Pregunta?** Respuesta", errores[0].arreglo)
+
     def test_vineta_sin_pregunta_no_cuenta(self):
         texto = aplicar(leer_ejemplo(), Mutacion(PREGUNTA_TERCERA, "- Nota suelta.\n"))
         self.assertEqual(codigos(texto), [CPR_03])
 
     def test_comunicado_de_250_palabras_exactas_es_valido(self):
-        texto = aplicar(leer_ejemplo(), Mutacion("**Cómo empezar:** Pide", "**Cómo empezar:** Pide"))
-        palabras_actuales = contar_palabras(" ".join(linea.texto for linea in comunicado_de(texto)))
+        texto = leer_ejemplo()
+        palabras_actuales = contar_palabras(SEPARADOR_LINEAS.join(linea.texto for linea in comunicado_de(texto)))
         relleno = "palabra " * (MAX_PALABRAS_COMUNICADO - palabras_actuales)
         justo = texto.replace("Pide", relleno + "Pide", 1)
         self.assertEqual(codigos(justo), [])
