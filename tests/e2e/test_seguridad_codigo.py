@@ -15,7 +15,7 @@ LANZADOR = SCRIPTS / "lanzador"
 PATRON_EVAL_SHELL = re.compile(r"\beval\b")
 PATRON_ARROBA_SIN_COMILLAS = re.compile(r'(?<!")\$@|\$@(?!")')
 PATRON_EXEC = re.compile(r"^\s*exec\b.*$", re.M)
-# El contrato: solo estos modulos. Debe seguir siendo cierto en 3.9 (sin sys.stdlib_module_names).
+# El contrato: solo estos modulos. Se valida contra sys.stdlib_module_names (Python 3.10+).
 STDLIB_PERMITIDA = frozenset({
     "__future__", "argparse", "dataclasses", "enum", "functools", "itertools", "json",
     "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime",
@@ -98,7 +98,6 @@ class TestSeguridadDelCodigo(unittest.TestCase):
         self.assertTrue(IMPORTS_ESPERADOS <= todos, todos)
         self.assertEqual(modulos_ajenos(todos, STDLIB_PERMITIDA), set())
 
-    @unittest.skipUnless(hasattr(sys, "stdlib_module_names"), "solo existe en Python 3.10+")
     def test_la_lista_permitida_es_toda_libreria_estandar(self):
         self.assertEqual(STDLIB_PERMITIDA - sys.stdlib_module_names, set())
 
@@ -117,7 +116,7 @@ class TestLanzadorSeguro(unittest.TestCase):
         ejecuciones = PATRON_EXEC.findall(self.texto)
         self.assertTrue(ejecuciones)
         for linea in ejecuciones:
-            self.assertRegex(linea.strip(), r'^exec (python3|python|py -3) "\$@"$')
+            self.assertRegex(linea.strip(), r'^exec (python3|python|py -3|"python3\.\$version") "\$@"$')
 
     def test_detectores_del_lanzador_pueden_fallar(self):
         self.assertTrue(PATRON_EVAL_SHELL.search("eval $x"))

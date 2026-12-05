@@ -13,6 +13,7 @@ from tests.mutaciones import MUTACIONES, aplicar
 SHELL_POSIX = shutil.which("sh")
 if SHELL_POSIX is None:
     raise RuntimeError("No se encontro `sh` en el PATH: las pruebas del lanzador lo necesitan")
+AVISO_SIN_PYTHON = "no se encontro Python 3.10+"
 MOTIVO_SIN_SHEBANG = "los interpretes falsos dependen de #!/bin/sh y bit ejecutable (solo POSIX)"
 LANZADOR = RAIZ / "plugin" / "scripts" / "lanzador"
 PUERTA = RAIZ / "plugin" / "scripts" / "puerta_redactor.py"
@@ -137,14 +138,23 @@ class TestLanzador(unittest.TestCase):
     def test_sin_python_avisa_y_sale_0(self):
         resultado = ejecutar_lanzador(self.vacio, "x")
         self.assertEqual(resultado.returncode, 0)
-        self.assertIn("no se encontro Python 3.9+", resultado.stderr)
+        self.assertIn(AVISO_SIN_PYTHON, resultado.stderr)
 
     @unittest.skipIf(sys.platform == "win32", MOTIVO_SIN_SHEBANG)
     def test_interprete_roto_se_omite_y_sin_otro_avisa(self):
         self.escribir_interprete("python3", "exit 1")
         resultado = ejecutar_lanzador(self.vacio, "x")
         self.assertEqual(resultado.returncode, 0)
-        self.assertIn("no se encontro Python 3.9+", resultado.stderr)
+        self.assertIn(AVISO_SIN_PYTHON, resultado.stderr)
+
+    @unittest.skipIf(sys.platform == "win32", MOTIVO_SIN_SHEBANG)
+    def test_python3_viejo_cae_al_nombre_con_version(self):
+        # macOS trae /usr/bin/python3 3.9: hay que encontrar python3.1X aunque python3 sea viejo.
+        self.escribir_interprete("python3", "exit 1")
+        self.escribir_interprete("python3.12", 'echo "usado $1"')
+        resultado = ejecutar_lanzador(self.vacio, "arg con espacio")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertIn("usado arg con espacio", resultado.stdout.splitlines()[-1])
 
     @unittest.skipIf(sys.platform == "win32", MOTIVO_SIN_SHEBANG)
     def test_interprete_roto_cae_al_siguiente_con_argumentos(self):

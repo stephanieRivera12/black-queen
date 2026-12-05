@@ -4,7 +4,7 @@ Plugin de Claude Code para redactar un PRD y validarlo.
 
 ## Requisitos
 
-- Python 3.9 o superior (`python3`, `python` o `py`). Solo usa la librería estándar.
+- Python 3.10 o superior (`python3`, `python`, `python3.1X` o `py`). Solo usa la librería estándar.
 - Sin Python el plugin avisa por stderr y no bloquea al agente, pero no valida.
 
 ## Instalación

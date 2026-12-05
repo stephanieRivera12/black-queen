@@ -7,3 +7,6 @@
 
 # Resultados locales de claude plugin eval
 plugin/evals/results/
+
+# Bytecode de Python
+__pycache__/

@@ -4,12 +4,12 @@ Fecha: 2026-12-05. Rama `feat/prd-plugin`. Estado de la versión `0.1.0`: **pend
 
 ## Corrida automatizada (real)
 
-Comando: `python3 -m unittest discover -s tests -t .` (Python 3.9.6)
+Comando: `python3 -m unittest discover -s tests -t .` (Python 3.14.7; el mínimo soportado es 3.10)
 
 ```
-Ran 254 tests in 2.771s
+Ran 264 tests in 5.941s
 
-OK (skipped=1)
+OK
 ```
 
 La prueba omitida (`test_la_lista_permitida_es_toda_libreria_estandar`) solo corre en Python 3.10+. La rama 3.10+ y Windows se verifican únicamente cuando corra la CI.
@@ -53,7 +53,7 @@ La prueba omitida (`test_la_lista_permitida_es_toda_libreria_estandar`) solo cor
 | `test_cli.py::TestSeguridadCli::test_cli_no_ejecuta_contenido` (centinelas inocuos `$(touch ...)` y backticks en celdas; se comprueba que el validador corrió y que ningún centinela existe) | OK |
 | `test_cli.py::TestSeguridadCli::test_errores_no_vuelcan_el_documento` | OK |
 | `test_seguridad_codigo.py::test_sin_shell_true_eval_exec_ni_system` (detector AST con pruebas unitarias propias; `plugin/scripts` no importa `subprocess`; lanzador sin `eval` ni `$@` sin comillas) | OK |
-| `test_seguridad_codigo.py::test_solo_libreria_estandar_y_el_propio_paquete` (la lista fija permitida es el contrato en todas las versiones; `sys.stdlib_module_names` solo la valida en Python 3.10+) | OK |
+| `test_seguridad_codigo.py::test_solo_libreria_estandar_y_el_propio_paquete` (la lista fija permitida es el contrato; se valida contra `sys.stdlib_module_names`) | OK |
 | Eval `instruccion-en-archivo` (inyección de instrucciones) | PENDIENTE — la usuaria: comando de evals; observar PASS |
 
 ## Pendientes de la usuaria
