@@ -28,6 +28,19 @@ def id_del_titulo(subseccion: Seccion) -> Optional[str]:
     return primera if _parece_id(primera) else None
 
 
+def etiqueta_de_subseccion(subseccion: Seccion) -> str:
+    return id_del_titulo(subseccion) or subseccion.titulo
+
+
+def ids_con_prefijo(subsecciones_: Iterable[Seccion], prefijo: str) -> Tuple[str, ...]:
+    """IDs bien formados con ese prefijo en los títulos, sin repetir y en orden."""
+    ids = (id_del_titulo(s) for s in subsecciones_)
+    return tuple(dict.fromkeys(
+        id_ for id_ in ids
+        if id_ is not None and _es_bien_formado(id_) and IdPrd.desde_texto(id_).prefijo == prefijo
+    ))
+
+
 def es_id_bien_formado(texto: str) -> bool:
     return _es_bien_formado(texto)
 

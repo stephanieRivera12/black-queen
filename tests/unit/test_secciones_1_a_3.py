@@ -68,7 +68,8 @@ class TestSegmentos(unittest.TestCase):
         texto = leer_ejemplo()
         inicio = texto.index("### SEG-001")
         fin = texto.index("## 4. ")
-        self.assertEqual(codigos(texto[:inicio] + texto[fin:]), ["SEG-01"])
+        # Los dos objetivos del ejemplo citan segmentos que ya no existen.
+        self.assertEqual(codigos(texto[:inicio] + texto[fin:]), ["SEG-01", "OBJ-02", "OBJ-02"])
 
     def test_id_con_dos_puntos_en_el_titulo_se_reconoce(self):
         texto = leer_ejemplo().replace("### SEG-001 —", "### SEG-001: Dueños —", 1)

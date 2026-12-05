@@ -120,6 +120,18 @@ PREFIJO_SEGMENTO = "SEG"
 FORMA_UNICODE = "NFC"
 PATRON_ETIQUETA_NEGRITA = r"^\s*(?:[-*+]\s+)?\*\*{etiqueta}:\*\*\s*\S"
 
+# --- Sección 4 ----------------------------------------------------------
+NUMERO_SECCION_OBJETIVOS = 4
+RANGO_OBJETIVOS: Tuple[int, int] = (1, 3)
+RANGO_KPI_POR_OBJETIVO: Tuple[int, int] = (1, 3)
+COLUMNAS_KPI: Tuple[str, ...] = (
+    "ID", "KPI", "Línea base", "Objetivo", "Plazo", "Cómo se mide",
+)
+VALOR_SIN_DATO = "sin dato"
+SUBSECCION_GUARDA = "Métricas de guarda"
+PREFIJO_OBJETIVO = "OBJ"
+PATRON_LINEA_SEGMENTOS = r"^\s*Segmentos:(.*)$"
+
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
 ARC_02 = "ARC-02"

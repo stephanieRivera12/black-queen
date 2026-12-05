@@ -70,6 +70,12 @@ def subsecciones(seccion: Seccion) -> Tuple[Seccion, ...]:
     )
 
 
+def subsecciones_de_seccion(doc: Documento, numero: int) -> Optional[Tuple[Seccion, ...]]:
+    """Las `###` de la sección `numero`; None si la sección no existe."""
+    seccion = doc.secciones.get(numero)
+    return None if seccion is None else subsecciones(seccion)
+
+
 def tablas(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
     bloques = (tuple(grupo) for es_fila, grupo in groupby(lineas, _es_fila_tabla) if es_fila)
     return tuple(_armar_tabla(bloque) for bloque in bloques if _tiene_separador(bloque))
