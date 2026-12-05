@@ -23,7 +23,7 @@ Pasa el script (la forma es correcta); sus problemas son de criterio.
 <!-- prd-malo -->
 ---
 titulo: Agenda de citas
-autora: Stephany Rivera
+autora: Ana Torres
 fecha: 2026-12-04
 estado: borrador
 modo: ligero
@@ -133,7 +133,7 @@ Veredicto: NECESITA AJUSTES
 | H-002 | bloqueante | FR-001 | Nombra una tecnología que la usuaria no pidió: "una base de datos PostgreSQL". | Escribir el comportamiento: "El sistema debe conservar cada cita reservada." |
 | H-003 | bloqueante | US-001 | Describe la interfaz en lugar de la necesidad: "un botón azul grande arriba a la derecha que abra un calendario". | "Como cliente, quiero elegir un horario libre, para reservar mi cita." |
 | H-004 | importante | SUP-001 | Solo hay un supuesto, de factibilidad; falta uno de valor, uno de usabilidad y uno de viabilidad. | Agregar supuestos de valor, usabilidad y viabilidad con su forma de validarse. |
-| H-005 | menor | Sección 2 | La evidencia es "Sin evidencia todavía"; está bien marcada como supuesto. | Conseguir las 5 entrevistas del supuesto. |
+| H-005 | menor | Sección 5 | "Cancelar una cita" está en "Dentro de la primera versión" pero ninguna historia la cubre. | Agregar la historia o quitar la capacidad. |
 ```
 
 Notas: cada bloqueante cita texto exacto del PRD; el veredicto es `NECESITA AJUSTES` porque hay al menos un bloqueante.

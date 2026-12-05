@@ -45,7 +45,7 @@ Criterios de aceptación:
 
 MUTACIONES: Mapping[str, Mutacion] = {
     "ENC-01": Mutacion("---\ntitulo: Recordatorios", "titulo: Recordatorios"),
-    "ENC-02": Mutacion("autora: Stephany Rivera\n", ""),
+    "ENC-02": Mutacion("autora: Ana Torres\n", ""),
     "ENC-03": Mutacion("estado: borrador", "estado: pendiente"),
     "SEC-01": Mutacion("## 1. Resumen\n", ""),
     "SEC-02": Mutacion("## 3. Usuarios y propuesta de valor", "## 3.  Usuarios y propuesta de valor"),

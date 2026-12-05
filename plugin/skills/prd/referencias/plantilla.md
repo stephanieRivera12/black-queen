@@ -1,5 +1,3 @@
-<!-- Plantilla vacía del PRD. Copia desde el encabezado. Las secciones 9, 10 y 11 son opcionales: bórralas si no aplican.
-     Las subsecciones marcadas "(opcional)" también. Los títulos "## N. Título" no se tocan. Un ID nunca se reutiliza. -->
 ---
 titulo: <nombre del producto>
 autora: <nombre>
@@ -9,6 +7,9 @@ modo: ligero            # ligero | completo
 version: 1
 entrada: idea           # idea | archivos | prd-existente | link
 ---
+
+<!-- Plantilla vacía del PRD. Copia el archivo completo y reemplaza los valores entre < >. Las secciones 9, 10 y 11 son opcionales: bórralas si no aplican.
+     Las subsecciones marcadas "(opcional)" también. Los títulos "## N. Título" no se tocan. Un ID nunca se reutiliza. -->
 
 ## 1. Resumen
 

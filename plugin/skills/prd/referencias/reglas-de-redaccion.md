@@ -29,6 +29,7 @@ Una regla de juicio por cada fila de la columna "Revisor" del spec. El redactor 
 ### Sección 7 — Sin tecnología ni repetición de criterios; un comportamiento por requisito; umbrales medibles
 - **Bueno:** "El sistema debe enviar al menos el 99% de los recordatorios en el día programado."
 - **Malo:** "El sistema debe guardar los recordatorios en PostgreSQL y enviarlos rápido." Nombra tecnología, junta dos comportamientos y "rápido" no se mide.
+- **Malo (repite criterios):** "Cuando el cliente pulsa el botón, entonces ve el calendario con ese horario." Copia un criterio de aceptación de la historia; el requisito debe decir el comportamiento del sistema una sola vez.
 
 ### Sección 8 — Supuestos importantes que faltan en alguno de los cuatro riesgos
 - **Bueno:** supuestos de valor, usabilidad, factibilidad y viabilidad, cada uno con su forma de validarse.

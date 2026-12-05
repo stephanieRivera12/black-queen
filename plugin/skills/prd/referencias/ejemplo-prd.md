@@ -1,6 +1,6 @@
 ---
 titulo: Recordatorios de pago por WhatsApp
-autora: Stephany Rivera
+autora: Ana Torres
 fecha: 2026-11-16
 estado: borrador
 modo: ligero
