@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, Mapping, Tuple
+from typing import Iterable, Mapping, Optional, Tuple
 
 from prd_validador.constantes import (
     CADENA_VACIA, COLUMNA_ID, EJEMPLO_ID, IDS_01, IDS_02, PATRON_CANDIDATO_ID, PREFIJOS_ID,
     PUNTUACION_FINAL_TITULO,
 )
 from prd_validador.dominio.markdown import error, subsecciones, tablas_de_ids
-from prd_validador.dominio.tipos import Documento, ErrorValidacion, IdPrd, Modo, Regla
+from prd_validador.dominio.tipos import Documento, ErrorValidacion, IdPrd, Modo, Regla, Seccion
 
 Definicion = Tuple[str, int]
 
@@ -22,13 +22,22 @@ def _parece_id(texto: str) -> bool:
     return bool(re.match(PATRON_CANDIDATO_ID, texto))
 
 
+def id_del_titulo(subseccion: Seccion) -> Optional[str]:
+    palabras = subseccion.titulo.split()
+    primera = palabras[0].rstrip(PUNTUACION_FINAL_TITULO) if palabras else CADENA_VACIA
+    return primera if _parece_id(primera) else None
+
+
+def es_id_bien_formado(texto: str) -> bool:
+    return _es_bien_formado(texto)
+
+
 def _definiciones_en_titulos(doc: Documento) -> Iterable[Definicion]:
     for seccion in doc.secciones.values():
         for subseccion in subsecciones(seccion):
-            palabras = subseccion.titulo.split()
-            primera = palabras[0].rstrip(PUNTUACION_FINAL_TITULO) if palabras else CADENA_VACIA
-            if _parece_id(primera):
-                yield primera, subseccion.linea
+            id_ = id_del_titulo(subseccion)
+            if id_ is not None:
+                yield id_, subseccion.linea
 
 
 def _definiciones_en_tablas(doc: Documento) -> Iterable[Definicion]:

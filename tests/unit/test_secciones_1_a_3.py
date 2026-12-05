@@ -1,3 +1,4 @@
+import unicodedata
 import unittest
 
 from tests.contexto import leer_ejemplo
@@ -68,6 +69,33 @@ class TestSegmentos(unittest.TestCase):
         inicio = texto.index("### SEG-001")
         fin = texto.index("## 4. ")
         self.assertEqual(codigos(texto[:inicio] + texto[fin:]), ["SEG-01"])
+
+    def test_id_con_dos_puntos_en_el_titulo_se_reconoce(self):
+        texto = leer_ejemplo().replace("### SEG-001 —", "### SEG-001: Dueños —", 1)
+        self.assertEqual(segmentos_definidos(parsear(texto)), ("SEG-001", "SEG-002"))
+        self.assertEqual(codigos(texto), [])
+
+    def test_segmento_con_id_mal_formado_cuenta_para_seg_01_y_no_se_devuelve(self):
+        texto = leer_ejemplo().replace("### SEG-002", "### SEG-2", 1)
+        self.assertEqual(segmentos_definidos(parsear(texto)), ("SEG-001",))
+        self.assertNotIn("SEG-01", codigos(texto))
+
+    def test_acento_descompuesto_se_acepta(self):
+        texto = unicodedata.normalize("NFD", leer_ejemplo())
+        self.assertEqual(codigos(texto), [])
+
+    def test_etiqueta_con_dos_puntos_fuera_de_negrita_da_seg_02(self):
+        texto = leer_ejemplo().replace("- **Quién:** Personas que dirigen", "- **Quién**: Personas que dirigen", 1)
+        self.assertEqual(codigos(texto), ["SEG-02"])
+
+    def test_texto_en_la_linea_siguiente_da_seg_02(self):
+        texto = leer_ejemplo().replace("- **Quién:** Personas que dirigen", "- **Quién:**\n  Personas que dirigen", 1)
+        self.assertEqual(codigos(texto), ["SEG-02"])
+
+    def test_seg_02_indica_la_forma_exacta(self):
+        texto = leer_ejemplo().replace("- **Quién:** Personas que dirigen", "- **Quién**: Personas que dirigen", 1)
+        arreglo = validar_documento(parsear(texto), Modo.NORMAL).errores[0].arreglo
+        self.assertIn("- **Quién:** …", arreglo)
 
     def test_sin_seccion_3_no_da_errores_de_segmentos(self):
         texto = aplicar(leer_ejemplo(), Mutacion("## 3. Usuarios y propuesta de valor\n", ""))

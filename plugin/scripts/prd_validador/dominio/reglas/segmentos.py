@@ -4,31 +4,32 @@ import re
 from typing import Iterable, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
-    CADENA_VACIA, ETIQUETA_PROPUESTA_VALOR, NUMERO_SECCION_SEGMENTOS, PARTES_SEGMENTO,
+    ETIQUETA_PROPUESTA_VALOR, NUMERO_SECCION_SEGMENTOS, PARTES_SEGMENTO,
     PATRON_ETIQUETA_NEGRITA, PREFIJO_SEGMENTO, RANGO_SEGMENTOS, SEG_01, SEG_02, SEG_03,
 )
 from prd_validador.dominio.markdown import error, subsecciones
-from prd_validador.dominio.reglas.ids import ids_definidos
+from prd_validador.dominio.reglas.ids import es_id_bien_formado, id_del_titulo
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, IdPrd, Linea, Modo, Regla, Seccion
 
 
-def _segmentos(doc: Documento) -> Optional[Tuple[Seccion, ...]]:
+def _subsecciones_de_la_seccion_3(doc: Documento) -> Optional[Tuple[Seccion, ...]]:
+    """Cada `###` de la sección 3 es un segmento, aunque su ID esté mal formado (lo reporta IDS-01)."""
     seccion = doc.secciones.get(NUMERO_SECCION_SEGMENTOS)
     return None if seccion is None else subsecciones(seccion)
 
 
 def segmentos_definidos(doc: Documento) -> Tuple[str, ...]:
-    definidos = ids_definidos(doc)
-    nombres = (_nombre(s) for s in (_segmentos(doc) or ()))
-    return tuple(
-        n for n in nombres
-        if n in definidos and IdPrd.desde_texto(n).prefijo == PREFIJO_SEGMENTO
-    )
+    """Solo los segmentos de la sección 3 cuyo ID es SEG-NNN bien formado."""
+    ids = (id_del_titulo(s) for s in (_subsecciones_de_la_seccion_3(doc) or ()))
+    return tuple(dict.fromkeys(
+        id_ for id_ in ids
+        if id_ is not None and es_id_bien_formado(id_)
+        and IdPrd.desde_texto(id_).prefijo == PREFIJO_SEGMENTO
+    ))
 
 
-def _nombre(segmento: Seccion) -> str:
-    palabras = segmento.titulo.split()
-    return palabras[0] if palabras else CADENA_VACIA
+def _etiqueta(segmento: Seccion) -> str:
+    return id_del_titulo(segmento) or segmento.titulo
 
 
 def _tiene_etiqueta(cuerpo: Sequence[Linea], etiqueta: str) -> bool:
@@ -37,7 +38,7 @@ def _tiene_etiqueta(cuerpo: Sequence[Linea], etiqueta: str) -> bool:
 
 
 def regla_cantidad_de_segmentos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
-    segmentos = _segmentos(doc)
+    segmentos = _subsecciones_de_la_seccion_3(doc)
     if segmentos is None:
         return ()
     minimo, maximo = RANGO_SEGMENTOS
@@ -48,8 +49,8 @@ def regla_cantidad_de_segmentos(doc: Documento, modo: Modo) -> Iterable[ErrorVal
 
 def regla_partes_del_segmento(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     return tuple(
-        error(SEG_02, segmento.linea, segmento=_nombre(segmento), parte=parte)
-        for segmento in (_segmentos(doc) or ())
+        error(SEG_02, segmento.linea, segmento=_etiqueta(segmento), parte=parte)
+        for segmento in (_subsecciones_de_la_seccion_3(doc) or ())
         for parte in PARTES_SEGMENTO
         if not _tiene_etiqueta(segmento.cuerpo, parte)
     )
@@ -57,8 +58,8 @@ def regla_partes_del_segmento(doc: Documento, modo: Modo) -> Iterable[ErrorValid
 
 def regla_propuesta_de_valor(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     return tuple(
-        error(SEG_03, segmento.linea, segmento=_nombre(segmento))
-        for segmento in (_segmentos(doc) or ())
+        error(SEG_03, segmento.linea, segmento=_etiqueta(segmento))
+        for segmento in (_subsecciones_de_la_seccion_3(doc) or ())
         if not _tiene_etiqueta(segmento.cuerpo, ETIQUETA_PROPUESTA_VALOR)
     )
 

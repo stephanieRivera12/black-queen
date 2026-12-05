@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from itertools import groupby
 from typing import Mapping, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
     BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, COLUMNA_ID, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
-    MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
+    FORMA_UNICODE, MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
     PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
     PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS,
@@ -38,9 +39,11 @@ class Cabecera:
 
 
 def parsear(texto: str) -> Documento:
+    # Único punto de normalización: un acento descompuesto (macOS) debe coincidir con el compuesto.
+    normalizado = unicodedata.normalize(FORMA_UNICODE, texto)
     lineas = tuple(
         Linea(numero, contenido)
-        for numero, contenido in enumerate(texto.split(SEPARADOR_LINEAS), start=1)
+        for numero, contenido in enumerate(normalizado.split(SEPARADOR_LINEAS), start=1)
     )
     fin = _linea_fin_encabezado(lineas)
     encabezado = _leer_encabezado(lineas[1:fin - 1]) if fin else None

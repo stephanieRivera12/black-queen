@@ -117,6 +117,7 @@ PARTES_SEGMENTO: Tuple[str, ...] = (
 RANGO_SEGMENTOS: Tuple[int, int] = (1, 3)
 ETIQUETA_PROPUESTA_VALOR = "Propuesta de valor"
 PREFIJO_SEGMENTO = "SEG"
+FORMA_UNICODE = "NFC"
 PATRON_ETIQUETA_NEGRITA = r"^\s*(?:[-*+]\s+)?\*\*{etiqueta}:\*\*\s*\S"
 
 # --- Códigos de error ---------------------------------------------------

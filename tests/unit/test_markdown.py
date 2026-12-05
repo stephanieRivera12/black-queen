@@ -61,5 +61,11 @@ class TestMarkdown(unittest.TestCase):
             return validar_ruta(RutaPrd(ruta), Modo.NORMAL, FuenteArchivoUtf8())
 
 
+class TestNormalizacionUnicode(unittest.TestCase):
+    def test_parsear_unifica_acentos_descompuestos(self):
+        descompuesto = "## 1. Resumen\n\nQuién"
+        self.assertIn("Quién", [l.texto for l in parsear(descompuesto).lineas])
+
+
 if __name__ == "__main__":
     unittest.main()
