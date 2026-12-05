@@ -50,6 +50,12 @@ FRASES_OBLIGADAS = (
 )
 VALOR_APROBADO = f"`{CAMPO_ESTADO}: {ESTADO_APROBADO}`"
 CONDICION_APROBACION = "la usuaria aprueba"
+RUTA_MANIFIESTO = RAIZ / "plugin" / ".claude-plugin" / "plugin.json"
+CAMPO_AUTOR = "author"
+NOMBRE_AUTOR = "Steph"
+DOMINIO_CORREO_GITHUB = "@users.noreply.github.com"
+CAMPO_ICONO = "icon"
+RAIZ_PLUGIN = RAIZ / "plugin"
 
 
 def partir() -> Tuple[Dict[str, str], str]:
@@ -111,6 +117,17 @@ class TestSkill(unittest.TestCase):
             with self.subTest(linea=linea):
                 self.assertIn(CONDICION_APROBACION, linea)
 
+
+class TestManifiesto(unittest.TestCase):
+    def test_autor_con_nombre_y_correo_de_github(self):
+        autor = json.loads(RUTA_MANIFIESTO.read_text(encoding=CODIFICACION)).get(CAMPO_AUTOR, {})
+        self.assertEqual(autor.get("name"), NOMBRE_AUTOR)
+        self.assertTrue(autor.get("email", "").endswith(DOMINIO_CORREO_GITHUB))
+
+    def test_el_icono_declarado_existe(self):
+        icono = json.loads(RUTA_MANIFIESTO.read_text(encoding=CODIFICACION)).get(CAMPO_ICONO)
+        self.assertIsNotNone(icono)
+        self.assertTrue((RAIZ_PLUGIN / icono).is_file())
 
 
 if __name__ == "__main__":

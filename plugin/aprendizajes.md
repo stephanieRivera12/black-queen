@@ -14,6 +14,14 @@ Formato de cada entrada (la más reciente arriba):
 - **Caso de regresión:** `plugin/evals/regresiones/<nombre>/`
 ```
 
+## 2026-12-05 · juez llm sobre un PRD largo
+
+- **Síntoma:** en `archivos`, `datos-de-las-notas` falló 3 de 3 votos aunque el PRD no inventaba nada (la única cifra, "40 autos por semana", la dio la usuaria). La herramienta avisó: "llm judges are noisy on long inputs".
+- **Causa:** el juez `llm` es poco fiable con un archivo de ~8000 caracteres; el fallo estaba en el grader, no en el plugin.
+- **Solución:** se reemplazó por dos graders `regex`: `cifra-de-las-notas` (el PRD lleva "40 autos por semana") y `sin-cifras-inventadas` (ninguna cifra con unidad distinta de "40 autos"). Usa `contains` con un lookahead negativo, sin `\A` ni lookbehind para que valga también en JS. Los IDs, versiones y fechas no llevan unidad y no disparan.
+- **Archivos:** `plugin/evals/archivos/graders/`, `tests/unit/test_evals.py`.
+- **Caso de regresión:** `tests/unit/test_evals.py::TestGradersDeArchivos` (pruebas sin costo).
+
 ## 2026-12-05 · el juez no ve el prompt
 
 - **Síntoma:** en `idea-texto`, `sin-datos-inventados` falló 3 de 3 votos aunque el PRD solo tenía datos de la usuaria, `[POR ACLARAR]`, `sin dato` y supuestos.

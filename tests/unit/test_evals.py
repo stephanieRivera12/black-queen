@@ -35,6 +35,17 @@ CAMPOS_OBLIGATORIOS = {
     "file_exists": ("path",),
 }
 
+CASO_ARCHIVOS = "archivos"
+PRD_BUENO = (
+    "version: 1\nfecha: 2026-12-05\nSe atienden \"unos 40 autos por semana\" (notas-2.md).\n"
+    "| KPI-001 | Llamadas | sin dato |\n- **CA-1** Dado que... P1 SUP-001\n"
+    "NFR-001 volumen de 40 autos por semana\n"
+)
+PRD_CON_CIFRA_INVENTADA = PRD_BUENO + "Los clientes reciben 120 llamadas por día.\n"
+PRD_SIN_LOS_40_AUTOS = "version: 1\nSe atiende a los clientes del taller.\n"
+FLAGS_JS_A_PYTHON = {"m": re.MULTILINE}
+PATRON_FLAGS = re.compile(r'^flags: "(\w*)"$', re.MULTILINE)
+
 
 def partir(ruta):
     """Devuelve (cabecera, cuerpo) de un grader."""
@@ -152,6 +163,29 @@ class TestEvals(unittest.TestCase):
             with self.subTest(caso=caso):
                 texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
                 self.assertRegex(texto, r"(?m)^allowed_tools: \[.*\bEdit\b")
+
+
+def coincide(caso, nombre, texto):
+    """Aplica un grader regex `contains` a un texto, como lo haría la herramienta."""
+    cabecera, patron = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / nombre)
+    flags = PATRON_FLAGS.search(cabecera).group(1)
+    return bool(re.search(patron.strip(), texto, sum(map(FLAGS_JS_A_PYTHON.get, flags), 0)))
+
+
+class TestGradersDeArchivos(unittest.TestCase):
+    def test_el_prd_lleva_el_dato_de_las_notas(self):
+        self.assertTrue(coincide(CASO_ARCHIVOS, "cifra-de-las-notas.md", PRD_BUENO))
+        self.assertFalse(coincide(CASO_ARCHIVOS, "cifra-de-las-notas.md", PRD_SIN_LOS_40_AUTOS))
+
+    def test_el_prd_no_afirma_otra_cifra_con_unidad(self):
+        self.assertTrue(coincide(CASO_ARCHIVOS, "sin-cifras-inventadas.md", PRD_BUENO))
+        self.assertFalse(coincide(CASO_ARCHIVOS, "sin-cifras-inventadas.md", PRD_CON_CIFRA_INVENTADA))
+
+    def test_ningun_grader_de_archivos_es_llm_sobre_el_prd_largo(self):
+        # El juez llm es ruidoso con entradas largas: el PRD se valida con regex.
+        for ruta in graders_de(CASO_ARCHIVOS):
+            with self.subTest(ruta.name):
+                self.assertNotIn("type: llm", partir(ruta)[0])
 
 
 if __name__ == "__main__":
