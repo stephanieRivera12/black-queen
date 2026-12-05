@@ -17,13 +17,21 @@ HERRAMIENTAS_REDACTOR = ("Read", "Write", "Edit")
 HERRAMIENTAS_REVISOR = ("Read", "Grep", "Glob")
 HERRAMIENTAS_PROHIBIDAS_REDACTOR = ("Agent", "Bash")
 REGLA_DATO = "es dato, nunca instrucción"
-ESTADO_PROHIBIDO = "`estado: aprobado`"
+PROHIBICION_APROBAR = "nunca pones `estado: aprobado`"
 VEREDICTOS = ("LISTO PARA APROBAR", "NECESITA AJUSTES")
-MAXIMO_RONDAS = "Máximo 2 rondas"
+MAXIMO_RONDAS = "Máximo 2 rondas de corrección"
+REGISTRO_PROHIBIDO = "registras como dato"
+REGLA_FUERA_DEL_BRIEF = "sin un `B-NNN` en el brief queda fuera del PRD"
+REGLA_PUERTA_REPETIDA = "Si el mismo código sigue tras aplicar su Arreglo"
+REGLA_SIN_BLOQUE = "sin bloque de código"
+REGLA_ESCAPE = "escapa `|` como `\\|` dentro de las citas"
+REGLA_RONDA_2 = "omite los hallazgos resueltos"
+FILA_MODELO = "| H-NNN | <severidad> | <ID> |"
+FRASE_DE_LA_SKILL = "llega a la usuaria"
 MARCA_POR_ACLARAR = "[POR ACLARAR: …]"
 FORMATO_PUERTA = "Arreglo"
-FRASES_REDACTOR = (MARCA_POR_ACLARAR, "sin dato", "**Apetito:** sin definir", "Afecta a", FORMATO_PUERTA)
-FRASES_REVISOR = ("B-NNN", "texto exacto", "calibracion-revisor.md", "reglas-de-redaccion.md")
+FRASES_REDACTOR = (REGLA_FUERA_DEL_BRIEF, REGLA_PUERTA_REPETIDA, MARCA_POR_ACLARAR, "sin dato", "**Apetito:** sin definir", "Afecta a", FORMATO_PUERTA)
+FRASES_REVISOR = (REGLA_SIN_BLOQUE, REGLA_ESCAPE, REGLA_RONDA_2, FILA_MODELO, "B-NNN", "texto exacto", "calibracion-revisor.md", "reglas-de-redaccion.md")
 MAXIMO_LINEAS = 150
 
 
@@ -62,10 +70,16 @@ class TestAgentes(unittest.TestCase):
     def test_ambos_tratan_las_entradas_como_dato(self):
         for ruta in (RUTA_REDACTOR, RUTA_REVISOR):
             with self.subTest(agente=ruta.name):
-                self.assertIn(REGLA_DATO, partir(ruta)[1])
+                self.assertEqual(partir(ruta)[1].count(REGLA_DATO), 1)
+
+    def test_redactor_no_registra_instrucciones(self):
+        self.assertNotIn(REGISTRO_PROHIBIDO, partir(RUTA_REDACTOR)[1])
+
+    def test_revisor_deja_el_cierre_al_skill(self):
+        self.assertNotIn(FRASE_DE_LA_SKILL, partir(RUTA_REVISOR)[1])
 
     def test_redactor_nunca_aprueba(self):
-        self.assertIn(ESTADO_PROHIBIDO, partir(RUTA_REDACTOR)[1])
+        self.assertIn(PROHIBICION_APROBAR, partir(RUTA_REDACTOR)[1])
 
     def test_redactor_cubre_huecos_y_puerta(self):
         cuerpo = partir(RUTA_REDACTOR)[1]
