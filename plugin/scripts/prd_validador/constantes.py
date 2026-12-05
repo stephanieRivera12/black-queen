@@ -57,10 +57,10 @@ LINEA_INICIAL = 1
 CADENA_VACIA = ""
 SEPARADOR_CLAVE_VALOR = ":"
 LINEA_SIN_UBICACION = 0
+SIN_MARCAS = 0
 
 # --- Identificadores ------------------------------------------------------
 PATRON_ID = r"^([A-Z]+)-(\d{3})$"
-FORMATO_ID = "{prefijo}-{numero:03d}"
 PREFIJOS_ID: Tuple[str, ...] = (
     "SEG", "OBJ", "KPI", "GUA", "NG", "US", "FR", "NFR", "RES", "SUP", "COMP",
 )
@@ -186,10 +186,11 @@ COLUMNA_REQUISITO = "Requisito"
 COLUMNA_HISTORIA = "Historia"
 COLUMNA_CATEGORIA = "Categoría"
 COLUMNAS_RESTRICCION: Tuple[str, ...] = ("ID", "Restricción", "Origen")
-INICIOS_EARS: Tuple[str, ...] = ("cuando ", "mientras ", "si ", "donde ", "el sistema debe")
+# El espacio final fija el límite de palabra: "el sistema debería" no cuenta.
 INICIO_CONDICIONAL = "si "
+FRASE_OBLIGATORIA = "el sistema debe "
+INICIOS_EARS: Tuple[str, ...] = ("cuando ", "mientras ", INICIO_CONDICIONAL, "donde ", FRASE_OBLIGATORIA)
 CONECTOR_SI = " entonces "
-FRASE_OBLIGATORIA = "el sistema debe"
 CATEGORIAS_NFR: Tuple[str, ...] = (
     "rendimiento", "seguridad", "privacidad", "accesibilidad", "disponibilidad",
 )

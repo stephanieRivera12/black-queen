@@ -1,6 +1,7 @@
 import unicodedata
 import unittest
 
+from tests.ayudas import codigos
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import Mutacion, aplicar
 from prd_validador.dominio.markdown import parsear
@@ -21,10 +22,6 @@ CANTIDAD_DE_HISTORIAS = 5  # sin segmentos, cada historia del ejemplo nombra un 
 def con_resumen(palabras):
     texto = " ".join(["palabra"] * palabras)
     return aplicar(leer_ejemplo(), Mutacion(PARRAFO_RESUMEN, texto))
-
-
-def codigos(texto):
-    return [e.codigo for e in validar_documento(parsear(texto), Modo.NORMAL).errores]
 
 
 class TestResumen(unittest.TestCase):
@@ -49,6 +46,10 @@ class TestProblema(unittest.TestCase):
     def test_falta_una_subseccion_da_prb_01(self):
         texto = aplicar(leer_ejemplo(), Mutacion("### Evidencia", "### Otra cosa"))
         self.assertEqual(codigos(texto), ["PRB-01"])
+
+    def test_titulo_de_subseccion_no_distingue_mayusculas(self):
+        texto = aplicar(leer_ejemplo(), Mutacion("### Por qué ahora", "### Por Qué Ahora"))
+        self.assertEqual(codigos(texto), [])
 
     def test_cada_subseccion_vacia_da_su_error(self):
         texto = leer_ejemplo()

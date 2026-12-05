@@ -1,10 +1,10 @@
 import unittest
 
+from tests.ayudas import codigos
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import Mutacion, aplicar
-from prd_validador.dominio.markdown import parsear
+from prd_validador.dominio.markdown import contar_marcas, parsear
 from prd_validador.dominio.reglas.ids import ids_definidos
-from prd_validador.dominio.reglas.marcas import contar_marcas
 from prd_validador.dominio.reglas.supuestos import afectados
 from prd_validador.dominio.tipos import Modo
 from prd_validador.dominio.validador import validar_documento
@@ -19,10 +19,6 @@ FILA_SUP_004 = "| SUP-004 | viabilidad |"
 
 def validar(texto, modo=Modo.NORMAL):
     return validar_documento(parsear(texto), modo)
-
-
-def codigos(texto, modo=Modo.NORMAL):
-    return [e.codigo for e in validar(texto, modo).errores]
 
 
 class TestMarcas(unittest.TestCase):

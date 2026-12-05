@@ -1,5 +1,6 @@
 import unittest
 
+from tests.ayudas import codigos, sin_seccion
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
 from prd_validador.constantes import (
@@ -15,16 +16,6 @@ PREGUNTA_TERCERA = "- **¿La herramienta cobra el pago?** No. Solo avisa; el pag
 PREGUNTAS_EXTRA_DOS = "".join(f"- **¿Pregunta {numero}?** Respuesta.\n" for numero in (4, 5))
 PREGUNTAS_EXTRA = PREGUNTAS_EXTRA_DOS + "- **¿Pregunta 6?** Respuesta.\n"
 FILA_COMP_2 = "| COMP-002 | Hojas de cálculo con alarmas propias |"
-
-
-def codigos(texto):
-    return [error.codigo for error in validar_documento(parsear(texto), Modo.NORMAL).errores]
-
-
-def sin_seccion(texto, numero):
-    inicio = texto.index(f"## {numero}. ")
-    siguiente = texto.find(f"## {numero + 1}. ")
-    return texto[:inicio] + (texto[siguiente:] if siguiente != -1 else "")
 
 
 def comunicado_de(texto):

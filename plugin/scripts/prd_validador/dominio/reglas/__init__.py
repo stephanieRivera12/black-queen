@@ -18,7 +18,6 @@ from prd_validador.dominio.reglas.segmentos import REGLAS_SEGMENTOS
 from prd_validador.dominio.reglas.supuestos import REGLAS_SUPUESTOS
 from prd_validador.dominio.tipos import Regla
 
-# Las tareas siguientes agregan aquí sus grupos de reglas.
 REGLAS: Tuple[Regla, ...] = (
     REGLAS_ENCABEZADO + REGLAS_SECCIONES + REGLAS_IDS + REGLAS_MARCAS + REGLAS_SUPUESTOS
     + REGLAS_RESUMEN + REGLAS_PROBLEMA + REGLAS_SEGMENTOS

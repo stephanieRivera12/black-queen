@@ -1,25 +1,14 @@
 import unittest
 
+from tests.ayudas import codigos, sin_seccion
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
 from prd_validador.constantes import REQ_01, REQ_02, REQ_03, RST_01
-from prd_validador.dominio.markdown import parsear
-from prd_validador.dominio.tipos import Modo
-from prd_validador.dominio.validador import validar_documento
 
 CODIGOS_SECCION_7 = (REQ_01, REQ_02, REQ_03, RST_01)
 REQUISITO_SIMPLE = "El sistema debe permitir programar un recordatorio de pago con una fecha futura."
 REQUISITO_CON_SI = "Si la fecha elegida ya pasó, entonces el sistema debe rechazar el recordatorio y explicar el motivo."
 FILA_RESTRICCION = "| RES-001 | Los mensajes deben enviarse por el canal oficial de empresas de WhatsApp. | Decisión previa de la usuaria |"
-
-
-def codigos(texto):
-    return [error.codigo for error in validar_documento(parsear(texto), Modo.NORMAL).errores]
-
-
-def sin_seccion(texto, numero):
-    inicio = texto.index(f"## {numero}. ")
-    return texto[:inicio] + texto[texto.index(f"## {numero + 1}. "):]
 
 
 def con_requisito(requisito):
@@ -46,6 +35,10 @@ class TestSeccion7(unittest.TestCase):
         for inicio in ("Mientras haya sesión, el sistema debe", "Donde exista el canal, el sistema debe"):
             with self.subTest(inicio):
                 self.assertEqual(codigos(con_requisito(f"{inicio} avisar.")), [])
+
+    def test_deberia_no_es_el_sistema_debe_da_REQ_01(self):
+        self.assertEqual(codigos(con_requisito("El sistema debería permitir programar un recordatorio.")), [REQ_01])
+        self.assertEqual(codigos(con_requisito("Cuando llega la fecha, el sistema debería avisar.")), [REQ_01])
 
     def test_requisito_vacio_da_REQ_01(self):
         self.assertEqual(codigos(con_requisito("")), [REQ_01])

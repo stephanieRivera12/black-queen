@@ -9,7 +9,7 @@ from prd_validador.constantes import (
     PREFIJO_OBJETIVO, RANGO_KPI_POR_OBJETIVO, RANGO_OBJETIVOS, SEPARADOR_LISTA, SUBSECCION_GUARDA,
     VALOR_SIN_DATO,
 )
-from prd_validador.dominio.markdown import FilaTabla, error, es_subseccion, subsecciones_de_seccion, tablas_de_ids
+from prd_validador.dominio.markdown import FilaTabla, error, es_subseccion, filas_de_ids, subsecciones_de_seccion
 from prd_validador.dominio.reglas.ids import etiqueta_de_subseccion, ids_con_prefijo
 from prd_validador.dominio.reglas.segmentos import segmentos_definidos
 from prd_validador.dominio.reglas.supuestos import afectados
@@ -34,10 +34,6 @@ def _objetivos(doc: Documento) -> Tuple[Seccion, ...]:
 def objetivos_definidos(doc: Documento) -> Tuple[str, ...]:
     """Solo los objetivos de la sección 4 cuyo ID es OBJ-NNN bien formado."""
     return ids_con_prefijo(_objetivos(doc), PREFIJO_OBJETIVO)
-
-
-def _filas_de_tablas(seccion: Seccion) -> Tuple[FilaTabla, ...]:
-    return tuple(fila for tabla in tablas_de_ids(seccion.cuerpo) for fila in tabla.filas)
 
 
 def _segmentos_citados(objetivo: Seccion) -> Optional[Tuple[str, ...]]:
@@ -79,7 +75,7 @@ def regla_segmentos_del_objetivo(doc: Documento, modo: Modo) -> Iterable[ErrorVa
 
 
 def _cantidad_de_kpi(objetivo: Seccion) -> int:
-    return len(_filas_de_tablas(objetivo))
+    return len(filas_de_ids(objetivo.cuerpo))
 
 
 def regla_cantidad_de_kpi(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -93,7 +89,7 @@ def regla_cantidad_de_kpi(doc: Documento, modo: Modo) -> Iterable[ErrorValidacio
 
 
 def _kpi_de_todos_los_objetivos(doc: Documento) -> Tuple[FilaTabla, ...]:
-    return tuple(fila for objetivo in _objetivos(doc) for fila in _filas_de_tablas(objetivo))
+    return tuple(fila for objetivo in _objetivos(doc) for fila in filas_de_ids(objetivo.cuerpo))
 
 
 def regla_columnas_del_kpi(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -127,7 +123,7 @@ def _guardas(doc: Documento) -> Tuple[Seccion, ...]:
 
 def regla_metricas_de_guarda(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     seccion = doc.secciones.get(NUMERO_SECCION_OBJETIVOS)
-    if seccion is None or any(_filas_de_tablas(guarda) for guarda in _guardas(doc)):
+    if seccion is None or any(filas_de_ids(guarda.cuerpo) for guarda in _guardas(doc)):
         return ()
     return (error(GUA_01, seccion.linea),)
 

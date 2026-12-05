@@ -3,10 +3,8 @@ from __future__ import annotations
 from typing import Iterable, Tuple
 
 from prd_validador.constantes import ACL_01, CAMPO_ESTADO, ESTADO_APROBADO
-from prd_validador.dominio.markdown import contar_marcas, error, lineas_con_marca
+from prd_validador.dominio.markdown import error, lineas_con_marca
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
-
-__all__ = ("contar_marcas", "REGLAS_MARCAS")
 
 
 def _exige_cierre(doc: Documento, modo: Modo) -> bool:

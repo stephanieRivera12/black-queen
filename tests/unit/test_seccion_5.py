@@ -1,18 +1,13 @@
 import unittest
 
+from tests.ayudas import codigos
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
 from prd_validador.dominio.markdown import parsear
 from prd_validador.dominio.reglas.alcance import capacidades_dentro
-from prd_validador.dominio.tipos import Modo
-from prd_validador.dominio.validador import validar_documento
 
 CUBRE_APETITO = Mutacion("| KPI-003 |\n", "| KPI-003, Apetito |\n")
 SEGUNDA_CAPACIDAD_DEL_RECORTE = "Enviar el recordatorio por WhatsApp en la fecha programada"
-
-
-def codigos(texto):
-    return [e.codigo for e in validar_documento(parsear(texto), Modo.NORMAL).errores]
 
 
 class TestAlcance(unittest.TestCase):

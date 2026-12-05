@@ -7,7 +7,7 @@ from tests.mutaciones import MUTACIONES, aplicar
 from prd_validador.adaptadores.archivo import FuenteArchivoUtf8
 from prd_validador.aplicacion.validar import validar_ruta
 from prd_validador.dominio.tipos import Modo, RutaPrd
-from prd_validador.dominio.markdown import contar_palabras, parsear, tablas
+from prd_validador.dominio.markdown import contar_palabras, filas_de_ids, parsear, tablas
 
 BOM = "\ufeff"
 
@@ -21,6 +21,12 @@ TABLA_KPI = (
 
 
 class TestMarkdown(unittest.TestCase):
+    def test_filas_de_ids_reune_las_filas_de_todas_las_tablas_de_ids(self):
+        texto = TABLA_KPI + "\n| Otra | Tabla |\n|---|---|\n| x | y |\n\n" + TABLA_KPI
+        filas = filas_de_ids(parsear(texto).lineas)
+        self.assertEqual(len(filas), 6)
+        self.assertEqual(filas_de_ids(()), ())
+
     def test_parsea_encabezado_y_secciones(self):
         doc = parsear(leer_ejemplo())
         self.assertEqual(doc.encabezado["estado"], "borrador")

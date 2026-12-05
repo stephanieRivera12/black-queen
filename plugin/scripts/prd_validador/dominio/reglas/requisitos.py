@@ -10,7 +10,7 @@ from prd_validador.constantes import (
     SUBSECCION_RESTRICCIONES,
 )
 from prd_validador.dominio.markdown import (
-    FilaTabla, error, es_subseccion, normalizar_comparacion, subsecciones_de_seccion, tablas_de_ids,
+    FilaTabla, error, es_subseccion, filas_de_ids, normalizar_comparacion, subsecciones_de_seccion,
 )
 from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
@@ -23,8 +23,7 @@ def _filas_de(doc: Documento, titulo: str) -> Tuple[FilaTabla, ...]:
         fila
         for subseccion in subsecciones
         if es_subseccion(subseccion, titulo)
-        for tabla in tablas_de_ids(subseccion.cuerpo)
-        for fila in tabla.filas
+        for fila in filas_de_ids(subseccion.cuerpo)
     )
 
 

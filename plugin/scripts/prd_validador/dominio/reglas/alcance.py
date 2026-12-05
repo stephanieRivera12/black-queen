@@ -9,8 +9,8 @@ from prd_validador.constantes import (
     SUBSECCION_DENTRO, SUBSECCION_NO_OBJETIVOS, SUBSECCION_RECORTE, VALOR_SIN_DEFINIR,
 )
 from prd_validador.dominio.markdown import (
-    FilaTabla, error, es_subseccion, normalizar_comparacion, subsecciones_de_seccion,
-    tablas_de_ids, texto_de_vineta, valor_de_etiqueta, vinetas,
+    FilaTabla, error, es_subseccion, filas_de_ids, normalizar_comparacion, subsecciones_de_seccion,
+    texto_de_vineta, valor_de_etiqueta, vinetas,
 )
 from prd_validador.dominio.reglas.supuestos import afectados
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Linea, Modo, Regla, Seccion
@@ -41,7 +41,7 @@ def _no_objetivos(doc: Documento) -> Tuple[FilaTabla, ...]:
     subseccion = _subseccion(doc, SUBSECCION_NO_OBJETIVOS)
     if subseccion is None:
         return ()
-    return tuple(fila for tabla in tablas_de_ids(subseccion.cuerpo) for fila in tabla.filas)
+    return filas_de_ids(subseccion.cuerpo)
 
 
 def regla_no_objetivos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:

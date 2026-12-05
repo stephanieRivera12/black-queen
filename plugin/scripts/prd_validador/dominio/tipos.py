@@ -6,7 +6,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, NewType, Optional, Tuple
 
-from prd_validador.constantes import FORMATO_ID, PATRON_ID
+from prd_validador.constantes import PATRON_ID
 
 RutaPrd = NewType("RutaPrd", Path)
 CodigoError = NewType("CodigoError", str)
@@ -50,9 +50,6 @@ class IdPrd:
         if coincidencia is None:
             return None
         return cls(coincidencia.group(1), int(coincidencia.group(2)))
-
-    def __str__(self) -> str:
-        return FORMATO_ID.format(prefijo=self.prefijo, numero=self.numero)
 
 
 @dataclass(frozen=True)

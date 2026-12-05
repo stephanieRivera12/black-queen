@@ -107,6 +107,11 @@ def tablas_de_ids(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
     return tuple(tabla for tabla in tablas(lineas) if tabla.encabezados and tabla.encabezados[0] == COLUMNA_ID)
 
 
+def filas_de_ids(lineas: Sequence[Linea]) -> Tuple[FilaTabla, ...]:
+    """Las filas de todas las tablas de IDs de `lineas`."""
+    return tuple(fila for tabla in tablas_de_ids(lineas) for fila in tabla.filas)
+
+
 def vinetas(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     return tuple(linea for linea in lineas if re.match(PATRON_VINETA, linea.texto))
 
@@ -152,13 +157,15 @@ def _par_clave_valor(texto: str) -> Optional[Tuple[str, str]]:
     return clave.strip(), valor.strip()
 
 
+def _cabecera_de(linea: Linea) -> Optional[Cabecera]:
+    coincidencia = re.match(PATRON_CABECERA_SECCION, linea.texto)
+    if coincidencia is None:
+        return None
+    return Cabecera(int(coincidencia.group(1)), linea.numero, linea.texto.rstrip()[len(PREFIJO_SECCION):])
+
+
 def _cabeceras(lineas: Sequence[Linea]) -> Tuple[Cabecera, ...]:
-    return tuple(
-        Cabecera(int(coincidencia.group(1)), linea.numero, linea.texto.rstrip()[len(PREFIJO_SECCION):])
-        for linea in lineas
-        for coincidencia in [re.match(PATRON_CABECERA_SECCION, linea.texto)]
-        if coincidencia
-    )
+    return tuple(cabecera for cabecera in map(_cabecera_de, lineas) if cabecera is not None)
 
 
 def _agrupar_secciones(lineas: Sequence[Linea]) -> Mapping[int, Seccion]:

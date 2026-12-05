@@ -1,29 +1,19 @@
 import unittest
 
+from tests.ayudas import codigos, sin_seccion
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
 from prd_validador.constantes import HIS_01, HIS_02, HIS_03, HIS_04, HIS_05, HIS_06, HIS_07
 from prd_validador.dominio.markdown import parsear
 from prd_validador.dominio.reglas.historias import historias_definidas
-from prd_validador.dominio.tipos import Modo
-from prd_validador.dominio.validador import validar_documento
 
 CODIGOS_HIS = (HIS_01, HIS_02, HIS_03, HIS_04, HIS_05, HIS_06, HIS_07)
 CRITERIO_UNICO_P2 = "- **CA-1** Dado que hay recordatorios enviados"
 
 
-def codigos(texto):
-    return [e.codigo for e in validar_documento(parsear(texto), Modo.NORMAL).errores]
-
-
 def codigos_de_historias(texto):
     """Solo los HIS-*: quitar la sección 6 o las historias deja a la sección 8 apuntando a US inexistentes."""
     return [codigo for codigo in codigos(texto) if codigo in CODIGOS_HIS]
-
-
-def sin_seccion(texto, numero):
-    inicio = texto.index(f"## {numero}. ")
-    return texto[:inicio] + texto[texto.index(f"## {numero + 1}. "):]
 
 
 class TestHistorias(unittest.TestCase):

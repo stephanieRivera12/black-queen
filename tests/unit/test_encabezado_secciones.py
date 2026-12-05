@@ -1,6 +1,7 @@
 import time
 import unittest
 
+from tests.ayudas import codigos
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, aplicar
 from prd_validador.dominio.markdown import parsear
@@ -12,10 +13,6 @@ CANTIDAD_DE_CABECERAS = 20_000
 TIEMPO_MAXIMO_SEGUNDOS = 5
 
 
-def codigos(texto, modo=Modo.NORMAL):
-    return {e.codigo for e in validar_documento(parsear(texto), modo).errores}
-
-
 class TestEncabezadoYSecciones(unittest.TestCase):
     def test_ejemplo_es_valido(self):
         self.assertTrue(validar_documento(parsear(leer_ejemplo()), Modo.NORMAL).valido)
@@ -24,10 +21,10 @@ class TestEncabezadoYSecciones(unittest.TestCase):
         for codigo, mutacion in MUTACIONES.items():
             with self.subTest(codigo):
                 modo = Modo.ESTRICTO if codigo in MODO_ESTRICTO_PARA else Modo.NORMAL
-                self.assertEqual(codigos(aplicar(leer_ejemplo(), mutacion), modo), {codigo})
+                self.assertEqual(set(codigos(aplicar(leer_ejemplo(), mutacion), modo)), {codigo})
 
     def test_encabezado_mal_formado_no_rompe(self):
-        self.assertTrue(codigos("---\ntitulo\n") & {"ENC-01", "ENC-02"})
+        self.assertTrue(set(codigos("---\ntitulo\n")) & {"ENC-01", "ENC-02"})
 
     def test_titulo_de_seccion_distinto_da_SEC_02(self):
         texto = leer_ejemplo().replace("## 4. Objetivos y KPI esperados", "## 4.  Objetivos")
