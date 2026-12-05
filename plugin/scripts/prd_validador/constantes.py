@@ -105,6 +105,20 @@ COLUMNA_COMO_SE_VALIDA = "Cómo se valida"
 COLUMNA_AFECTA_A = "Afecta a"
 SEPARADOR_LISTA = ","
 
+# --- Secciones 1 a 3 -----------------------------------------------------
+NUMERO_SECCION_RESUMEN = 1
+NUMERO_SECCION_PROBLEMA = 2
+NUMERO_SECCION_SEGMENTOS = 3
+MAX_PALABRAS_RESUMEN = 60
+SUBSECCIONES_PROBLEMA: Tuple[str, ...] = ("Problema", "Evidencia", "Por qué ahora")
+PARTES_SEGMENTO: Tuple[str, ...] = (
+    "Quién", "Para qué", "Cómo lo hace hoy", "Cómo lo resolvemos", "Qué cambia", "Alternativas",
+)
+RANGO_SEGMENTOS: Tuple[int, int] = (1, 3)
+ETIQUETA_PROPUESTA_VALOR = "Propuesta de valor"
+PREFIJO_SEGMENTO = "SEG"
+PATRON_ETIQUETA_NEGRITA = r"^\s*(?:[-*+]\s+)?\*\*{etiqueta}:\*\*\s*\S"
+
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
 ARC_02 = "ARC-02"
