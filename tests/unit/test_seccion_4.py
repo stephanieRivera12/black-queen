@@ -2,6 +2,7 @@ import unittest
 
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
+from prd_validador.constantes import SUP_03
 from prd_validador.dominio.markdown import parsear
 from prd_validador.dominio.reglas.objetivos import objetivos_definidos
 from prd_validador.dominio.tipos import Modo
@@ -18,7 +19,7 @@ def codigos(texto):
 
 def codigos_sin_referencias_rotas(texto):
     """Quita SUP-03: al reemplazar los objetivos, la sección 8 queda apuntando a IDs que ya no existen."""
-    return [codigo for codigo in codigos(texto) if codigo != "SUP-03"]
+    return [codigo for codigo in codigos(texto) if codigo != SUP_03]
 
 
 def objetivo(numero, cantidad_kpi, segmentos="SEG-001"):
@@ -75,8 +76,7 @@ class TestObjetivos(unittest.TestCase):
         texto = leer_ejemplo()
         sin_seccion = texto[:texto.index("## 4. ")] + texto[texto.index("## 5. "):]
         self.assertEqual(codigos_sin_referencias_rotas(sin_seccion), ["SEC-01"])
-        texto = sin_seccion
-        self.assertEqual(objetivos_definidos(parsear(texto)), ())
+        self.assertEqual(objetivos_definidos(parsear(sin_seccion)), ())
 
 
 class TestKpi(unittest.TestCase):
@@ -105,12 +105,25 @@ class TestKpi(unittest.TestCase):
         texto = leer_ejemplo().replace("| 12 días |", "| Sin Dato |", 1)
         self.assertEqual(codigos(texto), ["KPI-03"])
 
+    def test_sin_dato_fuera_de_la_linea_base_no_da_kpi_03(self):
+        texto = leer_ejemplo().replace("| 6 días |", "| sin dato |", 1)
+        self.assertEqual(codigos(texto), [])
+
+    def test_tabla_sin_una_columna_requerida_da_kpi_02(self):
+        texto = leer_ejemplo().replace("| Plazo ", "| Otro ", 1)
+        self.assertEqual(codigos(texto), ["KPI-02"] * 2)
+
     def test_sin_seccion_8_no_da_kpi_03(self):
         texto = aplicar(aplicar(leer_ejemplo(), MUTACIONES["KPI-03"]), Mutacion("## 8. Supuestos, riesgos y preguntas abiertas\n", ""))
         self.assertNotIn("KPI-03", codigos(texto))
 
 
 class TestGuarda(unittest.TestCase):
+    def test_titulo_de_guarda_se_reconoce_sin_importar_mayusculas_ni_espacios(self):
+        texto = leer_ejemplo().replace("### Métricas de guarda", "### MÉTRICAS DE GUARDA  ", 1)
+        self.assertEqual(codigos(texto), [])
+        self.assertEqual(objetivos_definidos(parsear(texto)), ("OBJ-001", "OBJ-002"))
+
     def test_sin_subseccion_de_guarda_da_gua_01(self):
         texto = leer_ejemplo()
         sin_guarda = texto[:texto.index("### Métricas de guarda")] + texto[texto.index("## 5. "):]

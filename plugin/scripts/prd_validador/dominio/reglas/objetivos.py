@@ -4,7 +4,7 @@ import re
 from typing import Iterable, Optional, Tuple
 
 from prd_validador.constantes import (
-    CADENA_VACIA, COLUMNA_ID, COLUMNAS_KPI, GUA_01, KPI_01, KPI_02, KPI_03, NUMERO_SECCION_OBJETIVOS,
+    CADENA_VACIA, COLUMNA_ID, COLUMNA_LINEA_BASE, COLUMNAS_KPI, GUA_01, KPI_01, KPI_02, KPI_03, NUMERO_SECCION_OBJETIVOS,
     NUMERO_SECCION_SEGMENTOS, NUMERO_SECCION_SUPUESTOS, OBJ_01, OBJ_02, PATRON_LINEA_SEGMENTOS,
     PREFIJO_OBJETIVO, RANGO_KPI_POR_OBJETIVO, RANGO_OBJETIVOS, SEPARADOR_LISTA, SUBSECCION_GUARDA,
     VALOR_SIN_DATO,
@@ -20,10 +20,14 @@ def _subsecciones_de_la_seccion_4(doc: Documento) -> Optional[Tuple[Seccion, ...
     return subsecciones_de_seccion(doc, NUMERO_SECCION_OBJETIVOS)
 
 
+def _es_guarda(subseccion: Seccion) -> bool:
+    return subseccion.titulo.strip().casefold() == SUBSECCION_GUARDA.casefold()
+
+
 def _objetivos(doc: Documento) -> Tuple[Seccion, ...]:
     """Cada `###` de la sección 4 salvo la guarda es un objetivo, aunque su ID esté mal formado."""
     return tuple(
-        s for s in (_subsecciones_de_la_seccion_4(doc) or ()) if s.titulo != SUBSECCION_GUARDA
+        s for s in (_subsecciones_de_la_seccion_4(doc) or ()) if not _es_guarda(s)
     )
 
 
@@ -74,13 +78,17 @@ def regla_segmentos_del_objetivo(doc: Documento, modo: Modo) -> Iterable[ErrorVa
     )
 
 
+def _cantidad_de_kpi(objetivo: Seccion) -> int:
+    return len(_filas_de_tablas(objetivo))
+
+
 def regla_cantidad_de_kpi(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     minimo, maximo = RANGO_KPI_POR_OBJETIVO
     return tuple(
-        error(KPI_01, objetivo.linea, objetivo=etiqueta_de_subseccion(objetivo), cantidad=cantidad)
+        error(KPI_01, objetivo.linea, objetivo=etiqueta_de_subseccion(objetivo),
+              cantidad=_cantidad_de_kpi(objetivo))
         for objetivo in _objetivos(doc)
-        for cantidad in [len(_filas_de_tablas(objetivo))]
-        if not minimo <= cantidad <= maximo
+        if not minimo <= _cantidad_de_kpi(objetivo) <= maximo
     )
 
 
@@ -99,7 +107,7 @@ def regla_columnas_del_kpi(doc: Documento, modo: Modo) -> Iterable[ErrorValidaci
 
 
 def _es_sin_dato(fila: FilaTabla) -> bool:
-    return any(celda.casefold() == VALOR_SIN_DATO for celda in fila.celdas.values())
+    return fila.celdas.get(COLUMNA_LINEA_BASE, CADENA_VACIA).casefold() == VALOR_SIN_DATO
 
 
 def regla_sin_dato_con_supuesto(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
@@ -113,12 +121,13 @@ def regla_sin_dato_con_supuesto(doc: Documento, modo: Modo) -> Iterable[ErrorVal
     )
 
 
+def _guardas(doc: Documento) -> Tuple[Seccion, ...]:
+    return tuple(s for s in _subsecciones_de_la_seccion_4(doc) or () if _es_guarda(s))
+
+
 def regla_metricas_de_guarda(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     seccion = doc.secciones.get(NUMERO_SECCION_OBJETIVOS)
-    if seccion is None:
-        return ()
-    guardas = tuple(s for s in _subsecciones_de_la_seccion_4(doc) or () if s.titulo == SUBSECCION_GUARDA)
-    if any(_filas_de_tablas(guarda) for guarda in guardas):
+    if seccion is None or any(_filas_de_tablas(guarda) for guarda in _guardas(doc)):
         return ()
     return (error(GUA_01, seccion.linea),)
 

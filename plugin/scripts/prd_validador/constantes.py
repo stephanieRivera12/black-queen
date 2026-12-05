@@ -127,6 +127,7 @@ RANGO_KPI_POR_OBJETIVO: Tuple[int, int] = (1, 3)
 COLUMNAS_KPI: Tuple[str, ...] = (
     "ID", "KPI", "Línea base", "Objetivo", "Plazo", "Cómo se mide",
 )
+COLUMNA_LINEA_BASE = COLUMNAS_KPI[2]
 VALOR_SIN_DATO = "sin dato"
 SUBSECCION_GUARDA = "Métricas de guarda"
 PREFIJO_OBJETIVO = "OBJ"

@@ -32,12 +32,12 @@ def etiqueta_de_subseccion(subseccion: Seccion) -> str:
     return id_del_titulo(subseccion) or subseccion.titulo
 
 
-def ids_con_prefijo(subsecciones_: Iterable[Seccion], prefijo: str) -> Tuple[str, ...]:
+def ids_con_prefijo(subsecciones_del_titulo: Iterable[Seccion], prefijo: str) -> Tuple[str, ...]:
     """IDs bien formados con ese prefijo en los títulos, sin repetir y en orden."""
-    ids = (id_del_titulo(s) for s in subsecciones_)
+    ids = (id_del_titulo(s) for s in subsecciones_del_titulo)
     return tuple(dict.fromkeys(
-        id_ for id_ in ids
-        if id_ is not None and _es_bien_formado(id_) and IdPrd.desde_texto(id_).prefijo == prefijo
+        identificador for identificador in ids
+        if identificador is not None and _es_bien_formado(identificador) and IdPrd.desde_texto(identificador).prefijo == prefijo
     ))
 
 
@@ -48,9 +48,9 @@ def es_id_bien_formado(texto: str) -> bool:
 def _definiciones_en_titulos(doc: Documento) -> Iterable[Definicion]:
     for seccion in doc.secciones.values():
         for subseccion in subsecciones(seccion):
-            id_ = id_del_titulo(subseccion)
-            if id_ is not None:
-                yield id_, subseccion.linea
+            identificador = id_del_titulo(subseccion)
+            if identificador is not None:
+                yield identificador, subseccion.linea
 
 
 def _definiciones_en_tablas(doc: Documento) -> Iterable[Definicion]:
@@ -67,7 +67,7 @@ def _definiciones(doc: Documento) -> Tuple[Definicion, ...]:
 def _primeras_lineas(definiciones: Tuple[Definicion, ...]) -> Mapping[str, int]:
     bien_formadas = tuple(d for d in definiciones if _es_bien_formado(d[0]))
     # Al recorrer al revés, la primera definición de cada ID es la que queda.
-    return {id_: linea for id_, linea in reversed(bien_formadas)}
+    return {identificador: linea for identificador, linea in reversed(bien_formadas)}
 
 
 def ids_definidos(doc: Documento) -> Mapping[str, int]:
@@ -78,14 +78,14 @@ def regla_ids(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     definiciones = _definiciones(doc)
     primeras = _primeras_lineas(definiciones)
     mal_formados = tuple(
-        error(IDS_01, linea, id=id_, ejemplo=EJEMPLO_ID)
-        for id_, linea in definiciones
-        if not _es_bien_formado(id_)
+        error(IDS_01, linea, id=identificador, ejemplo=EJEMPLO_ID)
+        for identificador, linea in definiciones
+        if not _es_bien_formado(identificador)
     )
     repetidos = tuple(
-        error(IDS_02, linea, id=id_)
-        for id_, linea in definiciones
-        if id_ in primeras and linea != primeras[id_]
+        error(IDS_02, linea, id=identificador)
+        for identificador, linea in definiciones
+        if identificador in primeras and linea != primeras[identificador]
     )
     return mal_formados + repetidos
 
