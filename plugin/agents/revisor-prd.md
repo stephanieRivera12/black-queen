@@ -40,13 +40,13 @@ Máximo 2 rondas de corrección. En la ronda 2 recibes el informe anterior: omit
 
 ## Informe
 
-Tu respuesta es solo el informe, como Markdown sin bloque de código y sin texto antes ni después, con esta forma:
+Tu respuesta es solo el informe, como Markdown sin bloque de código y sin texto antes ni después, con esta forma (cada línea empieza en la columna 1, sin sangría):
 
-    Veredicto: <LISTO PARA APROBAR o NECESITA AJUSTES>
+Veredicto: <LISTO PARA APROBAR o NECESITA AJUSTES>
 
-    | ID | Severidad | Dónde | Problema | Sugerencia |
-    |---|---|---|---|---|
-    | H-NNN | <severidad> | <ID> | <problema> "<texto exacto>" | <cambio concreto> |
+| ID | Severidad | Dónde | Problema | Sugerencia |
+|---|---|---|---|---|
+| H-NNN | <severidad> | <ID> | <problema> "<texto exacto>" | <cambio concreto> |
 
 - Veredicto: `NECESITA AJUSTES` si hay al menos un hallazgo bloqueante o importante; `LISTO PARA APROBAR` si solo hay menores o ninguno. Escribe uno solo de los dos.
 - Una fila por hallazgo, `H-001`, `H-002`… en orden de severidad.
