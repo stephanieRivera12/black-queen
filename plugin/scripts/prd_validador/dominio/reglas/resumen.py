@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Iterable, Tuple
 
 from prd_validador.constantes import (
-    CADENA_VACIA, MAX_PALABRAS_RESUMEN, NUMERO_SECCION_RESUMEN, RSM_01, RSM_02, RSM_03,
+    MAX_PALABRAS_RESUMEN, NUMERO_SECCION_RESUMEN, RSM_01, RSM_02, RSM_03,
     SEPARADOR_LINEAS,
 )
 from prd_validador.dominio.markdown import contar_palabras, error, vinetas
