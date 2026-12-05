@@ -5,6 +5,8 @@ from tests.contexto import RAIZ
 
 CARPETA_EVALS = RAIZ / "plugin" / "evals"
 CARPETA_REGRESIONES = CARPETA_EVALS / "regresiones"
+CARPETA_RESULTADOS = "results"  # la crea `claude plugin eval` en cada corrida
+CARPETAS_QUE_NO_SON_CASOS = {CARPETA_REGRESIONES.name, CARPETA_RESULTADOS}
 RUTA_APRENDIZAJES = RAIZ / "plugin" / "aprendizajes.md"
 CODIFICACION = "utf-8"
 NOMBRE_PROMPT = "prompt.md"
@@ -24,6 +26,10 @@ PATRON_RUTA_FUENTE = re.compile(r"^  path: (.+)$", re.MULTILINE)
 MARCA_FUENTE_ARCHIVO = "source: file"
 OBJETIVO_ARCHIVOS = "files"
 TIPOS_CON_CUERPO = ("regex", "llm")
+PATRON_PASA = r"(?m)^PASA si "
+PATRON_FALLA = r"(?m)^FALLA si "
+DOBLE_NEGACION = "pasa solo si la respuesta es no"
+PATRON_CONTEXTO_INVISIBLE =r"\bel prompt\b|\bdel prompt\b|\bnotas del prompt\b"
 CAMPOS_OBLIGATORIOS = {
     "tool_used": ("tool",),
     "file_exists": ("path",),
@@ -43,10 +49,33 @@ def graders_de(caso: str):
     return sorted((CARPETA_EVALS / caso / NOMBRE_GRADERS).glob("*.md"))
 
 
+def rubricas_llm():
+    return [
+        (ruta, cuerpo)
+        for _caso, ruta in todos_los_graders()
+        for cabecera, cuerpo in [partir(ruta)]
+        if "type: llm" in cabecera
+    ]
+
+
 class TestEvals(unittest.TestCase):
+    def test_rubricas_llm_no_citan_lo_que_el_juez_no_ve(self):
+        # El juez solo recibe el archivo de `focus`: los datos de referencia van en la rúbrica.
+        for ruta, cuerpo in rubricas_llm():
+            with self.subTest(ruta.name):
+                self.assertNotRegex(cuerpo.lower(), PATRON_CONTEXTO_INVISIBLE)
+
+    def test_rubricas_llm_dicen_cuando_pasa_y_cuando_falla(self):
+        # Una pregunta con «pasa solo si la respuesta es no» confunde al juez.
+        for ruta, cuerpo in rubricas_llm():
+            with self.subTest(ruta.name):
+                self.assertRegex(cuerpo, PATRON_PASA)
+                self.assertRegex(cuerpo, PATRON_FALLA)
+                self.assertNotIn(DOBLE_NEGACION, cuerpo.lower())
+
     def test_existen_los_ocho_casos(self):
         carpetas = {ruta.name for ruta in CARPETA_EVALS.iterdir() if ruta.is_dir()}
-        self.assertEqual(carpetas - {CARPETA_REGRESIONES.name}, set(CASOS_ESPERADOS))
+        self.assertEqual(carpetas - CARPETAS_QUE_NO_SON_CASOS, set(CASOS_ESPERADOS))
 
     def test_todo_prompt_termina_con_la_frase_obligatoria(self):
         for caso in CASOS_ESPERADOS:

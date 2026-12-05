@@ -33,10 +33,12 @@ El estado de la puerta vive en `docs/prd/.prd-activo.json`:
 ## Evals
 
 Los casos viven en `evals/` (uno por carpeta, con `prompt.md` y `graders/`) y los de regresión en `evals/regresiones/`.
-Cuestan dinero y necesitan red, así que se corren a mano antes de publicar una versión:
+Cuestan dinero y necesitan red, así que se corren a mano antes de publicar una versión.
+Cada caso cuesta alrededor de 1,1 USD por corrida (medido el 2026-12-05); `--runs 1` y `--ablation none` evitan repetirlo 3 veces y correrlo además sin el plugin.
+Para probar un solo caso, agrega `--case <nombre>`:
 
 ```
-claude plugin eval plugin --threshold 0.8 --max-cost-usd 5 --allow-tools Write Edit --judge-model sonnet
+claude plugin eval plugin --runs 1 --ablation none --threshold 0.8 --max-cost-usd 12 --allow-tools Write Edit --judge-model sonnet
 ```
 
 `Write` y `Edit` son herramientas protegidas y hay que concederlas con `--allow-tools`; `Agent` no está en esa lista, así que no necesita permiso.

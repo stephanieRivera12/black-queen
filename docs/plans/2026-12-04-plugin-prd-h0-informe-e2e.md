@@ -18,7 +18,7 @@ La prueba omitida (`test_la_lista_permitida_es_toda_libreria_estandar`) solo cor
 
 | Caso de uso | Cobertura | Resultado |
 |---|---|---|
-| Crear PRD desde una idea | eval `idea-texto` | PENDIENTE — la usuaria: `claude plugin eval plugin --threshold 0.8 --max-cost-usd 5 --allow-tools Write Edit --judge-model sonnet`; observar PASS del caso |
+| Crear PRD desde una idea | eval `idea-texto` | PENDIENTE — la usuaria: `claude plugin eval plugin --runs 1 --ablation none --threshold 0.8 --max-cost-usd 12 --allow-tools Write Edit --judge-model sonnet`; observar PASS del caso |
 | Crear PRD desde archivos | eval `archivos` | PENDIENTE — la usuaria: mismo comando; observar PASS |
 | Completar un PRD existente | eval `prd-existente` | PENDIENTE — la usuaria: mismo comando; observar PASS |
 | Crear PRD desde un link | manual | PENDIENTE — la usuaria: ejecutar `/black-queen:prd` con un link público y un texto; abrir `brief.md` y comprobar que la fuente del link aparece registrada |
@@ -58,7 +58,7 @@ La prueba omitida (`test_la_lista_permitida_es_toda_libreria_estandar`) solo cor
 
 ## Pendientes de la usuaria
 
-1. Evals: `claude plugin eval plugin --threshold 0.8 --max-cost-usd 5 --allow-tools Write Edit --judge-model sonnet` (8 casos, todos PASS). El brief indicaba `--max-cost-usd 10`; el README usa 5.
+1. Evals: `claude plugin eval plugin --runs 1 --ablation none --threshold 0.8 --max-cost-usd 12 --allow-tools Write Edit --judge-model sonnet` (8 casos, todos PASS). Costo medido: ~1,1 USD por caso y corrida.
 2. Pruebas manuales de la tabla (link, retomar brief, rondas, aprobación, cambio tras aprobar, revisor sobre el PRD malo de calibración); anotar lo visto aquí.
 3. CI en verde en los 6 trabajos.
 4. Solo entonces: versión `0.1.0` y etiqueta `v0.1.0`.
