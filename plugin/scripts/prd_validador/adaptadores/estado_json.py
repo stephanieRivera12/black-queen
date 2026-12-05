@@ -7,7 +7,7 @@ from typing import Optional
 from prd_validador.aplicacion.puerta import EstadoPuerta
 from prd_validador.constantes import (
     CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS, CAMPO_RUTA_PRD, CODIFICACION,
-    INDENTACION_JSON, NOMBRE_ARCHIVO_PRD, RUTA_ESTADO_PUERTA,
+    FALLOS_MINIMOS, INDENTACION_JSON, NOMBRE_ARCHIVO_PRD, RUTA_ESTADO_PUERTA,
 )
 from prd_validador.dominio.tipos import RutaPrd
 
@@ -19,8 +19,10 @@ class AlmacenEstadoJson:
 
     def leer(self) -> Optional[EstadoPuerta]:
         try:
+            if not self._esta_en_proyecto(self._archivo.resolve()):
+                return None
             datos = json.loads(self._archivo.read_text(encoding=CODIFICACION))
-        except (OSError, ValueError):
+        except (OSError, RuntimeError, ValueError):
             return None
         return self._interpretar(datos)
 
@@ -41,7 +43,7 @@ class AlmacenEstadoJson:
         ruta_texto = datos.get(CAMPO_RUTA_PRD)
         fallos = datos.get(CAMPO_FALLOS)
         errores = datos.get(CAMPO_ERRORES_RESTANTES)
-        if not isinstance(ruta_texto, str) or not self._es_entero(fallos):
+        if not isinstance(ruta_texto, str) or not self._es_fallos_validos(fallos):
             return None
         if not isinstance(errores, list) or not all(isinstance(linea, str) for linea in errores):
             return None
@@ -63,5 +65,5 @@ class AlmacenEstadoJson:
         return self._proyecto == ruta or self._proyecto in ruta.parents
 
     @staticmethod
-    def _es_entero(valor: object) -> bool:
-        return isinstance(valor, int) and not isinstance(valor, bool)
+    def _es_fallos_validos(valor: object) -> bool:
+        return isinstance(valor, int) and not isinstance(valor, bool) and valor >= FALLOS_MINIMOS

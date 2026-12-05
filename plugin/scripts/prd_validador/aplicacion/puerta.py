@@ -34,10 +34,14 @@ class Decision:
 DEJAR_TERMINAR_SIN_CAMBIOS = Decision(False, CADENA_VACIA, None)
 
 
+def es_redactor(evento: EventoParada) -> bool:
+    return evento.tipo_agente.endswith(SUFIJO_AGENTE_REDACTOR)
+
+
 def decidir(
     evento: EventoParada, estado: Optional[EstadoPuerta], resultado: Optional[Resultado]
 ) -> Decision:
-    if not evento.tipo_agente.endswith(SUFIJO_AGENTE_REDACTOR):
+    if not es_redactor(evento):
         return DEJAR_TERMINAR_SIN_CAMBIOS
     if estado is None or resultado is None:
         return DEJAR_TERMINAR_SIN_CAMBIOS

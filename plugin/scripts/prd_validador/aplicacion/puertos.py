@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Optional, Protocol
 
-from prd_validador.constantes import FORMATO_MOTIVO_TAMANO
 from prd_validador.aplicacion.puerta import EstadoPuerta, EventoParada
+from prd_validador.constantes import FORMATO_MOTIVO_TAMANO
 from prd_validador.dominio.tipos import RutaPrd
 
 

@@ -8,7 +8,9 @@ from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, aplicar
 from prd_validador.adaptadores.estado_json import AlmacenEstadoJson
 from prd_validador.aplicacion.informe import formatear
-from prd_validador.aplicacion.puerta import Decision, EstadoPuerta, EventoParada, decidir
+from prd_validador.aplicacion.puerta import (
+    Decision, EstadoPuerta, EventoParada, decidir, es_redactor,
+)
 from prd_validador.constantes import (
     CODIFICACION, MAX_INTENTOS_PUERTA, NOMBRE_ARCHIVO_PRD, RUTA_ESTADO_PUERTA,
 )
@@ -28,6 +30,10 @@ def estado(fallos=0, errores=()):
 
 
 class TestDecidir(unittest.TestCase):
+    def test_es_redactor_por_sufijo(self):
+        self.assertTrue(es_redactor(EventoParada(AGENTE_REDACTOR)))
+        self.assertFalse(es_redactor(EventoParada(AGENTE_AJENO)))
+
     def test_otro_agente_deja_terminar(self):
         self.assertEqual(decidir(EventoParada(AGENTE_AJENO), estado(), INVALIDO), Decision(False, "", None))
 
@@ -124,3 +130,18 @@ class TestAlmacenEstadoJson(unittest.TestCase):
         crudo = json.loads((self.proyecto / RUTA_ESTADO_PUERTA).read_text(encoding=CODIFICACION))
         self.assertEqual(crudo["ruta_prd"], "docs/prd/demo/prd.md")
         self.assertEqual(self.almacen.leer().errores_restantes, ("ñ línea",))
+
+    def test_fallos_negativos_es_ignorado(self):
+        self.escribir_estado(None, json.dumps(
+            {"ruta_prd": "docs/prd/demo/prd.md", "fallos": -1, "errores_restantes": []}))
+        self.assertIsNone(self.almacen.leer())
+
+    def test_archivo_de_estado_enlace_fuera_es_ignorado(self):
+        fuera = self.base / "estado-ajeno.json"
+        fuera.write_text(json.dumps(
+            {"ruta_prd": "docs/prd/demo/prd.md", "fallos": 0, "errores_restantes": []}), encoding=CODIFICACION)
+        try:
+            os.symlink(fuera, self.proyecto / RUTA_ESTADO_PUERTA)
+        except (OSError, NotImplementedError):
+            self.skipTest("no se pueden crear enlaces simbólicos")
+        self.assertIsNone(self.almacen.leer())

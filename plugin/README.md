@@ -18,6 +18,10 @@ claude --plugin-dir ./plugin
 Escribe `/black-queen:prd` y responde las preguntas. El redactor no termina hasta que el PRD
 valida, con un máximo de 3 intentos; después deja terminar y guarda los errores restantes.
 
+## Tiempo límite
+
+El hook de la puerta tiene un tiempo límite de 30 segundos (`timeout` en `hooks/hooks.json`).
+
 ## Estado
 
 El estado de la puerta vive en `docs/prd/.prd-activo.json`:

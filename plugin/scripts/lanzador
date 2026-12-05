@@ -1,11 +1,14 @@
 #!/bin/sh
-# Ejecuta el primer interprete de Python disponible con los argumentos recibidos.
-# Sin Python no bloquea al agente: avisa por stderr y sale con 0.
-if command -v python3 >/dev/null 2>&1; then
+# Ejecuta el primer interprete de Python 3.9+ que funcione, con los argumentos recibidos.
+# Sin Python util no bloquea al agente: avisa por stderr y sale con 0.
+funciona() {
+  "$@" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1
+}
+if funciona python3; then
   exec python3 "$@"
-elif command -v python >/dev/null 2>&1; then
+elif funciona python; then
   exec python "$@"
-elif command -v py >/dev/null 2>&1; then
+elif funciona py -3; then
   exec py -3 "$@"
 fi
 echo "black-queen: no se encontro Python 3.9+ (python3, python o py). Instalalo para activar la validacion del PRD." >&2

@@ -25,6 +25,14 @@ def ejecutar(proyecto, entrada):
     )
 
 
+def ejecutar_lanzador(ruta_path, *argumentos):
+    entorno = dict(os.environ, PATH=str(ruta_path))
+    return subprocess.run(
+        ["/bin/sh", str(LANZADOR), *argumentos],
+        capture_output=True, encoding="utf-8", env=entorno,
+    )
+
+
 class TestPuerta(unittest.TestCase):
     def setUp(self):
         self._dir = tempfile.TemporaryDirectory()
@@ -43,18 +51,19 @@ class TestPuerta(unittest.TestCase):
     def test_invalido_bloquea_y_tras_tres_corridas_deja_terminar(self):
         self.preparar(aplicar(leer_ejemplo(), MUTACIONES["ENC-03"]))
         for _ in range(2):
-            r = ejecutar(self.proyecto, EVENTO_REDACTOR)
-            self.assertEqual(r.returncode, 2, r.stderr)
-            for linea in r.stderr.strip().splitlines():
+            resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+            self.assertEqual(resultado.returncode, 2, resultado.stderr)
+            for linea in resultado.stderr.strip().splitlines():
                 self.assertRegex(linea, LINEA_DE_ERROR)
-        r = ejecutar(self.proyecto, EVENTO_REDACTOR)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(self.estado()["fallos"], 3)
         self.assertTrue(self.estado()["errores_restantes"])
 
     def test_valido_deja_terminar(self):
         self.preparar(leer_ejemplo())
-        r = ejecutar(self.proyecto, EVENTO_REDACTOR)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
         self.assertEqual(self.estado()["fallos"], 0)
 
     def test_otro_agente_deja_terminar(self):
@@ -62,17 +71,57 @@ class TestPuerta(unittest.TestCase):
         self.assertEqual(ejecutar(self.proyecto, EVENTO_AJENO).returncode, 0)
 
     def test_stdin_no_json_no_da_traza(self):
-        r = ejecutar(self.proyecto, "no es json")
-        self.assertEqual(r.returncode, 0)
-        self.assertNotIn("Traceback", r.stderr)
+        resultado = ejecutar(self.proyecto, "no es json")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertNotIn("Traceback", resultado.stderr)
 
-    def test_sin_estado_ni_variable_no_da_traza(self):
-        r = ejecutar(self.proyecto, EVENTO_REDACTOR)
-        self.assertEqual(r.returncode, 0)
-        self.assertNotIn("Traceback", r.stderr)
+    def test_sin_archivo_de_estado_deja_terminar(self):
+        resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+        self.assertEqual(resultado.returncode, 0)
+        self.assertNotIn("Traceback", resultado.stderr)
 
     def test_estado_corrupto_deja_terminar(self):
         (self.proyecto / RUTA_ESTADO).write_text("{no json", encoding="utf-8")
-        r = ejecutar(self.proyecto, EVENTO_REDACTOR)
-        self.assertEqual(r.returncode, 0)
-        self.assertNotIn("Traceback", r.stderr)
+        resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
+        self.assertEqual(resultado.returncode, 0)
+        self.assertNotIn("Traceback", resultado.stderr)
+
+    def test_sin_variable_de_proyecto_avisa_sin_traza(self):
+        entorno = {clave: valor for clave, valor in os.environ.items() if clave != "CLAUDE_PROJECT_DIR"}
+        resultado = subprocess.run(
+            ["sh", str(LANZADOR), str(PUERTA)],
+            input=EVENTO_REDACTOR, capture_output=True, encoding="utf-8", env=entorno,
+        )
+        self.assertEqual(resultado.returncode, 0)
+        self.assertIn("black-queen: la puerta no pudo validar (KeyError)", resultado.stderr)
+        self.assertNotIn("Traceback", resultado.stderr)
+
+
+class TestLanzador(unittest.TestCase):
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.vacio = Path(self._dir.name)
+
+    def escribir_interprete(self, nombre, cuerpo):
+        ruta = self.vacio / nombre
+        ruta.write_text("#!/bin/sh\n" + cuerpo + "\n", encoding="utf-8")
+        ruta.chmod(0o755)
+
+    def test_sin_python_avisa_y_sale_0(self):
+        resultado = ejecutar_lanzador(self.vacio, "x")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertIn("no se encontro Python 3.9+", resultado.stderr)
+
+    def test_interprete_roto_se_omite_y_sin_otro_avisa(self):
+        self.escribir_interprete("python3", "exit 1")
+        resultado = ejecutar_lanzador(self.vacio, "x")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertIn("no se encontro Python 3.9+", resultado.stderr)
+
+    def test_interprete_roto_cae_al_siguiente_con_argumentos(self):
+        self.escribir_interprete("python3", "exit 1")
+        self.escribir_interprete("python", 'echo "usado $1"')
+        resultado = ejecutar_lanzador(self.vacio, "arg con espacio")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertIn("usado arg con espacio", resultado.stdout.splitlines()[-1])
