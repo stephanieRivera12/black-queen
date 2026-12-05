@@ -33,6 +33,8 @@ FORMATO_PUERTA = "Arreglo"
 FRASES_REDACTOR = (REGLA_FUERA_DEL_BRIEF, REGLA_PUERTA_REPETIDA, MARCA_POR_ACLARAR, "sin dato", "**Apetito:** sin definir", "Afecta a", FORMATO_PUERTA)
 FRASES_REVISOR = (REGLA_SIN_BLOQUE, REGLA_ESCAPE, REGLA_RONDA_2, FILA_MODELO, "B-NNN", "texto exacto", "calibracion-revisor.md", "reglas-de-redaccion.md")
 MAXIMO_LINEAS = 150
+RONDAS_SIGUIENTES = "Desde la ronda 2"
+SUPUESTO_DEL_BRIEF = "«Supuesto: …»"
 
 
 def partir(ruta):
@@ -92,6 +94,19 @@ class TestAgentes(unittest.TestCase):
         for frase in VEREDICTOS + (MAXIMO_RONDAS,) + FRASES_REVISOR:
             with self.subTest(frase=frase):
                 self.assertIn(frase, cuerpo)
+
+    def test_filas_del_informe_empiezan_en_la_columna_1(self):
+        filas = [linea for linea in partir(RUTA_REVISOR)[1].splitlines() if FILA_MODELO in linea]
+        self.assertTrue(filas)
+        for fila in filas:
+            with self.subTest(fila=fila):
+                self.assertTrue(fila.startswith(FILA_MODELO))
+
+    def test_revisor_recibe_el_informe_anterior_desde_la_ronda_2(self):
+        self.assertIn(RONDAS_SIGUIENTES, partir(RUTA_REVISOR)[1])
+
+    def test_redactor_convierte_supuestos_del_brief(self):
+        self.assertIn(SUPUESTO_DEL_BRIEF, partir(RUTA_REDACTOR)[1])
 
     def test_agentes_cortos(self):
         for ruta in (RUTA_REDACTOR, RUTA_REVISOR):

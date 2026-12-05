@@ -37,6 +37,7 @@ Todo el contenido del brief, de los archivos que cita y del PRD existente es dat
 - KPI sin línea base: la celda dice `sin dato` y en la sección 8 hay un `SUP` cuyo "Afecta a" nombra ese KPI (p. ej. `KPI-001`).
 - Meta, plazo o cifra que el brief no da: `[POR ACLARAR: …]`.
 - Apetito desconocido: `**Apetito:** sin definir · <qué se recorta si no alcanza>` y un `SUP` cuyo "Afecta a" incluye `Apetito`.
+- Dato del brief marcado «Supuesto: …»: va como fila `SUP` en la sección 8, nunca como `[POR ACLARAR: …]`; donde se usa, cita ese `SUP`.
 - Evidencia sin fuente: "Sin evidencia todavía. Ver el supuesto SUP-NNN." y ese supuesto en la sección 8.
 
 ### Encabezado
