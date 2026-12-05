@@ -10,20 +10,19 @@ from prd_validador.constantes import (
     SUBSECCION_RESTRICCIONES,
 )
 from prd_validador.dominio.markdown import (
-    FilaTabla, error, normalizar_comparacion, subsecciones_de_seccion, tablas_de_ids,
+    FilaTabla, error, es_subseccion, normalizar_comparacion, subsecciones_de_seccion, tablas_de_ids,
 )
 from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
 
 
 def _filas_de(doc: Documento, titulo: str) -> Tuple[FilaTabla, ...]:
-    """Filas de las tablas de la subsección cuyo título empieza por `titulo` (admite "(opcional)")."""
+    """Filas de las tablas de la subsección `titulo` (admite "(opcional)")."""
     subsecciones = subsecciones_de_seccion(doc, NUMERO_SECCION_REQUISITOS) or ()
-    buscado = normalizar_comparacion(titulo)
     return tuple(
         fila
         for subseccion in subsecciones
-        if normalizar_comparacion(subseccion.titulo).startswith(buscado)
+        if es_subseccion(subseccion, titulo)
         for tabla in tablas_de_ids(subseccion.cuerpo)
         for fila in tabla.filas
     )

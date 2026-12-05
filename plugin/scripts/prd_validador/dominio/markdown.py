@@ -12,7 +12,7 @@ from prd_validador.constantes import (
     FORMA_UNICODE, MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
     PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_ETIQUETA_NEGRITA, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
-    PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS,
+    PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SUFIJO_OPCIONAL,
 )
 from prd_validador.dominio.tipos import (
     CodigoError, Documento, ErrorValidacion, Linea, Seccion,
@@ -82,7 +82,9 @@ def normalizar_comparacion(texto: str) -> str:
 
 
 def es_subseccion(subseccion: Seccion, titulo: str) -> bool:
-    return normalizar_comparacion(subseccion.titulo) == normalizar_comparacion(titulo)
+    """El título de la subsección es `titulo`, con o sin el sufijo " (opcional)"."""
+    buscado = normalizar_comparacion(titulo)
+    return normalizar_comparacion(subseccion.titulo) in (buscado, buscado + SUFIJO_OPCIONAL)
 
 
 def valor_de_etiqueta(linea: Linea, etiqueta: str) -> Optional[str]:

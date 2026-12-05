@@ -176,6 +176,19 @@ CATEGORIAS_NFR: Tuple[str, ...] = (
     "rendimiento", "seguridad", "privacidad", "accesibilidad", "disponibilidad",
 )
 
+# --- Secciones 10 y 11 (opcionales) ----------------------------------------
+NUMERO_SECCION_COMUNICADO = 10
+NUMERO_SECCION_MERCADO = 11
+PARTES_COMUNICADO: Tuple[str, ...] = ("Comunicado de prensa", "FAQ externa", "FAQ interna")
+MAX_PALABRAS_COMUNICADO = 250
+RANGO_PREGUNTAS_FAQ = (3, 5)
+PREFIJO_PREGUNTA_FAQ = "**¿"
+COLUMNAS_MERCADO: Tuple[str, ...] = (
+    "ID", "Competidor o alternativa", "Qué resuelve", "Modelo o precio", "Fortaleza", "Debilidad",
+    "Fuente y fecha",
+)
+SUFIJO_OPCIONAL = " (opcional)"
+
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
 ARC_02 = "ARC-02"

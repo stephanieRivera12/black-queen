@@ -149,4 +149,13 @@ Segmentos: SEG-002
     ),
     "REQ-03": Mutacion("| NFR-001 | Privacidad |", "| NFR-001 | Rapidez |"),
     "RST-01": Mutacion("| Decisión previa de la usuaria |", "|  |"),
+    "CPR-01": Mutacion("### FAQ interna", "### Preguntas internas"),
+    "CPR-02": Mutacion("**Cómo empezar:** Pide", "**Cómo empezar:** " + "palabra " * 250 + "Pide"),
+    "CPR-03": Mutacion(
+        "- **¿La herramienta cobra el pago?** No. Solo avisa; el pago se hace como siempre.\n", ""
+    ),
+    "MER-01": Mutacion(
+        "Depende de que el dueño se acuerde | Entrevistas a dueños de tiendas, octubre de 2026 |",
+        "Depende de que el dueño se acuerde |  |",
+    ),
 }
