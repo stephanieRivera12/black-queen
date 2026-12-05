@@ -24,8 +24,8 @@ def _supuestos(doc: Documento) -> Tuple[FilaTabla, ...]:
 
 
 def _elementos(celda: str) -> Tuple[str, ...]:
-    partes = (p.strip() for p in celda.split(SEPARADOR_LISTA))
-    return tuple(p for p in partes if p)
+    partes = (parte.strip() for parte in celda.split(SEPARADOR_LISTA))
+    return tuple(parte for parte in partes if parte)
 
 
 def afectados(doc: Documento) -> Mapping[str, Tuple[str, ...]]:

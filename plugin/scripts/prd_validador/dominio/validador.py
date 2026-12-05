@@ -11,7 +11,7 @@ def validar_documento(
     doc: Documento, modo: Modo, reglas: Sequence[Regla] = REGLAS
 ) -> Resultado:
     errores = sorted(
-        (e for regla in reglas for e in regla(doc, modo)),
-        key=lambda e: (e.linea, e.codigo),
+        (fallo for regla in reglas for fallo in regla(doc, modo)),
+        key=lambda fallo: (fallo.linea, fallo.codigo),
     )
     return Resultado(tuple(errores), contar_marcas(doc))

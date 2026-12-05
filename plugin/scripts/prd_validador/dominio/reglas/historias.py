@@ -8,7 +8,7 @@ from prd_validador.constantes import (
     HIS_01, HIS_02, HIS_03, HIS_04, HIS_05, HIS_06, HIS_07, MIN_CRITERIOS_P1,
     NUMERO_SECCION_HISTORIAS, NUMERO_SECCION_OBJETIVOS, NUMERO_SECCION_SEGMENTOS,
     PATRON_COMO_QUIERO_PARA, PATRON_CRITERIO, PATRON_TITULO_HISTORIA, PATRON_TRAZA_HISTORIA,
-    PREFIJO_HISTORIA, PRIORIDAD_ALTA,
+    PREFIJO_HISTORIA, PRIMERA_LINEA, PRIORIDAD_ALTA,
 )
 from prd_validador.dominio.markdown import error, subsecciones_de_seccion, vinetas
 from prd_validador.dominio.reglas.ids import etiqueta_de_subseccion, ids_con_prefijo
@@ -33,9 +33,14 @@ def historias_definidas(doc: Documento) -> Tuple[str, ...]:
     return ids_con_prefijo(_historias(doc), PREFIJO_HISTORIA)
 
 
+def _linea_fuente(doc: Documento, historia: Seccion) -> Linea:
+    """La línea `### …` completa de la historia: las líneas se numeran desde 1."""
+    return doc.lineas[historia.linea - PRIMERA_LINEA]
+
+
 def _titulo_coincidente(doc: Documento, historia: Seccion) -> Optional["re.Match[str]"]:
     # La sección guarda el título sin `### `; el patrón del spec describe la línea completa.
-    return re.match(PATRON_TITULO_HISTORIA, doc.lineas[historia.linea - 1].texto.rstrip())
+    return re.match(PATRON_TITULO_HISTORIA, _linea_fuente(doc, historia).texto.rstrip())
 
 
 def _prioridad(doc: Documento, historia: Seccion) -> Optional[str]:
@@ -44,15 +49,13 @@ def _prioridad(doc: Documento, historia: Seccion) -> Optional[str]:
 
 
 def _traza(historia: Seccion) -> Optional[Traza]:
-    for linea in historia.cuerpo:
-        coincidencia = re.match(PATRON_TRAZA_HISTORIA, linea.texto.strip())
-        if coincidencia:
-            return Traza(coincidencia.group(1), coincidencia.group(2))
-    return None
+    coincidencias = (re.match(PATRON_TRAZA_HISTORIA, linea.texto.strip()) for linea in historia.cuerpo)
+    primera = next((coincidencia for coincidencia in coincidencias if coincidencia), None)
+    return Traza(primera.group(1), primera.group(2)) if primera else None
 
 
 def _trazas(doc: Documento) -> Tuple[Traza, ...]:
-    return tuple(t for t in (_traza(h) for h in _historias(doc)) if t is not None)
+    return tuple(traza for traza in (_traza(historia) for historia in _historias(doc)) if traza is not None)
 
 
 def _criterios(historia: Seccion) -> Tuple[Linea, ...]:
@@ -102,17 +105,19 @@ def regla_cobertura_de_historias(doc: Documento, modo: Modo) -> Iterable[ErrorVa
     if seccion is None:
         return ()
     trazas = _trazas(doc)
-    segmentos_cubiertos = {t.segmento for t in trazas}
-    objetivos_cubiertos = {t.objetivo for t in trazas}
-    sin_historia = tuple(s for s in segmentos_definidos(doc) if s not in segmentos_cubiertos) + tuple(
-        o for o in objetivos_definidos(doc) if o not in objetivos_cubiertos
+    segmentos_cubiertos = {traza.segmento for traza in trazas}
+    objetivos_cubiertos = {traza.objetivo for traza in trazas}
+    sin_historia = tuple(
+        segmento for segmento in segmentos_definidos(doc) if segmento not in segmentos_cubiertos
+    ) + tuple(
+        objetivo for objetivo in objetivos_definidos(doc) if objetivo not in objetivos_cubiertos
     )
     return tuple(error(HIS_04, seccion.linea, id=identificador) for identificador in sin_historia)
 
 
 def regla_hay_una_p1(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     seccion = doc.secciones.get(NUMERO_SECCION_HISTORIAS)
-    if seccion is None or any(_prioridad(doc, h) == PRIORIDAD_ALTA for h in _historias(doc)):
+    if seccion is None or any(_prioridad(doc, historia) == PRIORIDAD_ALTA for historia in _historias(doc)):
         return ()
     return (error(HIS_05, seccion.linea),)
 

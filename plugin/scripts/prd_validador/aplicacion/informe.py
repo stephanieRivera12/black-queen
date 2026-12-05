@@ -11,7 +11,7 @@ def formatear(resultado: Resultado) -> Tuple[str, ...]:
         return (FORMATO_EXITO.format(marcas=resultado.marcas_por_aclarar),)
     return tuple(
         FORMATO_LINEA_ERROR.format(
-            codigo=e.codigo, linea=e.linea, mensaje=e.mensaje, arreglo=e.arreglo
+            codigo=fallo.codigo, linea=fallo.linea, mensaje=fallo.mensaje, arreglo=fallo.arreglo
         )
-        for e in resultado.errores
+        for fallo in resultado.errores
     )

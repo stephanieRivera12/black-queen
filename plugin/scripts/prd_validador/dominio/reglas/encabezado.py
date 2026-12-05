@@ -51,8 +51,8 @@ COMPROBACIONES: Mapping[str, Tuple[Predicado, str]] = {
 
 def _linea_del_campo(doc: Documento, campo: str) -> int:
     return next(
-        (l.numero for l in doc.lineas[:doc.linea_fin_encabezado]
-         if l.texto.lstrip().startswith(campo + SEPARADOR_CLAVE_VALOR)),
+        (linea.numero for linea in doc.lineas[:doc.linea_fin_encabezado]
+         if linea.texto.lstrip().startswith(campo + SEPARADOR_CLAVE_VALOR)),
         LINEA_INICIAL,
     )
 

@@ -27,7 +27,7 @@ def _es_guarda(subseccion: Seccion) -> bool:
 def _objetivos(doc: Documento) -> Tuple[Seccion, ...]:
     """Cada `###` de la sección 4 salvo la guarda es un objetivo, aunque su ID esté mal formado."""
     return tuple(
-        s for s in (_subsecciones_de_la_seccion_4(doc) or ()) if not _es_guarda(s)
+        subseccion for subseccion in (_subsecciones_de_la_seccion_4(doc) or ()) if not _es_guarda(subseccion)
     )
 
 
@@ -45,8 +45,8 @@ def _segmentos_citados(objetivo: Seccion) -> Optional[Tuple[str, ...]]:
     for linea in objetivo.cuerpo:
         coincidencia = re.match(PATRON_LINEA_SEGMENTOS, linea.texto)
         if coincidencia:
-            partes = (p.strip() for p in coincidencia.group(1).split(SEPARADOR_LISTA))
-            return tuple(p for p in partes if p)
+            partes = (parte.strip() for parte in coincidencia.group(1).split(SEPARADOR_LISTA))
+            return tuple(parte for parte in partes if parte)
     return None
 
 
@@ -97,7 +97,7 @@ def _kpi_de_todos_los_objetivos(doc: Documento) -> Tuple[FilaTabla, ...]:
 
 
 def regla_columnas_del_kpi(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
-    columnas_a_completar = tuple(c for c in COLUMNAS_KPI if c != COLUMNA_ID)
+    columnas_a_completar = tuple(columna for columna in COLUMNAS_KPI if columna != COLUMNA_ID)
     return tuple(
         error(KPI_02, fila.linea, kpi=fila.celdas[COLUMNA_ID], columna=columna)
         for fila in _kpi_de_todos_los_objetivos(doc)
@@ -122,7 +122,7 @@ def regla_sin_dato_con_supuesto(doc: Documento, modo: Modo) -> Iterable[ErrorVal
 
 
 def _guardas(doc: Documento) -> Tuple[Seccion, ...]:
-    return tuple(s for s in _subsecciones_de_la_seccion_4(doc) or () if _es_guarda(s))
+    return tuple(subseccion for subseccion in _subsecciones_de_la_seccion_4(doc) or () if _es_guarda(subseccion))
 
 
 def regla_metricas_de_guarda(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:

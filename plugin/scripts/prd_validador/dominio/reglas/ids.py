@@ -34,7 +34,7 @@ def etiqueta_de_subseccion(subseccion: Seccion) -> str:
 
 def ids_con_prefijo(subsecciones_del_titulo: Iterable[Seccion], prefijo: str) -> Tuple[str, ...]:
     """IDs bien formados con ese prefijo en los títulos, sin repetir y en orden."""
-    ids = (id_del_titulo(s) for s in subsecciones_del_titulo)
+    ids = (id_del_titulo(subseccion) for subseccion in subsecciones_del_titulo)
     return tuple(dict.fromkeys(
         identificador for identificador in ids
         if identificador is not None and _es_bien_formado(identificador) and IdPrd.desde_texto(identificador).prefijo == prefijo
@@ -61,11 +61,11 @@ def _definiciones_en_tablas(doc: Documento) -> Iterable[Definicion]:
 
 def _definiciones(doc: Documento) -> Tuple[Definicion, ...]:
     todas = tuple(_definiciones_en_titulos(doc)) + tuple(_definiciones_en_tablas(doc))
-    return tuple(sorted(todas, key=lambda d: d[1]))
+    return tuple(sorted(todas, key=lambda definicion: definicion[1]))
 
 
 def _primeras_lineas(definiciones: Tuple[Definicion, ...]) -> Mapping[str, int]:
-    bien_formadas = tuple(d for d in definiciones if _es_bien_formado(d[0]))
+    bien_formadas = tuple(definicion for definicion in definiciones if _es_bien_formado(definicion[0]))
     # Al recorrer al revés, la primera definición de cada ID es la que queda.
     return {identificador: linea for identificador, linea in reversed(bien_formadas)}
 

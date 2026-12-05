@@ -67,9 +67,11 @@ MUTACIONES: Mapping[str, Mutacion] = {
         "mensajes automáticos bajó lo suficiente para que un negocio pequeño pueda usarlos.",
         "",
     ),
+    # Los títulos sin ID son a propósito: así IDS-01 y HIS-04 no se disparan.
     "SEG-01": Mutacion("## 4. Objetivos y KPI esperados", '### Contadores de barrio\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n- **Para qué:** Ver los cobros pendientes de sus clientes.\n- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n### Repartidores\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n- **Para qué:** Ver los cobros pendientes de sus clientes.\n- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n' + "## 4. Objetivos y KPI esperados"),
     "SEG-02": Mutacion("- **Qué cambia:** Menos pagos atrasados y menos tiempo dedicado a cobrar.\n", ""),
     "SEG-03": Mutacion("**Propuesta de valor:** Cobra a tiempo", "Cobra a tiempo"),
+    # Los títulos sin ID son a propósito: así IDS-01 y HIS-04 no se disparan.
     "OBJ-01": Mutacion("### Métricas de guarda", """### Reducir las quejas de clientes
 
 Por qué importa: los mensajes molestos hacen que los clientes bloqueen al negocio.

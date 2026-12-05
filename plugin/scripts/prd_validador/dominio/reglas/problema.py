@@ -11,7 +11,7 @@ from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla,
 
 def _primera_por_titulo(subsecciones_: Tuple[Seccion, ...]) -> Mapping[str, Seccion]:
     # Al recorrer al revés, la primera aparición de cada título es la que queda.
-    return {s.titulo: s for s in reversed(subsecciones_)}
+    return {subseccion.titulo: subseccion for subseccion in reversed(subsecciones_)}
 
 
 def regla_problema(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:

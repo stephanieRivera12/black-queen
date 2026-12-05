@@ -155,6 +155,7 @@ PATRON_TITULO_HISTORIA = r"^### (US-\d{3}) — .+ \((P[123])\)$"
 PATRON_COMO_QUIERO_PARA = r"^Como .+, quiero .+, para .+\.$"
 PATRON_TRAZA_HISTORIA = r"^Segmento:\s*([^\s·]+)\s*·\s*Objetivo:\s*([^\s·]+)$"
 PATRON_CRITERIO = r"^- \*\*CA-\d+\*\* Dado que .+, cuando .+, entonces .+\.$"
+PRIMERA_LINEA = 1
 PRIORIDAD_ALTA = "P1"
 MIN_CRITERIOS_P1 = 2
 

@@ -38,14 +38,14 @@ def regla_titulos_exactos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacio
 def regla_numeros_validos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     cabeceras = cabeceras_de_seccion(doc)
     desconocidas = tuple(
-        error(SEC_03, c.linea, numero=c.numero, motivo=MOTIVO_SECCION_DESCONOCIDA)
-        for c in cabeceras if c.numero not in TITULOS_SECCION
+        error(SEC_03, cabecera.linea, numero=cabecera.numero, motivo=MOTIVO_SECCION_DESCONOCIDA)
+        for cabecera in cabeceras if cabecera.numero not in TITULOS_SECCION
     )
-    primera_linea = {c.numero: c.linea for c in reversed(cabeceras)}
+    primera_linea = {cabecera.numero: cabecera.linea for cabecera in reversed(cabeceras)}
     repetidas = tuple(
-        error(SEC_03, c.linea, numero=c.numero, motivo=MOTIVO_SECCION_REPETIDA)
-        for c in cabeceras
-        if c.linea != primera_linea[c.numero]
+        error(SEC_03, cabecera.linea, numero=cabecera.numero, motivo=MOTIVO_SECCION_REPETIDA)
+        for cabecera in cabeceras
+        if cabecera.linea != primera_linea[cabecera.numero]
     )
     return desconocidas + repetidas
 

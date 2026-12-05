@@ -57,7 +57,7 @@ def cabeceras_de_seccion(doc: Documento) -> Tuple[Cabecera, ...]:
 
 def subsecciones(seccion: Seccion) -> Tuple[Seccion, ...]:
     cuerpo = seccion.cuerpo
-    inicios = [i for i, linea in enumerate(cuerpo) if linea.texto.startswith(PREFIJO_SUBSECCION)]
+    inicios = [posicion for posicion, linea in enumerate(cuerpo) if linea.texto.startswith(PREFIJO_SUBSECCION)]
     fines = inicios[1:] + [len(cuerpo)]
     return tuple(
         Seccion(
@@ -139,7 +139,7 @@ def _linea_fin_encabezado(lineas: Sequence[Linea]) -> int:
 
 def _leer_encabezado(lineas: Sequence[Linea]) -> Mapping[str, str]:
     pares = (_par_clave_valor(linea.texto) for linea in lineas)
-    return {clave: valor for clave, valor in (p for p in pares if p is not None)}
+    return {clave: valor for clave, valor in (par for par in pares if par is not None)}
 
 
 def _par_clave_valor(texto: str) -> Optional[Tuple[str, str]]:
@@ -162,14 +162,14 @@ def _cabeceras(lineas: Sequence[Linea]) -> Tuple[Cabecera, ...]:
 def _agrupar_secciones(lineas: Sequence[Linea]) -> Mapping[int, Seccion]:
     cabeceras = _cabeceras(lineas)
     primera_linea = lineas[0].numero if lineas else 0
-    inicios = tuple(c.linea - primera_linea for c in cabeceras)
+    inicios = tuple(cabecera.linea - primera_linea for cabecera in cabeceras)
     fines = inicios[1:] + (len(lineas),)
     secciones = tuple(
-        Seccion(c.numero, c.titulo, c.linea, lineas[inicio + 1:fin])
-        for c, inicio, fin in zip(cabeceras, inicios, fines)
+        Seccion(cabecera.numero, cabecera.titulo, cabecera.linea, lineas[inicio + 1:fin])
+        for cabecera, inicio, fin in zip(cabeceras, inicios, fines)
     )
     # Al recorrer al revés, la primera aparición de cada número es la que queda.
-    return {s.numero: s for s in reversed(secciones)}
+    return {seccion.numero: seccion for seccion in reversed(secciones)}
 
 
 def _es_fila_tabla(linea: Linea) -> bool:
@@ -181,7 +181,7 @@ def _celdas(texto: str) -> Tuple[str, ...]:
     if interior.endswith(BARRA_TABLA) and not interior.endswith(BARRA_ESCAPADA):
         interior = interior[:-len(BARRA_TABLA)]
     partes = re.split(PATRON_BARRA_SIN_ESCAPAR, interior)
-    return tuple(p.strip().replace(BARRA_ESCAPADA, BARRA_TABLA) for p in partes)
+    return tuple(parte.strip().replace(BARRA_ESCAPADA, BARRA_TABLA) for parte in partes)
 
 
 def _tiene_separador(bloque: Sequence[Linea]) -> bool:
