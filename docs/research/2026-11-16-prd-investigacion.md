@@ -168,17 +168,87 @@ Ya instalados en la máquina de la usuaria: `write-prd`, `pm-product-discovery`,
 - **Criterios de aceptación**: Given / When / Then.
 - Plantilla común: problema, objetivos, no-objetivos, historias, alcance, métricas, dependencias, riesgos, plan de lanzamiento.
 
+### 3.9 Investigación complementaria (segunda sesión, 2026-11-16)
+
+**Spec Kit — plantilla de spec** (fuente primaria, `templates/spec-template.md`):
+- Secciones: User Scenarios & Testing (obligatoria) → Requirements (obligatoria: Functional Requirements + Key Entities) → Success Criteria (obligatoria) → Assumptions.
+- Historias: `### User Story 1 - [Título] (Priority: P1)`, cada una con *Why this priority*, *Independent Test* y escenarios Given/When/Then. "Each user story/journey must be INDEPENDENTLY TESTABLE".
+- IDs: `FR-001` (requisitos funcionales, "System MUST …") y `SC-001` (criterios de éxito).
+- Marcador `[NEEDS CLARIFICATION: …]` en línea para lo no especificado → un script puede contarlos.
+- Criterios de éxito "technology-agnostic and measurable".
+
+**EARS** (fuente primaria, Alistair Mavin):
+- Sintaxis general: `While <precondición>, when <disparador>, the <sistema> shall <respuesta>`. El orden de las cláusulas es fijo.
+- Seis patrones: Ubicuo (`The … shall …`), Por estado (`While`), Por evento (`When`), Opcional (`Where`), No deseado (`If … then`), Complejo (combinación).
+- Por tener palabras clave fijas, **un script puede validar la forma de cada requisito** (determinista).
+
+**BMAD — checklist de PM** (mirror npm v4.43.1; no se pudo abrir docs.bmad-method.org):
+- 9 categorías: problema y contexto, alcance MVP, UX, requisitos funcionales, no funcionales, épicas e historias, guía técnica, transversales (datos, integraciones, operación), claridad y comunicación.
+- Estado por categoría: PASS (≥90%), PARTIAL (60–89%), FAIL (<60%).
+- Informe final: % de completitud, alcance MVP (Too Large / Just Right / Too Small), preparación para arquitectura, problemas por prioridad (Blocker/High/Medium/Low).
+- Decisión final: "READY FOR ARCHITECT" o "NEEDS REFINEMENT" → buen modelo para nuestra puerta entre fases.
+
+**Marty Cagan (SVPG)** — los cuatro riesgos: valor, usabilidad, factibilidad y viabilidad. PM responde por valor y viabilidad; diseño por usabilidad; tech lead por factibilidad. No se encontró una postura de Cagan sobre el PRD como documento.
+
+**Amazon PR/FAQ (Working Backwards)**: comunicado de prensa ficticio del lanzamiento + FAQ externa (clientes) e interna (equipo). Fuentes secundarias; la primaria es el libro de Bryar y Carr.
+
+**INVEST** (Bill Wake, 2003, xp123.com): Independent, Negotiable, Valuable, Estimable, Small, Testable. "Stories are not specifications, but solution ideas we explore together."
+
+**Teresa Torres**: Opportunity Solution Tree de 4 niveles (resultado → oportunidades → soluciones → pruebas de supuestos). La mayoría de los equipos no prueba sus supuestos.
+
+**Lenny Rachitsky**: la plantilla 1-pager está tras paywall; solo hay copias en Notion y Miro (problema, cómo se ve el éxito, por qué vale la pena, plazo). No verificado contra su texto.
+
+**`write-prd` instalado** (adaptado de phuryn/pm-skills, MIT):
+- Lean por defecto: 600–1.000 palabras, 8 secciones (Resumen, Contactos, Contexto, Objetivo con Key Results SMART, Segmentos, Propuesta de valor JTBD de 6 partes, Solución, Lanzamiento con no-objetivos).
+- Máximo 3 preguntas antes de escribir (problema, usuarios, métricas). "Don't invent": lo desconocido va a supuestos.
+- Coherencia interna: la Solución entrega el *How* de la propuesta de valor y los Key Results miden el *What after*.
+- Tiene un modo "revisar PRD existente" (huecos primero, luego recortes) → encaja con nuestra entrada 3.
+- No tiene: IDs trazables, requisitos EARS, criterios Given/When/Then, validación por script ni evals.
+
+### 3.10 Claude Code: plugins, subagentes, hooks y evals (docs oficiales, 2026-11-16)
+
+**Estructura del plugin**
+- `.claude-plugin/plugin.json` (solo `name` es obligatorio). El resto va en la raíz: `skills/<nombre>/SKILL.md`, `agents/*.md`, `hooks/hooks.json`, `bin/`, `scripts/` (esta última es solo una convención).
+- `${CLAUDE_PLUGIN_ROOT}` apunta a los archivos del plugin y cambia al actualizarlo. `${CLAUDE_PLUGIN_DATA}` guarda estado y sobrevive a las actualizaciones. `${CLAUDE_PROJECT_DIR}` apunta al proyecto.
+- Un `CLAUDE.md` en la raíz del plugin **no se carga**; las instrucciones van en skills.
+- Para probarlo: `claude --plugin-dir ./plugin`, `/reload-plugins`, `claude plugin validate <ruta> --strict`.
+
+**Subagentes**
+- Frontmatter: `name`, `description`, `tools` (lista permitida), `disallowedTools`, `model`, `maxTurns`, `skills` (los precarga), `memory`, `effort`, `isolation`.
+- **Los subagentes de un plugin ignoran `hooks`, `mcpServers` y `permissionMode` en su frontmatter.** Las puertas tienen que estar en el `hooks/hooks.json` del plugin.
+- Un subagente arranca con contexto limpio: no hereda la conversación. Recibe el mensaje de la tarea y los CLAUDE.md, y devuelve solo su informe final.
+- Se pueden anidar hasta 3 niveles; si se quita `Agent` de `tools`, el subagente no puede lanzar otros.
+
+**Hooks (las puertas deterministas)**
+- `PreToolUse` bloquea una acción antes de que ocurra (exit 2 o `permissionDecision: "deny"`).
+- `Stop` y `SubagentStop` impiden que el agente termine y le devuelven el motivo como siguiente instrucción (exit 2 o `decision: "block"`). Hay que mirar `stop_hook_active` para no entrar en un bucle; hay un tope de 8 continuaciones seguidas.
+- `SubagentStop` recibe `agent_type` (para filtrar por subagente) y `last_assistant_message`.
+- Exit 1 **no bloquea**; solo exit 2.
+- Los hooks del plugin se registran al cargar la sesión, no al invocar un skill.
+
+**Evals (`claude plugin eval`, v2.1.269+)**
+- `evals/<caso>/prompt.md` + `graders/*.md`. Tipos de grader: `regex`, `tool_used`, `tool_order`, `file_exists`, `llm` (juez, 2 de 3 votos) y `baseline`.
+- Cada caso se ejecuta N veces (3 por defecto) en una sesión aislada y se compara contra una ejecución sin el plugin (WITH / W/OUT / Δ).
+- `regex` puede leer el contenido de un archivo generado (`target: {source: file, path}`) → sirve para validar la estructura del PRD producido.
+- Comandos: `claude plugin eval init`, `claude plugin eval . --threshold 0.8 --max-cost-usd 20`.
+
+**Skills**
+- Frontmatter útil: `description`, `when_to_use`, `allowed-tools`, `disallowed-tools`, `context: fork` + `agent`, `hooks`, `model`.
+- Carga progresiva: al principio solo se ve la descripción; los archivos de referencia se leen cuando el SKILL.md los menciona; los scripts se ejecutan, no se cargan (`${CLAUDE_SKILL_DIR}/scripts/...`).
+- Mantener SKILL.md por debajo de 500 líneas.
+
+Docs: plugins/create, plugins/components, plugins/manifest-reference, sub-agents, hooks, hooks-guide, skills, plugin-evals (todas en code.claude.com/docs/en/).
+
 ---
 
 ## 4. Lo que quedó pendiente de investigar
 
-- Normas de expertos con fuentes primarias: Marty Cagan, Lenny Rachitsky, PR/FAQ de Amazon (working backwards), INVEST, Teresa Torres.
-- Plantilla y validación de PRD de BMAD (docs.bmad-method.org).
-- Plantilla de spec de Spec Kit (marcadores `[NEEDS CLARIFICATION]`, `spec-driven.md`).
-- Referencia oficial de patrones EARS.
-- Documentación oficial de Claude Code sobre plugins, hooks, subagentes y `claude plugin eval`.
-- Leer el SKILL.md de los skills de PRD de la sección 3.7 y el `write-prd` ya instalado.
+Cubierto en 3.9 y 3.10: normas de expertos, BMAD, Spec Kit, EARS, docs de Claude Code y `write-prd`.
+
+Sigue pendiente (no bloquea el diseño):
+- Leer los SKILL.md de los otros skills de PRD de la sección 3.7.
 - Comentarios de usuarios en Reddit / Hacker News.
+- Fuentes primarias de Lenny Rachitsky (paywall), Amazon PR/FAQ (libro) y docs oficiales de BMAD.
 
 ---
 
@@ -194,7 +264,45 @@ Ya instalados en la máquina de la usuaria: `write-prd`, `pm-product-discovery`,
 
 ## 6. Dónde quedamos
 
-Pregunta abierta, sin responder:
+**Decisión (2026-11-16): solo Claude Code para empezar.** Se usan hooks y subagentes nativos. La plantilla, el checklist y los scripts de validación se guardan como archivos sueltos, para poder llevarlos a otras herramientas más adelante si hace falta.
+
+**Decisión (2026-11-16): enfoque C, proporcional.** Núcleo fijo: entrada → preguntas → redactor → script validador como puerta obligatoria. Dos modos: ligero (un revisor) y completo (3 revisores por riesgo en paralelo + juez final). El plugin propone el modo y la usuaria decide. Se construye primero el núcleo con el modo ligero.
+
+**Requisito añadido por la usuaria: el PRD debe incluir los KPI esperados.** Propuesta de Claude, aún sin aprobar: cada KPI con ID (`KPI-001`), formato `métrica: línea base → objetivo para fecha`, ligado a un objetivo, y validado por el script.
+
+**Esqueleto de la plantilla aprobado (2026-11-16):**
+0. Encabezado · 1. Resumen · 2. Problema y contexto · 3. Usuarios y propuesta de valor (`SEG-001`, JTBD de 6 partes) · 4. Objetivos y KPI esperados con métricas de guarda (`OBJ-001`, `KPI-001`) · 5. Alcance y no-objetivos (`NG-001`) · 6. Historias de usuario con prioridad y Given/When/Then (`US-001`) · 7. Requisitos funcionales EARS y no funcionales (`FR-001`, `NFR-001`) · 8. Supuestos, riesgos y preguntas abiertas por los cuatro riesgos de Cagan (`SUP-001`) · 9. Lanzamiento.
+Obligatorias: 0 a 8 (en la 7, solo los funcionales). Opcionales: 9 y los no funcionales. Sin sección de solución técnica ni de pantallas: son las fases 2 y 3. Los IDs se encadenan (requisito → historia → segmento y objetivo) y el script lo comprueba.
+
+**Detalle aprobado de las secciones 0 a 2 (2026-11-16):**
+- **0 Encabezado:** frontmatter YAML con `titulo`, `autora`, `fecha`, `estado` (borrador | en-revision | aprobado), `modo` (ligero | completo), `version`, `entrada` (idea | archivos | prd-existente | link). La fase de UI solo arranca con `estado: aprobado`; `version` sube con cada cambio tras aprobar.
+- **1 Resumen:** qué, para quién y por qué ahora; máximo 60 palabras, sin viñetas; se escribe al final.
+- **2 Problema y contexto:** subsecciones fijas Problema, Evidencia (con fuente, o "Sin evidencia todavía" + supuesto en la 8) y Por qué ahora. No se habla de la solución. "Cómo se resuelve hoy" va en la sección 3.
+- Reparto: el script comprueba estructura, valores y longitud; el revisor juzga contenido (que el problema no esconda una solución, que la evidencia tenga fuente).
+
+**Detalle aprobado de las secciones 3 y 4 (2026-11-16):**
+- **3 Usuarios y propuesta de valor:** un bloque `### SEG-001 — nombre` por segmento, definido por problema y no por demografía; de 1 a 3 segmentos. Seis partes fijas: Quién, Para qué, Cómo lo hace hoy, Cómo lo resolvemos (1 o 2 frases), Qué cambia, Alternativas. Cierra con una propuesta de valor de 1 o 2 frases.
+- **4 Objetivos y KPI esperados:** de 1 a 3 objetivos `### OBJ-001`, cada uno con "Por qué importa", los `SEG` a los que sirve y una tabla de 1 a 3 KPI con columnas ID, KPI, Línea base, Objetivo, Plazo (relativo al lanzamiento) y Cómo se mide. Sin línea base → `sin dato` + supuesto en la 8. Al menos una métrica de guarda (`GUA-001`, con límite). El KPI mide un resultado, no una entrega, y debe medir lo que promete "Qué cambia".
+- Reparto: el script comprueba cantidades, columnas llenas, referencias a IDs existentes y que todo `sin dato` tenga supuesto; el revisor juzga que el segmento sea por problema, que el KPI sea de resultado y coherente con la propuesta de valor, y que objetivo y plazo sean razonables.
+
+**Detalle aprobado de las secciones 5 y 6 (2026-11-16):**
+- **5 Alcance:** lista "Dentro de la primera versión" (una línea por capacidad) y tabla de no-objetivos (`NG-001`, Qué queda fuera, Por qué). Mínimo un no-objetivo, que debe ser algo que alguien esperaría razonablemente.
+- **6 Historias de usuario:** `### US-001 — Título (P1)`, formato "Como… quiero… para…", línea `Segmento: SEG-xxx · Objetivo: OBJ-xxx`, "Por qué esta prioridad" y criterios `CA-1`, `CA-2`… en español con `Dado que… cuando… entonces…`. P1 = necesaria para que la primera versión sirva; al menos una P1. Cada P1 tiene 2 o más criterios, uno de ellos para el caso que sale mal, y se puede probar sola. Nivel de producto, sin interfaz (se refinan en la fase 4). Con más de 10 historias, el plugin propone dividir en fases.
+- Reparto: el script comprueba formato, prioridades, referencias a `SEG`/`OBJ` existentes, que cada objetivo y segmento tenga historia, y la forma de los criterios; el revisor juzga calidad de los no-objetivos, contradicciones historia/no-objetivo, que las P1 sean independientes y tengan caso de error, ausencia de interfaz e INVEST.
+
+**Detalle aprobado de las secciones 7 a 9 (2026-11-16). La plantilla queda completa.**
+- **7 Requisitos:** tabla de funcionales (`FR-001`, Requisito, Historia) en EARS en español con palabras fijas: `Cuando` (evento), `Mientras` (estado), `Si… entonces` (no deseado), `Donde` (opcional), siempre con `el sistema debe`. Un comportamiento por requisito, sin tecnología, sin repetir criterios de aceptación (el criterio es lo que ve la usuaria; el requisito, lo que hace el sistema). No funcionales opcionales (`NFR-001`, Categoría: rendimiento | seguridad | privacidad | accesibilidad | disponibilidad, con umbral numérico).
+- **8 Supuestos, riesgos y preguntas abiertas:** tabla `SUP-001` con Riesgo (valor | usabilidad | factibilidad | viabilidad), Supuesto, Cómo se valida (obligatorio) y Afecta a (IDs). Lo que falta se marca en el texto como `[POR ACLARAR: …]`; un PRD no pasa a `aprobado` con marcas pendientes: se responden o se convierten en supuestos.
+- **9 Lanzamiento (opcional):** fases posteriores, plazos relativos y dependencias. No repite la sección 5.
+- Reparto: el script comprueba forma EARS, referencias a IDs, categorías y riesgos válidos, y ausencia de `[POR ACLARAR]` en estado `aprobado`; el revisor juzga duplicación con criterios, tecnología, un comportamiento por requisito, umbrales medibles y supuestos que faltan.
+
+**Flujo general aprobado (2026-11-16):** entrada → preguntas → modo → redacción (puerta: script) → revisión (máximo 2 rondas) → aprobación de la usuaria (puerta: script estricto).
+
+**Documento de diseño escrito:** `docs/design/2026-11-16-plugin-prd-diseno.md`. Está en borrador: su sección 9 lista lo que Claude propuso y la usuaria aún no confirmó.
+
+**Siguiente paso:** que la usuaria revise y apruebe el documento de diseño. Después, planificar la construcción; nada se construye antes. Después, el documento de diseño; nada se construye hasta aprobarlo.
+
+Pregunta original (ya respondida):
 
 > ¿black-queen es solo para ti en Claude Code, o también para un equipo u otras herramientas (Codex, Cursor)?
 >
