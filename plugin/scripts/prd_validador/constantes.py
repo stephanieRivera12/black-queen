@@ -43,6 +43,12 @@ LINEA_SIN_UBICACION = 0
 # --- Identificadores ------------------------------------------------------
 PATRON_ID = r"^([A-Z]+)-(\d{3})$"
 FORMATO_ID = "{prefijo}-{numero:03d}"
+PREFIJOS_ID: Tuple[str, ...] = (
+    "SEG", "OBJ", "KPI", "GUA", "NG", "US", "FR", "NFR", "RES", "SUP", "COMP",
+)
+PATRON_CANDIDATO_ID = r"^[A-Z]+-\w+$"
+EJEMPLO_ID = "SEG-001"
+COLUMNA_ID = "ID"
 
 # --- Encabezado -----------------------------------------------------------
 CAMPO_TITULO = "titulo"
@@ -87,6 +93,16 @@ SECCIONES_OBLIGATORIAS = range(1, 9)
 FORMATO_TITULO_SECCION = "{numero}. {titulo}"
 MOTIVO_SECCION_DESCONOCIDA = "no existe en la plantilla"
 MOTIVO_SECCION_REPETIDA = "está repetida"
+
+# --- Marcas y supuestos ---------------------------------------------------
+ESTADO_APROBADO = "aprobado"
+NUMERO_SECCION_SUPUESTOS = 8
+VALORES_RIESGO: Tuple[str, ...] = ("valor", "usabilidad", "factibilidad", "viabilidad")
+AFECTA_APETITO = "Apetito"
+COLUMNA_RIESGO = "Riesgo"
+COLUMNA_COMO_SE_VALIDA = "Cómo se valida"
+COLUMNA_AFECTA_A = "Afecta a"
+SEPARADOR_LISTA = ","
 
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
