@@ -2,12 +2,13 @@ import unittest
 
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
-from prd_validador.constantes import SUP_03
+from prd_validador.constantes import HIS_03, HIS_04, SUP_03
 from prd_validador.dominio.markdown import parsear
 from prd_validador.dominio.reglas.objetivos import objetivos_definidos
 from prd_validador.dominio.tipos import Modo
 from prd_validador.dominio.validador import validar_documento
 
+CODIGOS_POR_REFERENCIA_ROTA = (SUP_03, HIS_03, HIS_04)
 FILA_KPI = "| KPI-{n:03d} | Medida {n} | 1% | 2% | 30 días | Conteo |"
 TABLA_KPI = "| ID | KPI | Línea base | Objetivo | Plazo | Cómo se mide |\n|---|---|---|---|---|---|\n"
 SUPUESTO_KPI_002 = Mutacion("| OBJ-001, KPI-001 |", "| OBJ-001, KPI-001, KPI-002 |")
@@ -18,8 +19,8 @@ def codigos(texto):
 
 
 def codigos_sin_referencias_rotas(texto):
-    """Quita SUP-03: al reemplazar los objetivos, la sección 8 queda apuntando a IDs que ya no existen."""
-    return [codigo for codigo in codigos(texto) if codigo != SUP_03]
+    """Quita SUP-03 y HIS-03/HIS-04: al reemplazar los objetivos, las secciones 6 y 8 apuntan a IDs que ya no existen."""
+    return [codigo for codigo in codigos(texto) if codigo not in CODIGOS_POR_REFERENCIA_ROTA]
 
 
 def objetivo(numero, cantidad_kpi, segmentos="SEG-001"):

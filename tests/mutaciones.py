@@ -17,6 +17,32 @@ def aplicar(texto: str, mutacion: Mutacion) -> str:
     return texto.replace(mutacion.buscar, mutacion.reemplazar)
 
 
+_HISTORIAS_P1 = """### US-001 — Programar un recordatorio (P1)
+
+Como dueño de un negocio, quiero programar un recordatorio de pago para un cliente, para no tener que escribirle a mano cada vez.
+
+Segmento: SEG-001 · Objetivo: OBJ-001
+Por qué esta prioridad: sin recordatorios programados, la primera versión no resuelve el problema.
+
+Criterios de aceptación:
+- **CA-1** Dado que el negocio tiene un cliente con un pago pendiente, cuando programa un recordatorio con una fecha futura, entonces el recordatorio queda guardado y visible.
+- **CA-2** Dado que el negocio programa un recordatorio, cuando la fecha elegida ya pasó, entonces recibe un aviso que explica que debe elegir una fecha futura.
+
+### US-002 — Recibir el recordatorio a tiempo (P1)
+
+Como cliente que debe un pago, quiero recibir un aviso antes del vencimiento, para pagar sin olvidarme.
+
+Segmento: SEG-002 · Objetivo: OBJ-001
+Por qué esta prioridad: es el momento en que el producto cambia el comportamiento del cliente.
+
+Criterios de aceptación:
+- **CA-1** Dado que hay un recordatorio programado para hoy, cuando llega la hora de envío, entonces el cliente recibe el mensaje con el monto y la fecha de vencimiento.
+- **CA-2** Dado que el envío falla por un problema de entrega, cuando el sistema lo detecta, entonces el negocio queda avisado de que el mensaje no llegó.
+
+### US-003 — Dejar de recibir mensajes (P1)
+"""
+
+
 MUTACIONES: Mapping[str, Mutacion] = {
     "ENC-01": Mutacion("---\ntitulo: Recordatorios", "titulo: Recordatorios"),
     "ENC-02": Mutacion("autora: Stephany Rivera\n", ""),
@@ -41,10 +67,10 @@ MUTACIONES: Mapping[str, Mutacion] = {
         "mensajes automáticos bajó lo suficiente para que un negocio pequeño pueda usarlos.",
         "",
     ),
-    "SEG-01": Mutacion("## 4. Objetivos y KPI esperados", '### SEG-003 — Contadores de barrio\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n- **Para qué:** Ver los cobros pendientes de sus clientes.\n- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n### SEG-004 — Repartidores\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n- **Para qué:** Ver los cobros pendientes de sus clientes.\n- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n' + "## 4. Objetivos y KPI esperados"),
+    "SEG-01": Mutacion("## 4. Objetivos y KPI esperados", '### Contadores de barrio\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n- **Para qué:** Ver los cobros pendientes de sus clientes.\n- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n### Repartidores\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n- **Para qué:** Ver los cobros pendientes de sus clientes.\n- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n' + "## 4. Objetivos y KPI esperados"),
     "SEG-02": Mutacion("- **Qué cambia:** Menos pagos atrasados y menos tiempo dedicado a cobrar.\n", ""),
     "SEG-03": Mutacion("**Propuesta de valor:** Cobra a tiempo", "Cobra a tiempo"),
-    "OBJ-01": Mutacion("### Métricas de guarda", """### OBJ-003 — Reducir las quejas de clientes
+    "OBJ-01": Mutacion("### Métricas de guarda", """### Reducir las quejas de clientes
 
 Por qué importa: los mensajes molestos hacen que los clientes bloqueen al negocio.
 Segmentos: SEG-001
@@ -53,7 +79,7 @@ Segmentos: SEG-001
 |---|---|---|---|---|---|
 | KPI-004 | Quejas por mensaje | 4% | 2% | 60 días tras el lanzamiento | Quejas recibidas / mensajes enviados |
 
-### OBJ-004 — Mejorar la recompra
+### Mejorar la recompra
 
 Por qué importa: un cliente que paga a tiempo vuelve a comprar.
 Segmentos: SEG-002
@@ -86,4 +112,29 @@ Segmentos: SEG-002
     ),
     "APE-02": Mutacion("**Apetito:** 6 semanas", "**Apetito:** sin definir"),
     "REC-01": Mutacion("- **Se corta primero:** Reintentar", "- **Se corta primero:** Exportar a Excel, Reintentar"),
+    "HIS-01": Mutacion("— Ver el estado de los recordatorios (P2)", "— Ver el estado de los recordatorios (P9)"),
+    "HIS-02": Mutacion(
+        "Como dueño de un negocio, quiero marcar que un cliente ya pagó, para que no le lleguen más recordatorios.\n\n", ""
+    ),
+    "HIS-03": Mutacion(
+        "Segmento: SEG-001 · Objetivo: OBJ-002\nPor qué esta prioridad: evita",
+        "Segmento: SEG-009 · Objetivo: OBJ-002\nPor qué esta prioridad: evita",
+    ),
+    "HIS-04": Mutacion(
+        "## 4. Objetivos y KPI esperados",
+        "### SEG-003 — Contadores de barrio\n\n- **Quién:** Profesionales que llevan las cuentas de varios negocios.\n"
+        "- **Para qué:** Ver los cobros pendientes de sus clientes.\n"
+        "- **Cómo lo hace hoy:** Pide los datos por mensaje y los pasa a una hoja.\n"
+        "- **Cómo lo resolvemos:** Consulta un resumen de cobros por negocio.\n"
+        "- **Qué cambia:** Deja de pedir datos a mano.\n- **Alternativas:** Hojas de cálculo compartidas.\n\n"
+        "**Propuesta de valor:** Ve los cobros de todos tus clientes en un solo lugar.\n\n## 4. Objetivos y KPI esperados",
+    ),
+    "HIS-05": Mutacion(_HISTORIAS_P1, _HISTORIAS_P1.replace("(P1)", "(P2)")),
+    "HIS-06": Mutacion(
+        "cuando el negocio abre la lista, entonces ve cada cliente", "cuando el negocio abre la lista, ve cada cliente"
+    ),
+    "HIS-07": Mutacion(
+        "- **CA-2** Dado que el negocio programa un recordatorio, cuando la fecha elegida ya pasó, entonces recibe un aviso que explica que debe elegir una fecha futura.\n",
+        "",
+    ),
 }

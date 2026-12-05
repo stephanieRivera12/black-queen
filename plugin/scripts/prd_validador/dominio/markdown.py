@@ -57,7 +57,7 @@ def cabeceras_de_seccion(doc: Documento) -> Tuple[Cabecera, ...]:
 
 def subsecciones(seccion: Seccion) -> Tuple[Seccion, ...]:
     cuerpo = seccion.cuerpo
-    inicios = [i for i, l in enumerate(cuerpo) if l.texto.startswith(PREFIJO_SUBSECCION)]
+    inicios = [i for i, linea in enumerate(cuerpo) if linea.texto.startswith(PREFIJO_SUBSECCION)]
     fines = inicios[1:] + [len(cuerpo)]
     return tuple(
         Seccion(
@@ -102,7 +102,7 @@ def tablas(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
 
 
 def tablas_de_ids(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
-    return tuple(t for t in tablas(lineas) if t.encabezados and t.encabezados[0] == COLUMNA_ID)
+    return tuple(tabla for tabla in tablas(lineas) if tabla.encabezados and tabla.encabezados[0] == COLUMNA_ID)
 
 
 def vinetas(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
@@ -114,7 +114,7 @@ def contar_palabras(texto: str) -> int:
 
 
 def lineas_con_marca(doc: Documento) -> Tuple[Linea, ...]:
-    return tuple(l for l in doc.lineas if MARCA_POR_ACLARAR in l.texto)
+    return tuple(linea for linea in doc.lineas if MARCA_POR_ACLARAR in linea.texto)
 
 
 def contar_marcas(doc: Documento) -> int:
@@ -132,13 +132,13 @@ def _linea_fin_encabezado(lineas: Sequence[Linea]) -> int:
     if lineas[0].texto.strip() != DELIMITADOR_ENCABEZADO:
         return 0
     cierre = next(
-        (l.numero for l in lineas[1:] if l.texto.strip() == DELIMITADOR_ENCABEZADO), 0
+        (linea.numero for linea in lineas[1:] if linea.texto.strip() == DELIMITADOR_ENCABEZADO), 0
     )
     return cierre
 
 
 def _leer_encabezado(lineas: Sequence[Linea]) -> Mapping[str, str]:
-    pares = (_par_clave_valor(l.texto) for l in lineas)
+    pares = (_par_clave_valor(linea.texto) for linea in lineas)
     return {clave: valor for clave, valor in (p for p in pares if p is not None)}
 
 
@@ -152,10 +152,10 @@ def _par_clave_valor(texto: str) -> Optional[Tuple[str, str]]:
 
 def _cabeceras(lineas: Sequence[Linea]) -> Tuple[Cabecera, ...]:
     return tuple(
-        Cabecera(int(m.group(1)), l.numero, l.texto.rstrip()[len(PREFIJO_SECCION):])
-        for l in lineas
-        for m in [re.match(PATRON_CABECERA_SECCION, l.texto)]
-        if m
+        Cabecera(int(coincidencia.group(1)), linea.numero, linea.texto.rstrip()[len(PREFIJO_SECCION):])
+        for linea in lineas
+        for coincidencia in [re.match(PATRON_CABECERA_SECCION, linea.texto)]
+        if coincidencia
     )
 
 
@@ -194,7 +194,7 @@ def _armar_tabla(bloque: Sequence[Linea]) -> Tabla:
     encabezados = _celdas(bloque[0].texto)
     return Tabla(
         encabezados,
-        tuple(FilaTabla(l.numero, _celdas_por_columna(encabezados, l.texto)) for l in bloque[2:]),
+        tuple(FilaTabla(linea.numero, _celdas_por_columna(encabezados, linea.texto)) for linea in bloque[2:]),
     )
 
 

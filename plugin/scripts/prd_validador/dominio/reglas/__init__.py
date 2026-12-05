@@ -4,6 +4,7 @@ from typing import Tuple
 
 from prd_validador.dominio.reglas.alcance import REGLAS_ALCANCE
 from prd_validador.dominio.reglas.encabezado import REGLAS_ENCABEZADO
+from prd_validador.dominio.reglas.historias import REGLAS_HISTORIAS
 from prd_validador.dominio.reglas.ids import REGLAS_IDS
 from prd_validador.dominio.reglas.marcas import REGLAS_MARCAS
 from prd_validador.dominio.reglas.objetivos import REGLAS_OBJETIVOS
@@ -18,5 +19,5 @@ from prd_validador.dominio.tipos import Regla
 REGLAS: Tuple[Regla, ...] = (
     REGLAS_ENCABEZADO + REGLAS_SECCIONES + REGLAS_IDS + REGLAS_MARCAS + REGLAS_SUPUESTOS
     + REGLAS_RESUMEN + REGLAS_PROBLEMA + REGLAS_SEGMENTOS
-    + REGLAS_OBJETIVOS + REGLAS_ALCANCE
+    + REGLAS_OBJETIVOS + REGLAS_ALCANCE + REGLAS_HISTORIAS
 )

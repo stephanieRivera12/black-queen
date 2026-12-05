@@ -15,6 +15,7 @@ PARRAFO_RESUMEN = (
     "de caja."
 )
 PALABRAS_MAXIMAS = 60
+CANTIDAD_DE_HISTORIAS = 5  # sin segmentos, cada historia del ejemplo nombra un SEG inexistente (HIS-03)
 
 
 def con_resumen(palabras):
@@ -69,7 +70,7 @@ class TestSegmentos(unittest.TestCase):
         inicio = texto.index("### SEG-001")
         fin = texto.index("## 4. ")
         # Los dos objetivos del ejemplo citan segmentos que ya no existen.
-        self.assertEqual(codigos(texto[:inicio] + texto[fin:]), ["SEG-01", "OBJ-02", "OBJ-02"])
+        self.assertEqual(codigos(texto[:inicio] + texto[fin:]), ["SEG-01", "OBJ-02", "OBJ-02"] + ["HIS-03"] * CANTIDAD_DE_HISTORIAS)
 
     def test_id_con_dos_puntos_en_el_titulo_se_reconoce(self):
         texto = leer_ejemplo().replace("### SEG-001 —", "### SEG-001: Dueños —", 1)

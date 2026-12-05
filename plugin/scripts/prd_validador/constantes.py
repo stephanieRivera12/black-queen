@@ -148,6 +148,16 @@ ETIQUETAS_RECORTE: Tuple[str, ...] = (
 )
 SEPARADOR_VERSION_REDUCIDA = "→"
 
+# --- Sección 6 ----------------------------------------------------------
+NUMERO_SECCION_HISTORIAS = 6
+PREFIJO_HISTORIA = "US"
+PATRON_TITULO_HISTORIA = r"^### (US-\d{3}) — .+ \((P[123])\)$"
+PATRON_COMO_QUIERO_PARA = r"^Como .+, quiero .+, para .+\.$"
+PATRON_TRAZA_HISTORIA = r"^Segmento:\s*([^\s·]+)\s*·\s*Objetivo:\s*([^\s·]+)$"
+PATRON_CRITERIO = r"^- \*\*CA-\d+\*\* Dado que .+, cuando .+, entonces .+\.$"
+PRIORIDAD_ALTA = "P1"
+MIN_CRITERIOS_P1 = 2
+
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
 ARC_02 = "ARC-02"
