@@ -100,8 +100,8 @@ Segmentos: SEG-001
 
 ### Orden de recorte
 
-- **Nunca se corta:** Programar un recordatorio de pago para un cliente; Enviar el recordatorio por WhatsApp en la fecha programada; Dejar de enviar mensajes a quien lo pide
-- **Se corta primero:** Reintentar un envío fallido una vez; Ver el estado de los recordatorios enviados
+- **Nunca se corta:** Programar un recordatorio de pago para un cliente, Enviar el recordatorio por WhatsApp en la fecha programada, Dejar de enviar mensajes a quien lo pide
+- **Se corta primero:** Reintentar un envío fallido una vez, Ver el estado de los recordatorios enviados
 - **Puede salir en versión reducida:** Registrar si un cliente pagó → una marca manual sin fecha de pago
 
 ### Rabbit holes
@@ -200,7 +200,7 @@ Criterios de aceptación:
 | SUP-001 | valor | Los clientes responden mejor a un aviso automático que a un mensaje manual | Prueba con 10 negocios durante 30 días comparando pagos a tiempo | OBJ-001, KPI-001 |
 | SUP-002 | usabilidad | Un dueño de negocio programa un recordatorio en menos de un minuto | Observar a 5 dueños programando su primer recordatorio | US-001 |
 | SUP-003 | factibilidad | El canal oficial de WhatsApp permite el volumen de mensajes que necesita un negocio pequeño | Revisar los límites del canal contra el uso esperado | RES-001, FR-003 |
-| SUP-004 | viabilidad | Los negocios pagarían por la herramienta si ahorra al menos dos horas semanales | Entrevistar a 10 dueños sobre cuánto pagarían | KPI-003, Apetito |
+| SUP-004 | viabilidad | Los negocios pagarían por la herramienta si ahorra al menos dos horas semanales | Entrevistar a 10 dueños sobre cuánto pagarían | KPI-003 |
 
 ## 9. Lanzamiento
 

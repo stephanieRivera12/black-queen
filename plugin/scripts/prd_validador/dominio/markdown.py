@@ -10,7 +10,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 from prd_validador.constantes import (
     BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, COLUMNA_ID, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
     FORMA_UNICODE, MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
-    PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_PALABRA,
+    PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_ETIQUETA_NEGRITA, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
     PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS,
 )
@@ -74,6 +74,26 @@ def subsecciones_de_seccion(doc: Documento, numero: int) -> Optional[Tuple[Secci
     """Las `###` de la sección `numero`; None si la sección no existe."""
     seccion = doc.secciones.get(numero)
     return None if seccion is None else subsecciones(seccion)
+
+
+def normalizar_comparacion(texto: str) -> str:
+    """Forma común para comparar títulos y capacidades: sin espacios extremos ni mayúsculas."""
+    return texto.strip().casefold()
+
+
+def es_subseccion(subseccion: Seccion, titulo: str) -> bool:
+    return normalizar_comparacion(subseccion.titulo) == normalizar_comparacion(titulo)
+
+
+def valor_de_etiqueta(linea: Linea, etiqueta: str) -> Optional[str]:
+    """El texto tras `**Etiqueta:**` en la línea; None si la línea no tiene esa etiqueta o está vacía."""
+    patron = PATRON_ETIQUETA_NEGRITA.format(etiqueta=re.escape(etiqueta))
+    coincidencia = re.match(patron, linea.texto)
+    return coincidencia.group(1).strip() if coincidencia else None
+
+
+def texto_de_vineta(linea: Linea) -> str:
+    return re.sub(PATRON_VINETA, CADENA_VACIA, linea.texto, count=1).strip()
 
 
 def tablas(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:

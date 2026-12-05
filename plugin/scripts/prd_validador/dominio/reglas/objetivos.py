@@ -9,7 +9,7 @@ from prd_validador.constantes import (
     PREFIJO_OBJETIVO, RANGO_KPI_POR_OBJETIVO, RANGO_OBJETIVOS, SEPARADOR_LISTA, SUBSECCION_GUARDA,
     VALOR_SIN_DATO,
 )
-from prd_validador.dominio.markdown import FilaTabla, error, subsecciones_de_seccion, tablas_de_ids
+from prd_validador.dominio.markdown import FilaTabla, error, es_subseccion, subsecciones_de_seccion, tablas_de_ids
 from prd_validador.dominio.reglas.ids import etiqueta_de_subseccion, ids_con_prefijo
 from prd_validador.dominio.reglas.segmentos import segmentos_definidos
 from prd_validador.dominio.reglas.supuestos import afectados
@@ -21,7 +21,7 @@ def _subsecciones_de_la_seccion_4(doc: Documento) -> Optional[Tuple[Seccion, ...
 
 
 def _es_guarda(subseccion: Seccion) -> bool:
-    return subseccion.titulo.strip().casefold() == SUBSECCION_GUARDA.casefold()
+    return es_subseccion(subseccion, SUBSECCION_GUARDA)
 
 
 def _objetivos(doc: Documento) -> Tuple[Seccion, ...]:

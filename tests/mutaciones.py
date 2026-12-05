@@ -77,4 +77,13 @@ Segmentos: SEG-002
         "| GUA-002 | Mensajes enviados que fallan | No supera el 5% |\n",
         "",
     ),
+    "ALC-01": Mutacion("### Dentro de la primera versión\n", ""),
+    "ALC-02": Mutacion(
+        "La primera versión solo avisa; cobrar exige permisos y costos que aún no se justifican", ""
+    ),
+    "APE-01": Mutacion(
+        "**Apetito:** 6 semanas · Si no alcanza, se recorta alcance; no se extiende el plazo.\n\n", ""
+    ),
+    "APE-02": Mutacion("**Apetito:** 6 semanas", "**Apetito:** sin definir"),
+    "REC-01": Mutacion("- **Se corta primero:** Reintentar", "- **Se corta primero:** Exportar a Excel, Reintentar"),
 }

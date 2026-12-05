@@ -118,7 +118,7 @@ RANGO_SEGMENTOS: Tuple[int, int] = (1, 3)
 ETIQUETA_PROPUESTA_VALOR = "Propuesta de valor"
 PREFIJO_SEGMENTO = "SEG"
 FORMA_UNICODE = "NFC"
-PATRON_ETIQUETA_NEGRITA = r"^\s*(?:[-*+]\s+)?\*\*{etiqueta}:\*\*\s*\S"
+PATRON_ETIQUETA_NEGRITA = r"^\s*(?:[-*+]\s+)?\*\*{etiqueta}:\*\*\s*(\S.*)$"
 
 # --- Sección 4 ----------------------------------------------------------
 NUMERO_SECCION_OBJETIVOS = 4
@@ -132,6 +132,21 @@ VALOR_SIN_DATO = "sin dato"
 SUBSECCION_GUARDA = "Métricas de guarda"
 PREFIJO_OBJETIVO = "OBJ"
 PATRON_LINEA_SEGMENTOS = r"^\s*Segmentos:(.*)$"
+
+# --- Sección 5 ----------------------------------------------------------
+NUMERO_SECCION_ALCANCE = 5
+SUBSECCION_DENTRO = "Dentro de la primera versión"
+SUBSECCION_NO_OBJETIVOS = "No-objetivos"
+COLUMNA_POR_QUE = "Por qué"
+SIN_NO_OBJETIVOS = "(ningún no-objetivo)"
+ETIQUETA_APETITO = "Apetito"
+SEPARADOR_APETITO = "·"
+VALOR_SIN_DEFINIR = "sin definir"
+SUBSECCION_RECORTE = "Orden de recorte"
+ETIQUETAS_RECORTE: Tuple[str, ...] = (
+    "Nunca se corta", "Se corta primero", "Puede salir en versión reducida",
+)
+SEPARADOR_VERSION_REDUCIDA = "→"
 
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"

@@ -100,9 +100,10 @@ class TestIds(unittest.TestCase):
 
 class TestSupuestos(unittest.TestCase):
     def test_afecta_a_acepta_apetito(self):
-        elementos = afectados(parsear(leer_ejemplo()))["SUP-004"]
+        texto = leer_ejemplo().replace("| KPI-003 |\n", "| KPI-003, Apetito |\n")
+        elementos = afectados(parsear(texto))["SUP-004"]
         self.assertEqual(elementos, ("KPI-003", "Apetito"))
-        self.assertNotIn("SUP-03", codigos(leer_ejemplo()))
+        self.assertNotIn("SUP-03", codigos(texto))
 
     def test_afectados_separa_por_comas(self):
         self.assertEqual(

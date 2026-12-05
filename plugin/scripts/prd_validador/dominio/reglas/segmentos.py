@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import re
 from typing import Iterable, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
     ETIQUETA_PROPUESTA_VALOR, NUMERO_SECCION_SEGMENTOS, PARTES_SEGMENTO,
-    PATRON_ETIQUETA_NEGRITA, PREFIJO_SEGMENTO, RANGO_SEGMENTOS, SEG_01, SEG_02, SEG_03,
+    PREFIJO_SEGMENTO, RANGO_SEGMENTOS, SEG_01, SEG_02, SEG_03,
 )
-from prd_validador.dominio.markdown import error, subsecciones_de_seccion
+from prd_validador.dominio.markdown import error, subsecciones_de_seccion, valor_de_etiqueta
 from prd_validador.dominio.reglas.ids import etiqueta_de_subseccion, ids_con_prefijo
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Linea, Modo, Regla, Seccion
 
@@ -23,8 +22,7 @@ def segmentos_definidos(doc: Documento) -> Tuple[str, ...]:
 
 
 def _tiene_etiqueta(cuerpo: Sequence[Linea], etiqueta: str) -> bool:
-    patron = PATRON_ETIQUETA_NEGRITA.format(etiqueta=re.escape(etiqueta))
-    return any(re.match(patron, l.texto) for l in cuerpo)
+    return any(valor_de_etiqueta(linea, etiqueta) is not None for linea in cuerpo)
 
 
 def regla_cantidad_de_segmentos(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
