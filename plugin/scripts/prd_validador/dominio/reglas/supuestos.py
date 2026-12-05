@@ -7,7 +7,7 @@ from prd_validador.constantes import (
     COLUMNA_RIESGO, NUMERO_SECCION_SUPUESTOS, SEPARADOR_LISTA, SEPARADOR_VALORES, SUP_01,
     SUP_02, SUP_03, VALORES_RIESGO,
 )
-from prd_validador.dominio.markdown import FilaTabla, error, tablas
+from prd_validador.dominio.markdown import FilaTabla, error, tablas_de_ids
 from prd_validador.dominio.reglas.ids import ids_definidos
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
 
@@ -18,8 +18,7 @@ def _supuestos(doc: Documento) -> Tuple[FilaTabla, ...]:
         return ()
     return tuple(
         fila
-        for tabla in tablas(seccion.cuerpo)
-        if tabla.encabezados and tabla.encabezados[0] == COLUMNA_ID
+        for tabla in tablas_de_ids(seccion.cuerpo)
         for fila in tabla.filas
     )
 

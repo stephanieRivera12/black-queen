@@ -7,7 +7,7 @@ from itertools import groupby
 from typing import Mapping, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
-    BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
+    BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, COLUMNA_ID, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
     MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
     PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
@@ -72,6 +72,10 @@ def tablas(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
     return tuple(_armar_tabla(bloque) for bloque in bloques if _tiene_separador(bloque))
 
 
+def tablas_de_ids(lineas: Sequence[Linea]) -> Tuple[Tabla, ...]:
+    return tuple(t for t in tablas(lineas) if t.encabezados and t.encabezados[0] == COLUMNA_ID)
+
+
 def vinetas(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     return tuple(l for l in lineas if re.match(PATRON_VINETA, l.texto))
 
@@ -80,8 +84,12 @@ def contar_palabras(texto: str) -> int:
     return sum(1 for token in texto.split() if re.search(PATRON_PALABRA, token))
 
 
+def lineas_con_marca(doc: Documento) -> Tuple[Linea, ...]:
+    return tuple(l for l in doc.lineas if MARCA_POR_ACLARAR in l.texto)
+
+
 def contar_marcas(doc: Documento) -> int:
-    return sum(l.texto.count(MARCA_POR_ACLARAR) for l in doc.lineas)
+    return len(lineas_con_marca(doc))
 
 
 def error(codigo: str, linea: int, **campos: object) -> ErrorValidacion:

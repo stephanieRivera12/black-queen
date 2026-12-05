@@ -45,9 +45,14 @@ class TestMarcas(unittest.TestCase):
         texto = aplicar(leer_ejemplo(), MARCA) + "\n[POR ACLARAR: otra]\n"
         self.assertEqual(codigos(texto, Modo.ESTRICTO), ["ACL-01", "ACL-01"])
 
-    def test_contar_marcas_cuenta_todas(self):
+    def test_contar_marcas_cuenta_lineas_con_marca(self):
         texto = aplicar(leer_ejemplo(), MARCA) + "\n[POR ACLARAR] y [POR ACLARAR: x]\n"
-        self.assertEqual(contar_marcas(parsear(texto)), 3)
+        self.assertEqual(contar_marcas(parsear(texto)), 2)
+
+    def test_conteo_y_errores_coinciden(self):
+        texto = aplicar(leer_ejemplo(), MARCA) + "\n[POR ACLARAR] y [POR ACLARAR: x]\n"
+        resultado = validar(texto, Modo.ESTRICTO)
+        self.assertEqual(len(resultado.errores), resultado.marcas_por_aclarar)
 
 
 class TestIds(unittest.TestCase):
@@ -75,6 +80,20 @@ class TestIds(unittest.TestCase):
         texto = leer_ejemplo().replace("### US-005 — Registrar", "### US-5 — Registrar")
         self.assertIn("IDS-01", codigos(texto))
 
+    def test_celdas_de_id_mal_escritas_dan_IDS_01(self):
+        for celda in ("ng-002", "NG002", "NG_002", "NG-002.", ""):
+            with self.subTest(celda):
+                texto = leer_ejemplo().replace(LINEA_NG_002, f"| {celda} | Enviar")
+                self.assertIn("IDS-01", codigos(texto))
+
+    def test_titulo_con_dos_puntos_da_IDS_01(self):
+        texto = leer_ejemplo().replace("### US-005 — Registrar", "### US-5: Registrar")
+        self.assertIn("IDS-01", codigos(texto))
+
+    def test_titulo_bien_formado_con_dos_puntos_es_valido(self):
+        texto = leer_ejemplo().replace("### US-005 — Registrar", "### US-005: Registrar")
+        self.assertNotIn("IDS-01", codigos(texto))
+
     def test_subseccion_normal_no_es_un_id(self):
         self.assertNotIn("IDS-01", codigos(leer_ejemplo()))
 
@@ -93,6 +112,7 @@ class TestSupuestos(unittest.TestCase):
     def test_afecta_a_vacio_no_rompe(self):
         texto = leer_ejemplo().replace("| US-001 |\n| SUP-003", "|  |\n| SUP-003")
         self.assertEqual(afectados(parsear(texto))["SUP-002"], ())
+        self.assertEqual(codigos(texto), [])
 
     def test_sin_seccion_8_las_reglas_callan(self):
         texto = leer_ejemplo().replace("## 8. Supuestos, riesgos y preguntas abiertas\n", "")

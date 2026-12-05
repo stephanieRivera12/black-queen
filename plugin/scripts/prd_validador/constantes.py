@@ -49,6 +49,7 @@ PREFIJOS_ID: Tuple[str, ...] = (
 PATRON_CANDIDATO_ID = r"^[A-Z]+-\w+$"
 EJEMPLO_ID = "SEG-001"
 COLUMNA_ID = "ID"
+PUNTUACION_FINAL_TITULO = ":.,;"
 
 # --- Encabezado -----------------------------------------------------------
 CAMPO_TITULO = "titulo"

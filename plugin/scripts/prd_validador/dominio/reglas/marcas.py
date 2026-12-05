@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Iterable, Tuple
 
-from prd_validador.constantes import ACL_01, CAMPO_ESTADO, ESTADO_APROBADO, MARCA_POR_ACLARAR
-from prd_validador.dominio.markdown import contar_marcas, error
+from prd_validador.constantes import ACL_01, CAMPO_ESTADO, ESTADO_APROBADO
+from prd_validador.dominio.markdown import contar_marcas, error, lineas_con_marca
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
 
 __all__ = ("contar_marcas", "REGLAS_MARCAS")
@@ -18,7 +18,7 @@ def regla_sin_marcas_pendientes(doc: Documento, modo: Modo) -> Iterable[ErrorVal
     if not _exige_cierre(doc, modo):
         return ()
     return tuple(
-        error(ACL_01, linea.numero) for linea in doc.lineas if MARCA_POR_ACLARAR in linea.texto
+        error(ACL_01, linea.numero) for linea in lineas_con_marca(doc)
     )
 
 
