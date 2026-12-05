@@ -10,7 +10,9 @@ from pathlib import Path
 from tests.contexto import RAIZ, leer_ejemplo
 from tests.mutaciones import MUTACIONES, aplicar
 
-SHELL_POSIX = shutil.which("sh") or "/bin/sh"
+SHELL_POSIX = shutil.which("sh")
+if SHELL_POSIX is None:
+    raise RuntimeError("No se encontro `sh` en el PATH: las pruebas del lanzador lo necesitan")
 MOTIVO_SIN_SHEBANG = "los interpretes falsos dependen de #!/bin/sh y bit ejecutable (solo POSIX)"
 LANZADOR = RAIZ / "plugin" / "scripts" / "lanzador"
 PUERTA = RAIZ / "plugin" / "scripts" / "puerta_redactor.py"
@@ -24,7 +26,7 @@ RUTA_PRD = Path("docs/prd/demo/prd.md")
 def ejecutar(proyecto, entrada):
     entorno = dict(os.environ, CLAUDE_PROJECT_DIR=str(proyecto))
     return subprocess.run(
-        ["sh", str(LANZADOR), str(PUERTA)],
+        [SHELL_POSIX, str(LANZADOR), str(PUERTA)],
         input=entrada, capture_output=True, encoding="utf-8", env=entorno,
     )
 
@@ -93,7 +95,7 @@ class TestPuerta(unittest.TestCase):
     def test_sin_variable_de_proyecto_avisa_sin_traza(self):
         entorno = {clave: valor for clave, valor in os.environ.items() if clave != "CLAUDE_PROJECT_DIR"}
         resultado = subprocess.run(
-            ["sh", str(LANZADOR), str(PUERTA)],
+            [SHELL_POSIX, str(LANZADOR), str(PUERTA)],
             input=EVENTO_REDACTOR, capture_output=True, encoding="utf-8", env=entorno,
         )
         self.assertEqual(resultado.returncode, 0)
