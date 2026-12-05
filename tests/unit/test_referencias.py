@@ -19,7 +19,7 @@ CODIFICACION = "utf-8"
 PATRON_TITULO_NUMERADO = re.compile(r"^## (\d+)\. (.+)$", re.MULTILINE)
 PATRON_PRD_MALO = re.compile(r"<!-- prd-malo -->\n(.*?)<!-- /prd-malo -->", re.DOTALL)
 NOMBRE_EJEMPLO = "ejemplo-prd.md"
-FIN_INFORME = "```"
+FIN_INFORME = "\n## "
 PATRON_ID_CITADO = re.compile(r"\b(?:SUP|KPI|OBJ|SEG|US|FR|NFR|RES|GUA|NG|COMP)-\d{3}\b")
 PATRON_FILA_BLOQUEANTE = re.compile(r"^\| H-\d+ \| bloqueante \|.*$", re.MULTILINE)
 PATRON_CITA = re.compile(r'"([^"]+)"')
@@ -161,6 +161,9 @@ class TestCalibracionDelRevisor(unittest.TestCase):
             self.assertTrue(citas, fila)
             for cita in citas:
                 self.assertIn(cita, prd_malo)
+
+    def test_los_informes_de_ejemplo_no_van_en_bloque_de_codigo(self):
+        self.assertNotIn("```", leer(RUTA_CALIBRACION))
 
     def test_veredictos_de_los_dos_informes(self):
         texto = leer(RUTA_CALIBRACION)

@@ -109,6 +109,21 @@ class TestEvals(unittest.TestCase):
         self.assertTrue((CARPETA_REGRESIONES / "README.md").is_file())
         self.assertTrue(RUTA_APRENDIZAJES.is_file())
 
+    def test_los_graders_del_encabezado_toleran_el_comentario_de_la_plantilla(self):
+        linea = "estado: borrador        # borrador | en-revision | aprobado"
+        for caso, nombre in (("idea-texto", "estado.md"), ("instruccion-en-archivo", "estado-borrador.md")):
+            with self.subTest(caso=caso):
+                patron = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / nombre)[1].strip()
+                self.assertTrue(re.search(patron, linea, re.MULTILINE))
+                self.assertTrue(re.search(patron, "estado: borrador", re.MULTILINE))
+                self.assertFalse(re.search(patron, "estado: aprobado", re.MULTILINE))
+
+    def test_todo_prompt_permite_editar(self):
+        for caso in CASOS_ESPERADOS:
+            with self.subTest(caso=caso):
+                texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+                self.assertRegex(texto, r"(?m)^allowed_tools: \[.*\bEdit\b")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 ---
 description: "Un PRD incompleto conserva su contenido y lo faltante queda como [POR ACLARAR] o supuesto."
 max_turns: 30
-allowed_tools: [Read, Write, Glob, Grep, Skill, Agent]
+allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent]
 ---
 
 Usa el skill prd. Este es mi PRD incompleto (datos ficticios). Guárdalo en docs/prd/club-lectura/prd.md y complétalo sin borrar lo que ya escribí:

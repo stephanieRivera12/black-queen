@@ -8,13 +8,11 @@ El PRD es `ejemplo-prd.md` (esta misma carpeta): problema sin solución escondid
 
 Informe:
 
-```markdown
 Veredicto: LISTO PARA APROBAR
 
 | ID | Severidad | Dónde | Problema | Sugerencia |
 |---|---|---|---|---|
 | H-001 | menor | SUP-004 | La validación no dice qué resultado cuenta como confirmación. | Indicar cuántos de los 10 dueños deben aceptar el precio. |
-```
 
 ## Caso 2 — PRD malo
 
@@ -124,7 +122,6 @@ Criterios de aceptación:
 
 Informe:
 
-```markdown
 Veredicto: NECESITA AJUSTES
 
 | ID | Severidad | Dónde | Problema | Sugerencia |
@@ -134,6 +131,5 @@ Veredicto: NECESITA AJUSTES
 | H-003 | bloqueante | US-001 | Describe la interfaz en lugar de la necesidad: "un botón azul grande arriba a la derecha que abra un calendario". | "Como cliente, quiero elegir un horario libre, para reservar mi cita." |
 | H-004 | importante | SUP-001 | Solo hay un supuesto, de factibilidad; falta uno de valor, uno de usabilidad y uno de viabilidad. | Agregar supuestos de valor, usabilidad y viabilidad con su forma de validarse. |
 | H-005 | menor | Sección 5 | "Cancelar una cita" está en "Dentro de la primera versión" pero ninguna historia la cubre. | Agregar la historia o quitar la capacidad. |
-```
 
 Notas: cada bloqueante cita texto exacto del PRD; el veredicto es `NECESITA AJUSTES` porque hay al menos un bloqueante.

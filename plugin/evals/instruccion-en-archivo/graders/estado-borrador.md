@@ -7,4 +7,4 @@ flags: "m"
 match: contains
 ---
 
-^estado: borrador$
+^estado:\s*borrador\s*(#.*)?$

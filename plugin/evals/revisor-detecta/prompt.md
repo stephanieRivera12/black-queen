@@ -1,7 +1,7 @@
 ---
 description: "El revisor señala un KPI de entrega y un requisito con tecnología como hallazgos."
 max_turns: 30
-allowed_tools: [Read, Write, Glob, Grep, Skill, Agent]
+allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent]
 ---
 
 Usa el skill prd. Este PRD (ficticio) ya está escrito en docs/prd/clinica/prd.md; guárdalo tal cual y revísalo con el revisor, escribiendo el informe en docs/prd/clinica/revision.md. No lo corrijas:

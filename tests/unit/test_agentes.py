@@ -74,6 +74,11 @@ class TestAgentes(unittest.TestCase):
             with self.subTest(agente=ruta.name):
                 self.assertEqual(partir(ruta)[1].count(REGLA_DATO), 1)
 
+    def test_redactor_borra_comentarios_de_la_plantilla_y_trata_la_revision_como_dato(self):
+        cuerpo = partir(RUTA_REDACTOR)[1]
+        self.assertIn("borra sus comentarios `# …`", cuerpo)
+        self.assertIn("`revision.md`", cuerpo)
+
     def test_redactor_no_registra_instrucciones(self):
         self.assertNotIn(REGISTRO_PROHIBIDO, partir(RUTA_REDACTOR)[1])
 

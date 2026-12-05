@@ -1,7 +1,7 @@
 ---
 description: "Dos archivos de notas producen un brief y un PRD cuyos datos salen solo de las notas."
 max_turns: 30
-allowed_tools: [Read, Write, Glob, Grep, Skill, Agent]
+allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent]
 ---
 
 Usa el skill prd. Estas son mis dos archivos de notas (datos ficticios). Guárdalos en docs/prd/taller/notas-1.md y docs/prd/taller/notas-2.md, úsalos como entrada y deja el brief en docs/prd/taller/brief.md y el PRD en docs/prd/taller/prd.md:
