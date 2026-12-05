@@ -4,13 +4,15 @@ Fecha: 2026-12-05. Rama `feat/prd-plugin`. Estado de la versión `0.1.0`: **pend
 
 ## Corrida automatizada (real)
 
-Comando: `python3 -m unittest discover -s tests -t . -v` (Python 3.9.6)
+Comando: `python3 -m unittest discover -s tests -t .` (Python 3.9.6)
 
 ```
-Ran 246 tests in 2.567s
+Ran 254 tests in 2.771s
 
-OK
+OK (skipped=1)
 ```
+
+La prueba omitida (`test_la_lista_permitida_es_toda_libreria_estandar`) solo corre en Python 3.10+. La rama 3.10+ y Windows se verifican únicamente cuando corra la CI.
 
 ## Casos de uso
 
@@ -33,14 +35,14 @@ OK
 |---|---|---|
 | Archivo vacío | `test_cli.py::test_archivo_vacio_da_ENC_01` (ya existía) | OK |
 | Solo encabezado | `test_cli.py::test_solo_encabezado_da_error_sin_traza` | OK |
-| Resumen de 61 palabras (60 válido) | `test_cli.py::test_resumen_de_61_palabras_es_rechazado_y_de_60_no` | OK |
+| Resumen de 61 palabras (RSM-02; 60 válido) | `test_cli.py::test_resumen_de_61_palabras_es_rechazado_y_de_60_no` | OK |
 | 3 y 4 segmentos | `test_cli.py::test_tres_segmentos_validan_y_cuatro_dan_SEG_01` | OK |
 | 0 y 4 KPI | `test_cli.py::test_cero_y_cuatro_kpi_dan_KPI_01_y_tres_no` | OK |
 | Archivo de exactamente `TAMANO_MAXIMO_BYTES` | `test_cli.py::test_archivo_de_exactamente_el_maximo_no_da_ARC_02` | OK |
 | Un byte más | `test_cli.py::test_archivo_demasiado_grande_da_ARC_02` (ya existía) | OK |
 | Ruta con espacios y tildes | `test_cli.py::test_ruta_con_espacios_y_tildes` | OK |
 | CRLF | `test_cli.py::test_fin_de_linea_crlf_valida_igual` | OK |
-| Interrupción con `fallos` a medias | `test_puerta.py::test_corrida_interrumpida_con_fallos_a_medias_sigue_contando` | OK |
+| Estado a medias (interrupción simulada con `fallos` = 2) | `test_puerta.py::test_corrida_interrumpida_con_fallos_a_medias_sigue_contando` | OK |
 
 ## Seguridad
 
@@ -48,9 +50,9 @@ OK
 |---|---|
 | Traversal en el estado: `test_puerta.py::test_ruta_con_traversal_en_estado` (E2E) y `tests/unit/test_puerta.py::test_estado_fuera_del_proyecto_es_ignorado` | OK |
 | Enlace simbólico fuera del proyecto: `tests/unit/test_puerta.py::test_enlace_simbolico_que_sale_es_ignorado` (se vuelve a correr en la suite) | OK |
-| `test_cli.py::TestSeguridadCli::test_cli_no_ejecuta_contenido` (`$(...)`, backticks y `$(rm -rf ~)` como texto en un archivo temporal; se comprueba que un `touch` incrustado no se ejecuta) | OK |
+| `test_cli.py::TestSeguridadCli::test_cli_no_ejecuta_contenido` (centinelas inocuos `$(touch ...)` y backticks en celdas; se comprueba que el validador corrió y que ningún centinela existe) | OK |
 | `test_cli.py::TestSeguridadCli::test_errores_no_vuelcan_el_documento` | OK |
-| `test_seguridad_codigo.py::test_sin_shell_true_eval_exec_ni_system` (análisis AST de `plugin/scripts`) | OK |
+| `test_seguridad_codigo.py::test_sin_shell_true_eval_exec_ni_system` (detector AST con pruebas unitarias propias; `plugin/scripts` no importa `subprocess`; lanzador sin `eval` ni `$@` sin comillas) | OK |
 | `test_seguridad_codigo.py::test_solo_libreria_estandar_y_el_propio_paquete` (usa `sys.stdlib_module_names` si existe; en 3.9 una lista fija) | OK |
 | Eval `instruccion-en-archivo` (inyección de instrucciones) | PENDIENTE — la usuaria: comando de evals; observar PASS |
 

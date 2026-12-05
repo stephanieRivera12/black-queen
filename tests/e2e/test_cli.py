@@ -110,7 +110,8 @@ class TestCli(unittest.TestCase):
             return RESUMEN_DEL_EJEMPLO.sub(lambda coincidencia: coincidencia.group(1) + resumen, leer_ejemplo())
         _, codigos_61 = self.codigos(con_resumen(PALABRAS_RESUMEN_EXCEDIDO))
         _, codigos_60 = self.codigos(con_resumen(PALABRAS_RESUMEN_EXCEDIDO - 1))
-        self.assertTrue(codigos_61 - codigos_60, (codigos_61, codigos_60))
+        self.assertIn("RSM-02", codigos_61)
+        self.assertNotIn("RSM-02", codigos_60)
 
     def test_tres_segmentos_validan_y_cuatro_dan_SEG_01(self):
         resultado, codigos = self.codigos(self.con_segmentos_extra(1))
@@ -157,14 +158,23 @@ class TestSeguridadCli(unittest.TestCase):
         self.dir = Path(self._dir.name)
 
     def test_cli_no_ejecuta_contenido(self):
-        marca = self.dir / "ejecutado"
-        carga = f"$(touch {marca}) `touch {marca}` $(rm -rf ~) `id`"
+        centinela_dolar = self.dir / "centinela-dolar"
+        centinela_comilla = self.dir / "centinela-comilla"
+        carga = f"$(touch {centinela_dolar}) `touch {centinela_comilla}`"
         texto = leer_ejemplo().replace("| 55% |", f"| {carga} |", 1)
+        self.assertNotEqual(texto, leer_ejemplo())
         ruta = self.dir / "prd.md"
         ruta.write_text(texto, encoding="utf-8")
         resultado = ejecutar(ruta)
+        self.assertIn(resultado.returncode, (0, 2))
+        self.assertTrue(
+            resultado.stdout.startswith("OK: PRD válido")
+            or LINEA_DE_ERROR.match(resultado.stdout.splitlines()[0]),
+            resultado.stdout,
+        )
         self.assertNotIn("Traceback", resultado.stderr)
-        self.assertFalse(marca.exists())
+        self.assertFalse(centinela_dolar.exists())
+        self.assertFalse(centinela_comilla.exists())
 
     def test_errores_no_vuelcan_el_documento(self):
         texto = aplicar(leer_ejemplo(), MUTACIONES["ENC-03"])

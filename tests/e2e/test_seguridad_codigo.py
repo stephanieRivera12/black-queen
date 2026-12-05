@@ -1,19 +1,25 @@
 import ast
+import re
 import sys
 import unittest
 from pathlib import Path
-from typing import Iterator, Set, Tuple
+from typing import FrozenSet, Iterator, List, Set, Tuple
 
 from tests.contexto import SCRIPTS
 
 PAQUETE_PROPIO = "prd_validador"
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
-# Respaldo para Python 3.9, que no tiene sys.stdlib_module_names.
-STDLIB_RESPALDO = frozenset({
+MODULO_DE_PROCESOS = "subprocess"
+IMPORTS_ESPERADOS = {"os", "sys", PAQUETE_PROPIO}
+LANZADOR = SCRIPTS / "lanzador"
+PATRON_EVAL_SHELL = re.compile(r"\beval\b")
+PATRON_ARROBA_SIN_COMILLAS = re.compile(r'(?<!")\$@|\$@(?!")')
+PATRON_EXEC = re.compile(r"^\s*exec\b.*$", re.M)
+# El contrato: solo estos modulos. Debe seguir siendo cierto en 3.9 (sin sys.stdlib_module_names).
+STDLIB_PERMITIDA = frozenset({
     "__future__", "argparse", "dataclasses", "enum", "functools", "itertools", "json",
     "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime",
 })
-STDLIB = frozenset(getattr(sys, "stdlib_module_names", STDLIB_RESPALDO))
 
 
 def arboles() -> Iterator[Tuple[Path, ast.AST]]:
@@ -31,36 +37,92 @@ def modulos_importados(arbol: ast.AST) -> Set[str]:
     return modulos
 
 
+def modulos_ajenos(modulos: Set[str], permitidos: FrozenSet[str]) -> Set[str]:
+    return modulos - permitidos - {PAQUETE_PROPIO}
+
+
 def nombre_llamado(nodo: ast.Call) -> str:
     funcion = nodo.func
     return funcion.id if isinstance(funcion, ast.Name) else getattr(funcion, "attr", "")
 
 
-class TestSeguridadDelCodigo(unittest.TestCase):
-    def test_hay_codigo_que_revisar(self):
-        self.assertTrue(list(arboles()))
+def hallazgos(arbol: ast.AST) -> List[str]:
+    encontrados = []
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Call) and nombre_llamado(nodo) in LLAMADAS_PROHIBIDAS:
+            encontrados.append(f"{nodo.lineno} {nombre_llamado(nodo)}")
+        if isinstance(nodo, ast.Call):
+            encontrados.extend(f"{nodo.lineno} shell" for palabra in nodo.keywords if palabra.arg == "shell")
+        if isinstance(nodo, ast.Call) and nombre_llamado(nodo) in {"run", "Popen", "call", "check_output", "check_call"}:
+            primero = nodo.args[0] if nodo.args else None
+            if not isinstance(primero, (ast.List, ast.Tuple)):
+                encontrados.append(f"{nodo.lineno} comando sin lista")
+    return encontrados
 
+
+class TestDetectorDeHallazgos(unittest.TestCase):
+    def hallazgos_de(self, codigo: str) -> List[str]:
+        return hallazgos(ast.parse(codigo))
+
+    def test_marca_cada_patron_peligroso(self):
+        for codigo in (
+            "eval('1')", "exec('x')", "import os\nos.system('ls')", "import os\nos.popen('ls')",
+            "import subprocess\nsubprocess.run('ls', shell=True)",
+            "import subprocess\nsubprocess.run(comando)",
+            "import subprocess\nsubprocess.Popen('ls -l')",
+        ):
+            with self.subTest(codigo=codigo):
+                self.assertTrue(self.hallazgos_de(codigo))
+
+    def test_acepta_codigo_limpio(self):
+        limpio = "import subprocess\nsubprocess.run(['ls', '-l'], capture_output=True)\nprint(len('x'))"
+        self.assertEqual(self.hallazgos_de(limpio), [])
+
+    def test_marca_import_ajeno_y_acepta_estandar(self):
+        importados = modulos_importados(ast.parse("import requests\nimport os\nfrom prd_validador.x import y"))
+        self.assertEqual(modulos_ajenos(importados, STDLIB_PERMITIDA), {"requests"})
+
+
+class TestSeguridadDelCodigo(unittest.TestCase):
     def test_sin_shell_true_eval_exec_ni_system(self):
-        hallazgos = []
-        for ruta, arbol in arboles():
-            for nodo in ast.walk(arbol):
-                if not isinstance(nodo, ast.Call):
-                    continue
-                if nombre_llamado(nodo) in LLAMADAS_PROHIBIDAS:
-                    hallazgos.append(f"{ruta}:{nodo.lineno} {nombre_llamado(nodo)}")
-                for palabra in nodo.keywords:
-                    if palabra.arg == "shell":
-                        hallazgos.append(f"{ruta}:{nodo.lineno} shell=")
-        self.assertEqual(hallazgos, [])
+        self.assertTrue(list(arboles()))
+        encontrados = [f"{ruta}:{item}" for ruta, arbol in arboles() for item in hallazgos(arbol)]
+        self.assertEqual(encontrados, [])
+
+    def test_no_se_importa_subprocess(self):
+        usan = [ruta.name for ruta, arbol in arboles() if MODULO_DE_PROCESOS in modulos_importados(arbol)]
+        self.assertEqual(usan, [])
 
     def test_solo_libreria_estandar_y_el_propio_paquete(self):
-        permitidos = STDLIB | {PAQUETE_PROPIO}
-        ajenos = {
-            f"{ruta.name}: {modulo}"
-            for ruta, arbol in arboles()
-            for modulo in modulos_importados(arbol) - permitidos
-        }
-        self.assertEqual(ajenos, set())
+        todos = set().union(*(modulos_importados(arbol) for _, arbol in arboles()))
+        self.assertTrue(IMPORTS_ESPERADOS <= todos, todos)
+        self.assertEqual(modulos_ajenos(todos, STDLIB_PERMITIDA), set())
+
+    @unittest.skipUnless(hasattr(sys, "stdlib_module_names"), "solo existe en Python 3.10+")
+    def test_la_lista_permitida_es_toda_libreria_estandar(self):
+        self.assertEqual(STDLIB_PERMITIDA - sys.stdlib_module_names, set())
+
+
+class TestLanzadorSeguro(unittest.TestCase):
+    def setUp(self):
+        self.texto = LANZADOR.read_text(encoding="utf-8")
+
+    def test_sin_eval(self):
+        self.assertIsNone(PATRON_EVAL_SHELL.search(self.texto))
+
+    def test_sin_arroba_sin_comillas(self):
+        self.assertIsNone(PATRON_ARROBA_SIN_COMILLAS.search(self.texto))
+
+    def test_exec_solo_con_interprete_y_argumentos_entre_comillas(self):
+        ejecuciones = PATRON_EXEC.findall(self.texto)
+        self.assertTrue(ejecuciones)
+        for linea in ejecuciones:
+            self.assertRegex(linea.strip(), r'^exec (python3|python|py -3) "\$@"$')
+
+    def test_detectores_del_lanzador_pueden_fallar(self):
+        self.assertTrue(PATRON_EVAL_SHELL.search("eval $x"))
+        self.assertTrue(PATRON_ARROBA_SIN_COMILLAS.search("exec python3 $@"))
+        self.assertIsNone(PATRON_ARROBA_SIN_COMILLAS.search('exec python3 "$@"'))
 
 
 if __name__ == "__main__":

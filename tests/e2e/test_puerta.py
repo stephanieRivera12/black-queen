@@ -43,7 +43,10 @@ class TestPuerta(unittest.TestCase):
     def setUp(self):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
-        self.proyecto = Path(self._dir.name)
+        self.base = Path(self._dir.name)
+        self.proyecto = self.base / "proyecto"
+        self.fuera = self.base / "fuera"
+        self.fuera.mkdir()
         (self.proyecto / RUTA_PRD).parent.mkdir(parents=True)
 
     def preparar(self, texto):
@@ -76,11 +79,8 @@ class TestPuerta(unittest.TestCase):
         self.assertEqual(self.estado()["fallos"], 3)
 
     def test_ruta_con_traversal_en_estado(self):
-        fuera = self.proyecto.parent / "fuera-del-proyecto"
-        fuera.mkdir(exist_ok=True)
-        self.addCleanup(shutil.rmtree, fuera, ignore_errors=True)
-        (fuera / "prd.md").write_text(aplicar(leer_ejemplo(), MUTACIONES["ENC-03"]), encoding="utf-8")
-        estado = {"ruta_prd": f"../{fuera.name}/prd.md", "fallos": 0, "errores_restantes": []}
+        (self.fuera / "prd.md").write_text(aplicar(leer_ejemplo(), MUTACIONES["ENC-03"]), encoding="utf-8")
+        estado = {"ruta_prd": "../fuera/prd.md", "fallos": 0, "errores_restantes": []}
         (self.proyecto / RUTA_ESTADO).write_text(json.dumps(estado), encoding="utf-8")
         resultado = ejecutar(self.proyecto, EVENTO_REDACTOR)
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
