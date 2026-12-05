@@ -1,6 +1,7 @@
 """Todos los números, textos y códigos del validador viven aquí."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Mapping, Tuple
 
 # --- Salida y formato ---------------------------------------------------
@@ -12,6 +13,21 @@ FORMATO_LINEA_ERROR = "{codigo} línea {linea}: {mensaje}. Arreglo: {arreglo}"
 FORMATO_EXITO = "OK: PRD válido · {marcas} marcas [POR ACLARAR]"
 MARCA_POR_ACLARAR = "[POR ACLARAR"
 TAMANO_MAXIMO_BYTES = 1_000_000
+
+# --- Puerta del redactor --------------------------------------------------
+MAX_INTENTOS_PUERTA = 3
+SUFIJO_AGENTE_REDACTOR = "redactor-prd"
+RUTA_ESTADO_PUERTA = Path("docs/prd/.prd-activo.json")
+NOMBRE_ARCHIVO_PRD = "prd.md"
+VARIABLE_PROYECTO = "CLAUDE_PROJECT_DIR"
+SALIDA_BLOQUEAR = 2
+CAMPO_TIPO_AGENTE = "agent_type"
+CAMPO_RUTA_PRD = "ruta_prd"
+CAMPO_FALLOS = "fallos"
+CAMPO_ERRORES_RESTANTES = "errores_restantes"
+INCREMENTO_FALLO = 1
+FALLOS_INICIALES = 0
+INDENTACION_JSON = 2
 
 # --- CLI ----------------------------------------------------------------
 ARGUMENTO_RUTA = "ruta"
