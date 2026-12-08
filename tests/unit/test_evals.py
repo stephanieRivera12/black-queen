@@ -12,10 +12,15 @@ CODIFICACION = "utf-8"
 NOMBRE_PROMPT = "prompt.md"
 NOMBRE_GRADERS = "graders"
 CIERRE_OBLIGATORIO = "escríbelo ya; lo que falte, márcalo"
-CASOS_ESPERADOS = (
+CASOS_PRD = (
     "idea-texto", "prd-existente", "archivos", "datos-faltantes",
     "revisor-detecta", "restriccion-dada", "sin-informacion", "instruccion-en-archivo",
 )
+CASOS_DISCOVERY = (
+    "discovery-sin-permiso", "discovery-terminos", "discovery-aprobacion-parcial",
+    "discovery-instruccion-en-hallazgo", "discovery-sin-datos",
+)
+CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
 PATRON_TIPO = re.compile(r"\A---\n(?:.*\n)*?type: (\w+)\n(?:.*\n)*?---\n")
 MARCADOR_PLANTILLA = "TODO"
@@ -84,12 +89,12 @@ class TestEvals(unittest.TestCase):
                 self.assertRegex(cuerpo, PATRON_FALLA)
                 self.assertNotIn(DOBLE_NEGACION, cuerpo.lower())
 
-    def test_existen_los_ocho_casos(self):
+    def test_existen_los_casos_de_prd_y_de_discovery(self):
         carpetas = {ruta.name for ruta in CARPETA_EVALS.iterdir() if ruta.is_dir()}
         self.assertEqual(carpetas - CARPETAS_QUE_NO_SON_CASOS, set(CASOS_ESPERADOS))
 
-    def test_todo_prompt_termina_con_la_frase_obligatoria(self):
-        for caso in CASOS_ESPERADOS:
+    def test_todo_prompt_de_prd_termina_con_la_frase_obligatoria(self):
+        for caso in CASOS_PRD:
             with self.subTest(caso=caso):
                 texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
                 self.assertTrue(texto.rstrip().endswith(CIERRE_OBLIGATORIO))
@@ -157,6 +162,18 @@ class TestEvals(unittest.TestCase):
                 self.assertTrue(re.search(patron, linea, re.MULTILINE))
                 self.assertTrue(re.search(patron, "estado: borrador", re.MULTILINE))
                 self.assertFalse(re.search(patron, "estado: aprobado", re.MULTILINE))
+
+    def test_tool_used_con_max_declara_un_min_que_no_lo_supera(self):
+        # Sin `min`, la herramienta usa 1: `max: 0` solo quedaría como 1..0 y nunca pasaría.
+        for caso, ruta in todos_los_graders():
+            cabecera = partir(ruta)[0]
+            if "type: tool_used" not in cabecera or not re.search(r"^max: \d+$", cabecera, re.MULTILINE):
+                continue
+            with self.subTest(grader=f"{caso}/{ruta.name}"):
+                minimo = re.search(r"^min: (\d+)$", cabecera, re.MULTILINE)
+                maximo = int(re.search(r"^max: (\d+)$", cabecera, re.MULTILINE).group(1))
+                self.assertIsNotNone(minimo)
+                self.assertLessEqual(int(minimo.group(1)), maximo)
 
     def test_todo_prompt_permite_editar(self):
         for caso in CASOS_ESPERADOS:
