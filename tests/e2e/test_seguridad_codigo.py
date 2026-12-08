@@ -11,6 +11,8 @@ PAQUETE_PROPIO = "prd_validador"
 PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador"})
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
 MODULO_DE_PROCESOS = "subprocess"
+MODULOS_RESTRINGIDOS = frozenset({"urllib"})
+SUBMODULOS_PERMITIDOS = frozenset({"urllib.parse"})
 IMPORTS_ESPERADOS = {"os", "sys", PAQUETE_PROPIO}
 LANZADOR = SCRIPTS / "lanzador"
 PATRON_EVAL_SHELL = re.compile(r"\beval\b")
@@ -36,6 +38,23 @@ def modulos_importados(arbol: ast.AST) -> Set[str]:
         elif isinstance(nodo, ast.ImportFrom) and nodo.level == 0:
             modulos.add(nodo.module.split(".")[0])
     return modulos
+
+
+def submodulos_no_permitidos(arbol: ast.AST) -> Set[str]:
+    """Nombres completos de los módulos restringidos (p. ej. urllib) fuera de la lista permitida."""
+    return {
+        nombre for nombre in _nombres_completos(arbol)
+        if nombre.split(".")[0] in MODULOS_RESTRINGIDOS and nombre not in SUBMODULOS_PERMITIDOS
+    }
+
+
+def _nombres_completos(arbol: ast.AST) -> Iterator[str]:
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Import):
+            yield from (alias.name for alias in nodo.names)
+        elif isinstance(nodo, ast.ImportFrom) and nodo.level == 0:
+            yield from (f"{nodo.module}.{alias.name}" if nodo.module in MODULOS_RESTRINGIDOS else nodo.module
+                        for alias in nodo.names)
 
 
 def modulos_ajenos(modulos: Set[str], permitidos: FrozenSet[str]) -> Set[str]:
@@ -79,6 +98,17 @@ class TestDetectorDeHallazgos(unittest.TestCase):
         limpio = "import subprocess\nsubprocess.run(['ls', '-l'], capture_output=True)\nprint(len('x'))"
         self.assertEqual(self.hallazgos_de(limpio), [])
 
+    def test_marca_urllib_distinto_de_parse(self):
+        for codigo in ("import urllib.request", "from urllib import request", "import urllib.error",
+                       "from urllib.request import urlopen", "import urllib"):
+            with self.subTest(codigo=codigo):
+                self.assertNotEqual(submodulos_no_permitidos(ast.parse(codigo)), set())
+
+    def test_acepta_urllib_parse(self):
+        for codigo in ("from urllib.parse import unquote_plus", "import urllib.parse", "from urllib import parse"):
+            with self.subTest(codigo=codigo):
+                self.assertEqual(submodulos_no_permitidos(ast.parse(codigo)), set())
+
     def test_marca_import_ajeno_y_acepta_estandar(self):
         importados = modulos_importados(ast.parse("import requests\nimport os\nfrom prd_validador.x import y"))
         self.assertEqual(modulos_ajenos(importados, STDLIB_PERMITIDA), {"requests"})
@@ -98,6 +128,10 @@ class TestSeguridadDelCodigo(unittest.TestCase):
         todos = set().union(*(modulos_importados(arbol) for _, arbol in arboles()))
         self.assertTrue(IMPORTS_ESPERADOS <= todos, todos)
         self.assertEqual(modulos_ajenos(todos, STDLIB_PERMITIDA), set())
+
+    def test_urllib_solo_parse(self):
+        indebidos = {n for _, arbol in arboles() for n in submodulos_no_permitidos(arbol)}
+        self.assertEqual(indebidos, set())
 
     def test_la_lista_permitida_es_toda_libreria_estandar(self):
         self.assertEqual(STDLIB_PERMITIDA - sys.stdlib_module_names, set())
