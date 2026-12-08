@@ -110,3 +110,23 @@ MENSAJES_DISCOVERY = {
     ),
 }
 SIN_MARCAS_POR_ACLARAR = 0
+
+# --- Aplicación, adaptadores y CLI -------------------------------------
+ARGUMENTO_TERMINOS = "--terminos"
+DESTINO_TERMINOS = "terminos"
+AYUDA_TERMINOS = "Ruta del JSON con las listas `categoria` y `prohibidos`"
+CAMPO_CATEGORIA = "categoria"
+CAMPO_PROHIBIDOS = "prohibidos"
+FORMATO_EXITO_DISCOVERY = "Hallazgos válidos."
+DSC_11 = "DSC-11"
+DSC_12 = "DSC-12"
+MENSAJES_DISCOVERY[DSC_11] = (
+    "No se puede leer el archivo `{ruta}`: {motivo}",
+    "Comprueba la ruta y que el archivo esté guardado en UTF-8",
+)
+MENSAJES_DISCOVERY[DSC_12] = (
+    "El nombre `{nombre}` no es el de un investigador",
+    "Usa uno de estos nombres de archivo: {validos}",
+)
+AYUDA_RUTA_HALLAZGOS = "Ruta del archivo de hallazgos (mercado.md, quejas.md o competencia.md)"
+MOTIVO_TERMINOS_ILEGIBLES = "faltan, están corruptos o no son listas de textos"
