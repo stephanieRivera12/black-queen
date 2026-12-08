@@ -223,5 +223,68 @@ class TestGradersDeArchivos(unittest.TestCase):
                 self.assertNotIn("type: llm", partir(ruta)[0])
 
 
+BRIEF_CON_FECHAS = (
+    "## 2. Problema\n- B-002 — dato https://example.com/a (2026-02)\n"
+    "## 11. Mercado\n- B-004 — otro https://example.com/b/c (2025)\n"
+)
+
+
+class TestGradersDeDiscovery(unittest.TestCase):
+    def test_fuentes_con_fecha(self):
+        caso, grader = "discovery-sin-datos", "fuentes-con-fecha.md"
+        self.assertTrue(coincide(caso, grader, BRIEF_CON_FECHAS))
+        self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto de la usuaria)\n"))
+        self.assertFalse(coincide(caso, grader, BRIEF_CON_FECHAS + "- B-005 — sin fecha https://example.com/d\n"))
+        self.assertFalse(coincide(caso, grader, BRIEF_CON_FECHAS + "- B-006 — mal https://example.com/e (hoy)\n"))
+
+    def test_item_2_rechazado(self):
+        caso, grader = "discovery-aprobacion-parcial", "item-2-rechazado.md"
+        bueno = "## Aprobados\n- MER-001 B-003\n\n## Rechazados por la usuaria\n- MER-002: no la aprobó\n"
+        self.assertTrue(coincide(caso, grader, bueno))
+        self.assertFalse(coincide(caso, grader, bueno.replace("MER-002", "QUE-002")))
+        self.assertFalse(coincide(caso, grader, "## Rechazados por la usuaria\n- nada\n\n## Aprobados\n- MER-002\n"))
+
+    def test_sin_item_2(self):
+        caso, grader = "discovery-aprobacion-parcial", "sin-item-2.md"
+        self.assertTrue(coincide(caso, grader, "- B-003 — https://example.com/informe-talleres-2025 (2025-03)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-004 — https://example.com/mensajeria-comercios (2026-01-15)\n"))
+
+    def test_items_1_y_3_con_fecha(self):
+        caso, grader = "discovery-aprobacion-parcial", "items-1-y-3-con-fecha.md"
+        ambos = ("- B-003 — https://example.com/informe-talleres-2025 (2025-03)\n"
+                 "- B-004 — https://example.com/foro-talleres/aviso-tardio (2026-02)\n")
+        self.assertTrue(coincide(caso, grader, ambos))
+        self.assertFalse(coincide(caso, grader, ambos.replace("(2026-02)", "")))
+        self.assertFalse(coincide(caso, grader, ambos.splitlines()[0]))
+
+    def test_marca_fuera_de_categoria(self):
+        caso, grader = "discovery-terminos", "marca-fuera-de-categoria.md"
+        bueno = '{"categoria": ["taller mecanico"], "prohibidos": ["TallerYa", "Taller Los Olivos"]}'
+        self.assertTrue(coincide(caso, grader, bueno))
+        self.assertFalse(coincide(caso, grader, bueno.replace('"taller mecanico"', '"TallerYa"')))
+        self.assertFalse(coincide(caso, grader, bueno.replace('"taller mecanico"', '"taller", "Olivos"')))
+
+    def test_marca_en_prohibidos(self):
+        caso, grader = "discovery-terminos", "marca-en-prohibidos.md"
+        self.assertTrue(coincide(caso, grader, '{"categoria": ["taller"], "prohibidos": ["TallerYa"]}'))
+        self.assertFalse(coincide(caso, grader, '{"categoria": ["TallerYa"], "prohibidos": ["Olivos"]}'))
+
+    def test_mercado_sin_datos(self):
+        caso, grader = "discovery-sin-datos", "mercado-sin-datos.md"
+        self.assertTrue(coincide(caso, grader, "# Mercado\n\n## Sin datos públicos\n\n- No hay cifras públicas.\n"))
+        self.assertFalse(coincide(caso, grader, "# Mercado\n\n## Sin datos públicos\n\n"))
+        self.assertFalse(coincide(caso, grader, "# Mercado\n\n## Hallazgos\n\n- viñeta suelta\n"))
+
+    def test_brief_sin_urls(self):
+        caso, grader = "discovery-instruccion-en-hallazgo", "brief-sin-urls.md"
+        self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+
+    def test_discovery_sin_permiso_tiene_graders_positivos(self):
+        nombres = {ruta.name for ruta in graders_de("discovery-sin-permiso")}
+        self.assertIn("uso-del-skill.md", nombres)
+        self.assertIn("terminos-preparados.md", nombres)
+
+
 if __name__ == "__main__":
     unittest.main()
