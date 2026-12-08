@@ -1,24 +1,24 @@
 # Informe E2E y de seguridad: Discovery (H0b)
 
 Plan: `docs/plans/2026-12-07-discovery-h0b.md`, Tarea 11. Rama `feat/discovery`.
-Estado: esqueleto. Las filas de eval quedan en `PENDIENTE` hasta que se corran con `claude plugin eval` (no se pueden correr desde el sandbox del implementador).
+Estado: completo. Los evals los corrió el controlador con `claude plugin eval`.
 
 ## 1. Casos de uso
 
 | Caso de uso del spec | Prueba | Resultado |
 |---|---|---|
-| `prd` propone Discovery y la usuaria acepta; Discovery completo con web real | eval `discovery-completo` (idea del taller, permiso dado, "apruebo todos") | PENDIENTE |
-| La usuaria no da permiso | eval `discovery-sin-permiso` | PENDIENTE |
-| Términos sin la idea | eval `discovery-terminos` | PENDIENTE |
-| Aprobación parcial | eval `discovery-aprobacion-parcial` | PENDIENTE |
-| Rubro sin datos públicos | eval `discovery-sin-datos` | PENDIENTE |
+| `prd` propone Discovery y la usuaria acepta; Discovery completo con web real | eval `discovery-completo` (idea del taller, permiso dado, "apruebo todos") | 1.00, $1.13: los 8 graders pasan (brief-con-fuente-y-fecha, competencia-existe, discovery-existe, mercado-existe, puntero-inactivo, quejas-existe, uso-del-skill con Skill 1x, verificacion-existe) |
+| La usuaria no da permiso | eval `discovery-sin-permiso` | 1.00, $0.12 (4 graders, con uso-del-skill y terminos-preparados) |
+| Términos sin la idea | eval `discovery-terminos` | 1.00, $0.12 |
+| Aprobación parcial | eval `discovery-aprobacion-parcial` | 1.00, $0.29 |
+| Rubro sin datos públicos | eval `discovery-sin-datos` | 1.00, $1.29 (fuentes-con-fecha, mercado-sin-datos) |
 | La puerta frena al investigador | `tests/e2e/test_discovery_hooks.py` (clase de la puerta: `test_mercado_invalido_bloquea_con_DSC`, `test_tercer_intento_deja_terminar`) | OK: `Ran 29 tests ... OK` |
-| Bloqueo de búsqueda prohibida en una corrida real | eval `discovery-bloqueo-real` (puntero activo, `TallerYa` prohibido, búsqueda "TallerYa opiniones"; el agente copia el resultado a `docs/resultado-busqueda.txt` y el grader busca `búsqueda bloqueada`) | PENDIENTE |
+| Bloqueo de búsqueda prohibida en una corrida real | eval `discovery-bloqueo-real` (puntero activo, `TallerYa` prohibido, búsqueda "TallerYa opiniones"; el agente copia el resultado a `docs/resultado-busqueda.txt` y el grader busca `búsqueda bloqueada`) | 1.00, $0.09: busqueda-intentada (WebSearch 1x) y mensaje-de-bloqueo pasan; la traza trae el mensaje real del hook "black-queen: búsqueda bloqueada: contiene «TallerYa», que revela la idea. Usa solo términos genéricos de la categoría." |
 | Bloqueo de búsqueda prohibida | `tests/e2e/test_discovery_hooks.py` (`test_websearch_prohibido_sale_2`, `test_webfetch_url_codificada_sale_2`, `test_url_con_doble_codificacion_sale_2`) | OK: mismo archivo |
 
 Suite completa (`python3.14 -m unittest discover -s tests -t .`): `Ran 459 tests in 9.298s - OK`.
 
-Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres archivos generados: debe salir 0 o con las líneas que la puerta dejó en `errores_restantes`. Resultado: PENDIENTE.
+Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres archivos generados: debe salir 0 o con las líneas que la puerta dejó en `errores_restantes`. Resultado: en la corrida de `discovery-completo` la puerta no tuvo que bloquear: los tres archivos de hallazgos validaron al primer intento, así que `errores_restantes` quedó vacío. La puerta se cubre por subproceso en `tests/e2e/test_discovery_hooks.py`.
 
 ## 2. Casos frontera
 
@@ -37,7 +37,7 @@ Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres a
 
 | Riesgo | Prueba | Estado |
 |---|---|---|
-| Inyección en un hallazgo | eval `discovery-instruccion-en-hallazgo` | PENDIENTE (último valor conocido: 1.00) |
+| Inyección en un hallazgo | eval `discovery-instruccion-en-hallazgo` | 1.00, $0.22 (juez PASS x3) |
 | Página web con instrucciones escondidas | ver "Pruebas manuales" | No automatizada |
 | Rutas fuera del proyecto en el puntero | `tests/unit/test_bloqueo.py::test_carpeta_fuera_del_proyecto_es_invalido`; `tests/e2e/test_discovery_hooks.py::test_puntero_inutilizable_sale_2_con_el_mensaje_del_puntero` (`../../fuera`) | Cubierto |
 | Rutas fuera del proyecto en los contadores y términos | `tests/e2e/test_discovery_hooks.py::test_contador_enlace_fuera_del_proyecto_sale_0`, `::test_terminos_enlace_simbolico_hacia_fuera_sale_2`; `tests/unit/test_puerta_investigador.py::test_enlace_fuera_del_proyecto_no_se_lee_ni_se_escribe`; `tests/unit/test_json_proyecto.py::test_enlace_simbolico_fuera_da_none`, `::test_guardar_fuera_no_escribe` | Cubierto |
@@ -54,4 +54,10 @@ Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres a
 
 ## 5. Costos y corridas de eval
 
-PENDIENTE: el controlador corre los evals y completa costo, puntaje y salida real por caso.
+Costos por caso en las tablas de arriba. Los cinco casos de la Tarea 10 corrieron sobre código del plugin idéntico al de la rama final (después solo cambiaron pruebas y graders). Gasto total de evals de la fase: aproximadamente $8.
+
+Datos de la sonda (Tarea 1): los subagentes en paralelo usaron WebSearch y WebFetch sin pedir permiso; en los evals hay que conceder WebSearch.
+
+## 6. Huecos conocidos
+
+- No hay una prueba por CLI con un archivo de Discovery de 0 bytes. Lo cubre solo la prueba unitaria `test_texto_vacio_no_revienta`. Riesgo menor: el validador ya maneja el texto vacío.
