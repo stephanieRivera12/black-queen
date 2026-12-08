@@ -48,6 +48,7 @@ Entrada: <idea | archivos | prd-existente | link> · Modo: <ligero | completo> �
 - Un hecho se anota cuando la fuente lo dice, con sus palabras.
 - Problema, segmento y objetivo también se dan por sabidos cuando se leen directamente de la frase de la usuaria, sin agregar nada: el segmento es el grupo que nombra; el objetivo, lo que dice que el producto permitirá; el problema, que hoy ese grupo no puede hacerlo (p. ej. «una app para que los clubes de barrio reserven canchas» → segmento: clubes de barrio; objetivo: reservar canchas; problema: hoy no tienen cómo reservarlas). Se anotan con sus palabras y con fuente «deducido del texto de la usuaria». Causas, magnitud del dolor, cifras, plazos, nombres y tecnologías nunca se deducen: van a **Falta**.
 - Si `brief.md` ya existe en la carpeta, lo lees y retomas desde ahí: completas lo nuevo y conservas sus `B-NNN`.
+- Cuando termines de armar el brief, si la sección 2 no tiene ningún dato de magnitud del dolor (cuántos lo sufren o cuánto cuesta) que venga de una fuente externa a la usuaria, propone Discovery una vez: le explicas que busca en la web datos con fuente y fecha para respaldar el problema. Si dice que sí, sigues el skill `discovery` sobre esta carpeta y vuelves al paso 2 con el brief enriquecido. Si dice que no, sigues sin insistir.
 
 ### Bloqueo sin información
 
