@@ -38,3 +38,75 @@ ESPACIO = " "
 PATRON_FECHA_FUENTE = r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$"
 MES_INICIAL = 1
 DIA_INICIAL = 1
+
+# --- Reglas del validador de hallazgos ---------------------------------
+COLUMNA_ID = "ID"
+COLUMNA_TIPO = "Tipo"
+COLUMNA_CITA = "Cita"
+COLUMNA_FUENTE = "Fuente"
+COLUMNA_FECHA = "Fecha de la fuente"
+COLUMNA_CONSULTA = "Consulta"
+COLUMNA_PREGUNTA = "Pregunta que investigaba"
+
+ESQUEMAS_FUENTE = ("http", "https")
+FORMATO_ID = "{prefijo}-{numero:03d}"
+NUMERO_INICIAL_ID = 1
+LINEA_DEL_ARCHIVO = 1
+SEPARADOR_COLUMNAS = ", "
+SIN_FILAS = 0
+
+DSC_01 = "DSC-01"
+DSC_02 = "DSC-02"
+DSC_03 = "DSC-03"
+DSC_04 = "DSC-04"
+DSC_05 = "DSC-05"
+DSC_06 = "DSC-06"
+DSC_07 = "DSC-07"
+DSC_08 = "DSC-08"
+DSC_09 = "DSC-09"
+DSC_10 = "DSC-10"
+
+# Código -> (mensaje, arreglo)
+MENSAJES_DISCOVERY = {
+    DSC_01: (
+        "Falta la sección `## {titulo}`",
+        "Agrega la sección `## {titulo}` con el formato de formato-hallazgos.md",
+    ),
+    DSC_02: (
+        "La tabla de `{titulo}` no tiene las columnas esperadas",
+        "Usa exactamente estas columnas, en este orden: {columnas}",
+    ),
+    DSC_03: (
+        "La fuente `{fuente}` no es una URL http(s) con host",
+        "Escribe la dirección completa de la página, que empiece por http:// o https://",
+    ),
+    DSC_04: (
+        "La cita está vacía o pasa de {maximo} caracteres",
+        "Copia de la página un fragmento textual de entre 1 y {maximo} caracteres",
+    ),
+    DSC_05: (
+        "La fecha de la fuente `{fecha}` falta, tiene mal formato, no existe o es futura",
+        "Usa AAAA, AAAA-MM o AAAA-MM-DD con una fecha que ya pasó; si la fuente no tiene fecha, descarta el hallazgo",
+    ),
+    DSC_06: (
+        "El tipo `{tipo}` no es válido",
+        "Usa uno de estos tipos: {validos}",
+    ),
+    DSC_07: (
+        "El ID `{id}` no es el esperado",
+        "Numera las filas en orden desde 001, sin repetir ni saltar; aquí corresponde `{esperado}`",
+    ),
+    DSC_08: (
+        "La consulta `{consulta}` contiene el término prohibido `{termino}`",
+        "Reformula la consulta sin ese término ni el nombre de la idea",
+    ),
+    DSC_09: (
+        "La pregunta `{pregunta}` tiene más de {maximo} consultas",
+        "Deja como máximo {maximo} consultas por pregunta",
+    ),
+    DSC_10: (
+        "Hallazgos no tiene filas y Sin datos públicos no tiene viñetas",
+        "Si no hay hallazgos, anota en Sin datos públicos una viñeta por cada pregunta sin respuesta",
+    ),
+}
+SIN_MARCAS_POR_ACLARAR = 0
