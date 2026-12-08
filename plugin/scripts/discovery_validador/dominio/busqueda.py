@@ -18,7 +18,11 @@ def normalizar_busqueda(texto: str) -> str:
 def prohibido_presente(texto: str, prohibidos: Sequence[str]) -> Optional[str]:
     """Primer término prohibido que aparece como palabras completas en `texto`."""
     acolchado = _acolchar(normalizar_busqueda(texto))
-    return next((p for p in prohibidos if _acolchar(normalizar_busqueda(p)) in acolchado), None)
+    return next((p for p in prohibidos if _aparece(normalizar_busqueda(p), acolchado)), None)
+
+
+def _aparece(termino_normalizado: str, acolchado: str) -> bool:
+    return bool(termino_normalizado) and _acolchar(termino_normalizado) in acolchado
 
 
 def _acolchar(normalizado: str) -> str:

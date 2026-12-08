@@ -10,6 +10,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "WebSearch|WebFetch",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/lanzador\" \"${CLAUDE_PLUGIN_ROOT}/scripts/bloqueo_busqueda.py\""
+          }
+        ]
+      }
     ]
   }
 }

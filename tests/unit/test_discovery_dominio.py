@@ -32,6 +32,13 @@ class ProhibidoPresenteTest(unittest.TestCase):
             with self.subTest(texto=texto):
                 self.assertIsNone(prohibido_presente(texto, PROHIBIDOS))
 
+    def test_ignora_terminos_que_normalizados_quedan_vacios(self):
+        for vacio in ("!!", "  ", "", "-_-"):
+            with self.subTest(vacio=vacio):
+                self.assertIsNone(prohibido_presente("taller cualquiera", (vacio,)))
+                self.assertIsNone(prohibido_presente("???", (vacio,)))
+                self.assertEqual("Los Olivos", prohibido_presente("taller los olivos", (vacio, "Los Olivos")))
+
     def test_normalizar_busqueda(self):
         self.assertEqual("taller olivos", normalizar_busqueda("  Taller--OLÍVOS!! "))
 

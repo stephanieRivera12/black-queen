@@ -1,6 +1,8 @@
 """Constantes del paquete discovery_validador."""
 from __future__ import annotations
 
+from pathlib import Path
+
 AGENTE_MERCADO = "investigador-mercado"
 AGENTE_QUEJAS = "investigador-quejas"
 AGENTE_COMPETENCIA = "investigador-competencia"
@@ -131,3 +133,27 @@ MENSAJES_DISCOVERY[DSC_12] = (
 AYUDA_RUTA_HALLAZGOS = "Ruta del archivo de hallazgos (mercado.md, quejas.md o competencia.md)"
 MOTIVO_TERMINOS_ILEGIBLES = "faltan, están corruptos o no son listas de textos"
 ERRORES_LECTURA_TERMINOS = (OSError, ValueError, RecursionError)
+
+# --- Bloqueo de búsquedas (hook PreToolUse) ---------------------------------
+RUTA_PUNTERO_DISCOVERY = Path("docs/prd/.discovery-activo.json")
+CAMPO_CARPETA = "carpeta"
+CAMPO_ACTIVO = "activo"
+NOMBRE_TERMINOS = "terminos.json"
+CAMPO_HERRAMIENTA = "tool_name"
+CAMPO_ENTRADA_HERRAMIENTA = "tool_input"
+HERRAMIENTA_BUSQUEDA = "WebSearch"
+HERRAMIENTA_LECTURA = "WebFetch"
+CAMPO_POR_HERRAMIENTA_WEB = {HERRAMIENTA_BUSQUEDA: "query", HERRAMIENTA_LECTURA: "url"}
+SIN_MENSAJE = ""
+FORMATO_BLOQUEO_PROHIBIDO = (
+    "black-queen: búsqueda bloqueada: contiene «{termino}», que revela la idea. "
+    "Usa solo términos genéricos de la categoría."
+)
+MENSAJE_BLOQUEO_SIN_TERMINOS = (
+    "black-queen: Discovery está activo pero no se pudo leer terminos.json; "
+    "la web queda cerrada hasta que el skill lo escriba de nuevo."
+)
+FORMATO_BLOQUEO_ERROR = (
+    "black-queen: no se pudo comprobar la búsqueda ({tipo}); "
+    "la web queda cerrada mientras Discovery esté activo."
+)
