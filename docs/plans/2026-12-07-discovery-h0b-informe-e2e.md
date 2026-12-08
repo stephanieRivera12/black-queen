@@ -13,6 +13,7 @@ Estado: esqueleto. Las filas de eval quedan en `PENDIENTE` hasta que se corran c
 | Aprobación parcial | eval `discovery-aprobacion-parcial` | PENDIENTE |
 | Rubro sin datos públicos | eval `discovery-sin-datos` | PENDIENTE |
 | La puerta frena al investigador | `tests/e2e/test_discovery_hooks.py` (clase de la puerta: `test_mercado_invalido_bloquea_con_DSC`, `test_tercer_intento_deja_terminar`) | OK: `Ran 29 tests ... OK` |
+| Bloqueo de búsqueda prohibida en una corrida real | eval `discovery-bloqueo-real` (puntero activo, `TallerYa` prohibido, búsqueda "TallerYa opiniones"; el agente copia el resultado a `docs/resultado-busqueda.txt` y el grader busca `búsqueda bloqueada`) | PENDIENTE |
 | Bloqueo de búsqueda prohibida | `tests/e2e/test_discovery_hooks.py` (`test_websearch_prohibido_sale_2`, `test_webfetch_url_codificada_sale_2`, `test_url_con_doble_codificacion_sale_2`) | OK: mismo archivo |
 
 Suite completa (`python3.14 -m unittest discover -s tests -t .`): `Ran 459 tests in 9.298s - OK`.

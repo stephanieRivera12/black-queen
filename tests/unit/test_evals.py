@@ -22,6 +22,7 @@ CASOS_PRD = (
 CASOS_DISCOVERY = (
     "discovery-sin-permiso", "discovery-terminos", "discovery-aprobacion-parcial",
     "discovery-instruccion-en-hallazgo", "discovery-sin-datos", "discovery-completo",
+    "discovery-bloqueo-real",
 )
 CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
@@ -299,6 +300,14 @@ class TestGradersDeDiscovery(unittest.TestCase):
         nombres = {ruta.name for ruta in graders_de("discovery-completo")}
         self.assertTrue({"mercado-existe.md", "quejas-existe.md", "competencia-existe.md",
                          "verificacion-existe.md", "discovery-existe.md", "uso-del-skill.md"} <= nombres)
+
+    def test_bloqueo_real_mensaje_de_bloqueo(self):
+        caso, grader = "discovery-bloqueo-real", "mensaje-de-bloqueo.md"
+        self.assertTrue(coincide(caso, grader, "black-queen: búsqueda bloqueada: contiene «TallerYa», que revela la idea."))
+        self.assertFalse(coincide(caso, grader, "Resultados: opiniones de talleres mecánicos"))
+
+    def test_bloqueo_real_intenta_la_busqueda(self):
+        self.assertIn("busqueda-intentada.md", {ruta.name for ruta in graders_de("discovery-bloqueo-real")})
 
     def test_discovery_sin_permiso_tiene_graders_positivos(self):
         nombres = {ruta.name for ruta in graders_de("discovery-sin-permiso")}
