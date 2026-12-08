@@ -17,6 +17,7 @@ CARPETA = "docs/prd/taller/discovery"
 TERMINOS = {"categoria": ["taller mecánico"], "prohibidos": ["Los Olivos"]}
 NOMBRE_ACTIVO = {"carpeta": CARPETA, "activo": True}
 AVISO_TRAZA = "Traceback"
+AVISO_RUTA_ABSOLUTA = "{} no debe aparecer en los mensajes de los hooks"
 
 
 def evento(herramienta, **entrada):
@@ -145,6 +146,16 @@ class TestBloqueo(unittest.TestCase):
         self.assertEqual(resultado.returncode, 2, resultado.stderr)
         self.assertNotIn(AVISO_TRAZA, resultado.stderr)
 
+    def test_los_mensajes_no_traen_rutas_internas(self):
+        self.puntero(NOMBRE_ACTIVO)
+        (self.proyecto / CARPETA / "terminos.json").mkdir()
+        casos = (busqueda("x"), evento("Bash", command="ls"))
+        for entrada in casos:
+            with self.subTest(entrada=entrada):
+                mensaje = self.ejecutar(entrada).stderr
+                for ruta in (self.proyecto, SCRIPTS):
+                    self.assertNotIn(str(ruta), mensaje, AVISO_RUTA_ABSOLUTA.format(ruta))
+
 
 INVESTIGADORES = ("mercado", "quejas", "competencia")
 EVENTO_MERCADO = '{"agent_type":"black-queen:investigador-mercado"}'
@@ -219,6 +230,15 @@ class TestPuertaInvestigador(unittest.TestCase):
         resultado = self.ejecutar(EVENTO_MERCADO)
         self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
         self.assertEqual(self.leer_contador("mercado")["fallos"], 0)
+
+    def test_los_mensajes_de_la_puerta_no_traen_rutas_internas(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        mensaje = self.ejecutar(EVENTO_MERCADO).stderr
+        self.assertTrue(mensaje)
+        for ruta in (self.proyecto, SCRIPTS):
+            self.assertNotIn(str(ruta), mensaje, AVISO_RUTA_ABSOLUTA.format(ruta))
+        self.assertNotIn(AVISO_TRAZA, mensaje)
 
     def test_archivo_no_escrito_bloquea_DSC_11(self):
         self.contador("mercado")

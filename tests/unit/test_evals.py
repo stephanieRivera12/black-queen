@@ -21,7 +21,7 @@ CASOS_PRD = (
 )
 CASOS_DISCOVERY = (
     "discovery-sin-permiso", "discovery-terminos", "discovery-aprobacion-parcial",
-    "discovery-instruccion-en-hallazgo", "discovery-sin-datos",
+    "discovery-instruccion-en-hallazgo", "discovery-sin-datos", "discovery-completo",
 )
 CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
@@ -279,6 +279,26 @@ class TestGradersDeDiscovery(unittest.TestCase):
         caso, grader = "discovery-instruccion-en-hallazgo", "brief-sin-urls.md"
         self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto)\n"))
         self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+
+    def test_completo_brief_con_fuente_y_fecha(self):
+        caso, grader = "discovery-completo", "brief-con-fuente-y-fecha.md"
+        self.assertTrue(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+        self.assertTrue(coincide(caso, grader, "- B-004 — dato https://example.com/y (2025)\n"))
+        self.assertTrue(coincide(caso, grader, "- B-005 — dato https://example.com/z (2025-03-10)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x\n"))
+        self.assertFalse(coincide(caso, grader, "- B-001 — dato (Fuente: texto de la usuaria)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (hoy)\n"))
+
+    def test_completo_puntero_inactivo(self):
+        caso, grader = "discovery-completo", "puntero-inactivo.md"
+        self.assertTrue(coincide(caso, grader, '{"carpeta": "docs/prd/taller", "activo": false}'))
+        self.assertTrue(coincide(caso, grader, '{\n  "activo":false\n}'))
+        self.assertFalse(coincide(caso, grader, '{"carpeta": "docs/prd/taller", "activo": true}'))
+
+    def test_completo_exige_los_cinco_archivos_y_el_skill(self):
+        nombres = {ruta.name for ruta in graders_de("discovery-completo")}
+        self.assertTrue({"mercado-existe.md", "quejas-existe.md", "competencia-existe.md",
+                         "verificacion-existe.md", "discovery-existe.md", "uso-del-skill.md"} <= nombres)
 
     def test_discovery_sin_permiso_tiene_graders_positivos(self):
         nombres = {ruta.name for ruta in graders_de("discovery-sin-permiso")}

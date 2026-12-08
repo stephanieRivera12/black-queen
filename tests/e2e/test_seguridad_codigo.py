@@ -11,6 +11,10 @@ PAQUETE_PROPIO = "prd_validador"
 PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador"})
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
 MODULO_DE_PROCESOS = "subprocess"
+MODULO_DE_IMPORT = "importlib"
+LLAMADAS_DE_IMPORT_DINAMICO = frozenset({"__import__", "import_module"})
+PAQUETE_DISCOVERY = "discovery_validador"
+SCRIPTS_DE_ENTRADA = ("validar_discovery.py", "puerta_investigador.py", "bloqueo_busqueda.py")
 MODULOS_RESTRINGIDOS = frozenset({"urllib"})
 SUBMODULOS_PERMITIDOS = frozenset({"urllib.parse"})
 IMPORTS_ESPERADOS = {"os", "sys", PAQUETE_PROPIO}
@@ -66,6 +70,17 @@ def nombre_llamado(nodo: ast.Call) -> str:
     return funcion.id if isinstance(funcion, ast.Name) else getattr(funcion, "attr", "")
 
 
+def importaciones_dinamicas(arbol: ast.AST) -> List[str]:
+    """Imports que esquivan la revisión estática: `__import__`, `import_module` e `importlib`."""
+    encontradas = [
+        f"{nodo.lineno} {nombre_llamado(nodo)}" for nodo in ast.walk(arbol)
+        if isinstance(nodo, ast.Call) and nombre_llamado(nodo) in LLAMADAS_DE_IMPORT_DINAMICO
+    ]
+    importados = _nombres_completos(arbol)
+    encontradas.extend(f"importa {nombre}" for nombre in importados if nombre.split(".")[0] == MODULO_DE_IMPORT)
+    return encontradas
+
+
 def hallazgos(arbol: ast.AST) -> List[str]:
     encontrados = []
     for nodo in ast.walk(arbol):
@@ -78,6 +93,23 @@ def hallazgos(arbol: ast.AST) -> List[str]:
             if not isinstance(primero, (ast.List, ast.Tuple)):
                 encontrados.append(f"{nodo.lineno} comando sin lista")
     return encontrados
+
+
+class TestDetectorDeImportsDinamicos(unittest.TestCase):
+    def dinamicos_de(self, codigo: str) -> List[str]:
+        return importaciones_dinamicas(ast.parse(codigo))
+
+    def test_marca_cada_forma_de_import_dinamico(self):
+        for codigo in (
+            '__import__("urllib.request")', 'import importlib\nimportlib.import_module("urllib.request")',
+            "from importlib import import_module\nimport_module(nombre)", "import importlib.util",
+            "from importlib.util import find_spec", "import importlib as il",
+        ):
+            with self.subTest(codigo=codigo):
+                self.assertTrue(self.dinamicos_de(codigo))
+
+    def test_acepta_codigo_sin_imports_dinamicos(self):
+        self.assertEqual(self.dinamicos_de("import json\nprint(json.dumps({}))\nimportar = 1"), [])
 
 
 class TestDetectorDeHallazgos(unittest.TestCase):
@@ -119,6 +151,17 @@ class TestSeguridadDelCodigo(unittest.TestCase):
         self.assertTrue(list(arboles()))
         encontrados = [f"{ruta}:{item}" for ruta, arbol in arboles() for item in hallazgos(arbol)]
         self.assertEqual(encontrados, [])
+
+    def test_sin_imports_dinamicos(self):
+        encontrados = [f"{ruta}:{item}" for ruta, arbol in arboles() for item in importaciones_dinamicas(arbol)]
+        self.assertEqual(encontrados, [])
+
+    def test_el_barrido_cubre_discovery_y_sus_tres_scripts_de_entrada(self):
+        barridos = {ruta for ruta, _ in arboles()}
+        self.assertTrue(any(PAQUETE_DISCOVERY in ruta.parts for ruta in barridos))
+        for nombre in SCRIPTS_DE_ENTRADA:
+            with self.subTest(script=nombre):
+                self.assertIn(SCRIPTS / nombre, barridos)
 
     def test_no_se_importa_subprocess(self):
         usan = [ruta.name for ruta, arbol in arboles() if MODULO_DE_PROCESOS in modulos_importados(arbol)]
