@@ -4,16 +4,20 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests import contexto  # noqa: F401
 from discovery_validador.adaptadores.evento_busqueda_stdin import FuenteEventoBusquedaStdin
 from discovery_validador.adaptadores.puntero_json import LectorPunteroJson
 from discovery_validador.aplicacion.bloqueo import (
-    DecisionBusqueda, EventoBusqueda, Puntero, decidir_busqueda, evaluar_busqueda,
+    DecisionBusqueda, EventoBusqueda, Puntero, PunteroAusente, PunteroInvalido, decidir_busqueda,
+    evaluar_busqueda,
 )
 from discovery_validador.constantes import (
-    FORMATO_BLOQUEO_PROHIBIDO, MENSAJE_BLOQUEO_SIN_TERMINOS, NOMBRE_TERMINOS, RUTA_PUNTERO_DISCOVERY,
+    FORMATO_BLOQUEO_PROHIBIDO, MENSAJE_BLOQUEO_PUNTERO_INVALIDO, MENSAJE_BLOQUEO_SIN_TERMINOS, NOMBRE_TERMINOS,
+    RUTA_PUNTERO_DISCOVERY,
 )
+from discovery_validador.adaptadores.terminos_json import LectorTerminosConfinado
 from discovery_validador.dominio.tipos import Terminos
 import bloqueo_busqueda
 
@@ -29,7 +33,11 @@ def evento(texto, herramienta="WebSearch"):
 
 class DecidirBusquedaTest(unittest.TestCase):
     def test_sin_puntero_deja_pasar_aunque_haya_termino(self):
-        self.assertEqual(PASA, decidir_busqueda(evento("los olivos"), None, TERMINOS))
+        self.assertEqual(PASA, decidir_busqueda(evento("los olivos"), PunteroAusente(), TERMINOS))
+
+    def test_puntero_invalido_bloquea_con_el_mensaje_del_puntero(self):
+        decision = decidir_busqueda(evento("taller"), PunteroInvalido(), TERMINOS)
+        self.assertEqual(DecisionBusqueda(True, MENSAJE_BLOQUEO_PUNTERO_INVALIDO), decision)
 
     def test_inactivo_no_bloquea_nombre_del_producto(self):
         self.assertEqual(PASA, decidir_busqueda(evento("https://x.com/Los-Olivos"), INACTIVO, TERMINOS))
@@ -89,12 +97,18 @@ class EvaluarBusquedaTest(unittest.TestCase):
 
     def test_sin_puntero_no_lee_terminos(self):
         fuente = _TerminosFalsos(TERMINOS)
-        self.assertEqual(PASA, evaluar_busqueda(evento("los olivos"), _PunteroFalso(None), fuente))
+        self.assertEqual(PASA, evaluar_busqueda(evento("los olivos"), _PunteroFalso(PunteroAusente()), fuente))
         self.assertEqual([], fuente.rutas)
 
     def test_puntero_inactivo_no_lee_terminos(self):
         fuente = _TerminosFalsos(TERMINOS)
         self.assertEqual(PASA, evaluar_busqueda(evento("los olivos"), _PunteroFalso(INACTIVO), fuente))
+        self.assertEqual([], fuente.rutas)
+
+    def test_puntero_invalido_no_lee_terminos_y_bloquea(self):
+        fuente = _TerminosFalsos(TERMINOS)
+        decision = evaluar_busqueda(evento("x"), _PunteroFalso(PunteroInvalido()), fuente)
+        self.assertEqual(DecisionBusqueda(True, MENSAJE_BLOQUEO_PUNTERO_INVALIDO), decision)
         self.assertEqual([], fuente.rutas)
 
     def test_terminos_ilegibles_con_puntero_activo_bloquea(self):
@@ -124,24 +138,30 @@ class LectorPunteroJsonTest(unittest.TestCase):
         self.escribir({"carpeta": "docs/prd/x/discovery", "activo": False})
         self.assertFalse(self.leer().activo)
 
-    def test_carpeta_fuera_del_proyecto_da_none(self):
+    def test_carpeta_fuera_del_proyecto_es_invalido(self):
         self.escribir({"carpeta": "../../fuera", "activo": True})
-        self.assertIsNone(self.leer())
+        self.assertEqual(PunteroInvalido(), self.leer())
 
-    def test_activo_no_booleano_da_none(self):
+    def test_activo_no_booleano_es_invalido(self):
         for activo in ("true", 1, None, [True]):
             with self.subTest(activo=activo):
                 self.escribir({"carpeta": "docs/prd/x/discovery", "activo": activo})
-                self.assertIsNone(self.leer())
+                self.assertEqual(PunteroInvalido(), self.leer())
 
-    def test_carpeta_no_texto_o_forma_incorrecta_da_none(self):
+    def test_carpeta_no_texto_o_forma_incorrecta_es_invalido(self):
         for datos in ({"carpeta": 3, "activo": True}, {"activo": True}, [1], "x"):
             with self.subTest(datos=datos):
                 self.escribir(datos)
-                self.assertIsNone(self.leer())
+                self.assertEqual(PunteroInvalido(), self.leer())
 
-    def test_sin_archivo_da_none(self):
-        self.assertIsNone(self.leer())
+    def test_json_corrupto_es_invalido(self):
+        ruta = self.proyecto / RUTA_PUNTERO_DISCOVERY
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text("{no es json", encoding="utf-8")
+        self.assertEqual(PunteroInvalido(), self.leer())
+
+    def test_sin_archivo_es_ausente(self):
+        self.assertEqual(PunteroAusente(), self.leer())
 
 
 class AnteFalloTest(unittest.TestCase):
@@ -163,10 +183,54 @@ class AnteFalloTest(unittest.TestCase):
         self.assertIn("KeyError", error.getvalue())
         self.assertEqual(1, len(error.getvalue().splitlines()))
 
+    def test_si_releer_el_puntero_falla_y_el_archivo_existe_bloquea(self):
+        self.escribir_puntero(True)
+        with mock.patch.object(bloqueo_busqueda.LectorPunteroJson, "leer", side_effect=RuntimeError):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(2, bloqueo_busqueda._ante_fallo(self.proyecto, KeyError("x")))
+
+    def test_si_releer_el_puntero_falla_y_no_existe_deja_pasar(self):
+        with mock.patch.object(bloqueo_busqueda.LectorPunteroJson, "leer", side_effect=RuntimeError):
+            self.assertEqual(0, bloqueo_busqueda._ante_fallo(self.proyecto, KeyError("x")))
+
+    def test_puntero_corrupto_bloquea(self):
+        ruta = self.proyecto / RUTA_PUNTERO_DISCOVERY
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text("{no es json", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(2, bloqueo_busqueda._ante_fallo(self.proyecto, KeyError("x")))
+
     def test_inactivo_o_sin_puntero_deja_pasar(self):
         self.assertEqual(0, bloqueo_busqueda._ante_fallo(self.proyecto, KeyError("x")))
         self.escribir_puntero(False)
         self.assertEqual(0, bloqueo_busqueda._ante_fallo(self.proyecto, KeyError("x")))
+
+
+class LectorTerminosConfinadoTest(unittest.TestCase):
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        base = Path(self._dir.name).resolve()
+        self.proyecto = base / "proyecto"
+        self.proyecto.mkdir()
+        self.fuera = base / "fuera.json"
+        self.fuera.write_text(json.dumps({"categoria": [], "prohibidos": ["x"]}), encoding="utf-8")
+
+    def test_lee_terminos_dentro_del_proyecto(self):
+        ruta = self.proyecto / "terminos.json"
+        ruta.write_text(json.dumps({"categoria": ["a"], "prohibidos": ["b"]}), encoding="utf-8")
+        self.assertEqual(Terminos(("a",), ("b",)), LectorTerminosConfinado(self.proyecto).leer(ruta))
+
+    def test_enlace_simbolico_hacia_fuera_da_none(self):
+        enlace = self.proyecto / "terminos.json"
+        try:
+            enlace.symlink_to(self.fuera)
+        except (OSError, NotImplementedError):
+            self.skipTest("no se pueden crear enlaces simbólicos")
+        self.assertIsNone(LectorTerminosConfinado(self.proyecto).leer(enlace))
+
+    def test_ruta_fuera_del_proyecto_da_none(self):
+        self.assertIsNone(LectorTerminosConfinado(self.proyecto).leer(self.fuera))
 
 
 class FuenteEventoBusquedaStdinTest(unittest.TestCase):

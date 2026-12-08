@@ -6,7 +6,8 @@ from typing import Optional
 
 from discovery_validador.constantes import CAMPO_CATEGORIA, CAMPO_PROHIBIDOS
 from discovery_validador.dominio.tipos import Terminos
-from discovery_validador.constantes import ERRORES_LECTURA_TERMINOS
+from discovery_validador.constantes import CARPETA_ACTUAL, ERRORES_LECTURA_TERMINOS
+from prd_validador.adaptadores.json_proyecto import ArchivoJsonDelProyecto
 from prd_validador.constantes import CODIFICACION_CON_BOM, TAMANO_MAXIMO_BYTES
 
 
@@ -19,6 +20,18 @@ class LectorTerminosJson:
         except ERRORES_LECTURA_TERMINOS:
             return None
         return _a_terminos(datos)
+
+
+class LectorTerminosConfinado:
+    """Lee los términos solo si la ruta, con enlaces resueltos, queda dentro del proyecto."""
+
+    def __init__(self, proyecto: Path) -> None:
+        self._proyecto = ArchivoJsonDelProyecto(proyecto, Path(CARPETA_ACTUAL))
+        self._lector = LectorTerminosJson()
+
+    def leer(self, ruta: Path) -> Optional[Terminos]:
+        confinada = self._proyecto.resolver(str(ruta))
+        return None if confinada is None else self._lector.leer(confinada)
 
 
 def _a_terminos(datos: object) -> Optional[Terminos]:

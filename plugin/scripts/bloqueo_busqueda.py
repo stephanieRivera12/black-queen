@@ -7,8 +7,8 @@ from pathlib import Path
 
 from discovery_validador.adaptadores.evento_busqueda_stdin import FuenteEventoBusquedaStdin
 from discovery_validador.adaptadores.puntero_json import LectorPunteroJson
-from discovery_validador.adaptadores.terminos_json import LectorTerminosJson
-from discovery_validador.aplicacion.bloqueo import evaluar_busqueda
+from discovery_validador.adaptadores.terminos_json import LectorTerminosConfinado
+from discovery_validador.aplicacion.bloqueo import Puntero, PunteroInvalido, evaluar_busqueda
 from discovery_validador.constantes import FORMATO_BLOQUEO_ERROR
 from prd_validador.constantes import CODIFICACION, SALIDA_BLOQUEAR, SALIDA_OK, VARIABLE_PROYECTO
 
@@ -17,24 +17,34 @@ def _ejecutar(proyecto: Path) -> int:
     evento = FuenteEventoBusquedaStdin(sys.stdin).leer()
     if evento is None:
         return SALIDA_OK
-    decision = evaluar_busqueda(evento, LectorPunteroJson(proyecto), LectorTerminosJson())
+    decision = evaluar_busqueda(evento, LectorPunteroJson(proyecto), LectorTerminosConfinado(proyecto))
     if decision.bloquear:
         print(decision.mensaje, file=sys.stderr)
         return SALIDA_BLOQUEAR
     return SALIDA_OK
 
 
-def _discovery_activo(proyecto: Path) -> bool:
-    puntero = LectorPunteroJson(proyecto).leer()
-    return puntero is not None and puntero.activo
+def _discovery_activo(lector: LectorPunteroJson) -> bool:
+    """Activo, o con un puntero inutilizable: ante la duda la web sigue cerrada."""
+    puntero = lector.leer()
+    return isinstance(puntero, PunteroInvalido) or (isinstance(puntero, Puntero) and puntero.activo)
+
+
+def _puntero_existe(lector: LectorPunteroJson) -> bool:
+    try:
+        return lector.existe()
+    except Exception:
+        return True
 
 
 def _ante_fallo(proyecto: Path, problema: Exception) -> int:
     """Con Discovery activo el fallo cierra la web; si no, deja pasar."""
+    lector = LectorPunteroJson(proyecto)
     try:
-        if not _discovery_activo(proyecto):
-            return SALIDA_OK
+        cerrar = _discovery_activo(lector)
     except Exception:
+        cerrar = _puntero_existe(lector)
+    if not cerrar:
         return SALIDA_OK
     print(FORMATO_BLOQUEO_ERROR.format(tipo=type(problema).__name__), file=sys.stderr)
     return SALIDA_BLOQUEAR

@@ -145,6 +145,11 @@ HERRAMIENTA_BUSQUEDA = "WebSearch"
 HERRAMIENTA_LECTURA = "WebFetch"
 CAMPO_POR_HERRAMIENTA_WEB = {HERRAMIENTA_BUSQUEDA: "query", HERRAMIENTA_LECTURA: "url"}
 SIN_MENSAJE = ""
+MAX_RONDAS_DECODIFICACION = 5
+MENSAJE_BLOQUEO_PUNTERO_INVALIDO = (
+    "black-queen: docs/prd/.discovery-activo.json no es válido; la web queda cerrada. "
+    "El skill de Discovery debe reescribirlo (o bórralo si quieres salir de Discovery)."
+)
 FORMATO_BLOQUEO_PROHIBIDO = (
     "black-queen: búsqueda bloqueada: contiene «{termino}», que revela la idea. "
     "Usa solo términos genéricos de la categoría."
@@ -157,3 +162,4 @@ FORMATO_BLOQUEO_ERROR = (
     "black-queen: no se pudo comprobar la búsqueda ({tipo}); "
     "la web queda cerrada mientras Discovery esté activo."
 )
+CARPETA_ACTUAL = "."

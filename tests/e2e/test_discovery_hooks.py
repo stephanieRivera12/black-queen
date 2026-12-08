@@ -104,9 +104,38 @@ class TestBloqueo(unittest.TestCase):
         resultado = self.ejecutar(evento("Bash", command="curl los-olivos.com"))
         self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
 
-    def test_puntero_con_carpeta_fuera_del_proyecto_sale_0(self):
-        self.puntero({"carpeta": "../../fuera", "activo": True})
-        self.assertEqual(self.ejecutar(busqueda("Los Olivos")).returncode, 0)
+    def test_puntero_inutilizable_sale_2_con_el_mensaje_del_puntero(self):
+        for datos in (
+            {"carpeta": "../../fuera", "activo": True}, {"carpeta": 3, "activo": True},
+            {"activo": True}, {"carpeta": CARPETA, "activo": "true"},
+        ):
+            with self.subTest(datos=datos):
+                self.puntero(datos)
+                resultado = self.ejecutar(busqueda("software para taller"))
+                self.assertEqual(resultado.returncode, 2, resultado.stderr)
+                self.assertIn(".discovery-activo.json", resultado.stderr)
+
+    def test_puntero_corrupto_sale_2(self):
+        (self.proyecto / RUTA_PUNTERO).write_text("{no es json", encoding="utf-8")
+        resultado = self.ejecutar(busqueda("software para taller"))
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        self.assertNotIn(AVISO_TRAZA, resultado.stderr)
+
+    def test_terminos_enlace_simbolico_hacia_fuera_sale_2(self):
+        self.puntero(NOMBRE_ACTIVO)
+        fuera = self.proyecto.parent / "terminos-fuera.json"
+        fuera.write_text(json.dumps({"categoria": [], "prohibidos": ["zzz"]}), encoding="utf-8")
+        try:
+            (self.proyecto / CARPETA / "terminos.json").symlink_to(fuera)
+        except (OSError, NotImplementedError):
+            self.skipTest("no se pueden crear enlaces simbólicos")
+        resultado = self.ejecutar(busqueda("software para taller"))
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        self.assertIn("terminos.json", resultado.stderr)
+
+    def test_url_con_doble_codificacion_sale_2(self):
+        self.activo_con_terminos()
+        self.assertEqual(self.ejecutar(lectura("https://e.com/?q=Los%2520Olivos")).returncode, 2)
 
     def test_terminos_ilegibles_como_directorio_bloquea_sin_traza(self):
         self.puntero(NOMBRE_ACTIVO)

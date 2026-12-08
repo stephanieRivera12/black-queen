@@ -1,7 +1,9 @@
 import unittest
 from datetime import date
+from urllib.parse import quote
 
 from tests import contexto  # noqa: F401
+from discovery_validador.constantes import MAX_RONDAS_DECODIFICACION
 from discovery_validador.dominio.busqueda import normalizar_busqueda, prohibido_presente
 from discovery_validador.dominio.fecha import es_futura, leer_fecha_fuente
 from discovery_validador.dominio.secciones import secciones_por_titulo
@@ -38,6 +40,24 @@ class ProhibidoPresenteTest(unittest.TestCase):
                 self.assertIsNone(prohibido_presente("taller cualquiera", (vacio,)))
                 self.assertIsNone(prohibido_presente("???", (vacio,)))
                 self.assertEqual("Los Olivos", prohibido_presente("taller los olivos", (vacio, "Los Olivos")))
+
+    def test_encuentra_el_termino_con_codificacion_repetida(self):
+        textos = (
+            "https://x.com/s?q=Los%2520Olivos",
+            "https://x.com/s?q=Los%25%32%30Olivos",
+            "https://x.com/Los%252FOlivos",
+            "https://x.com/s?q=Los%252bOlivos",
+        )
+        for texto in textos:
+            with self.subTest(texto=texto):
+                self.assertEqual("Los Olivos", prohibido_presente(texto, PROHIBIDOS))
+
+    def test_la_decodificacion_repetida_tiene_tope(self):
+        espacio = " "
+        for _ in range(MAX_RONDAS_DECODIFICACION + 1):
+            espacio = quote(espacio)
+        profundo = f"Los{espacio}Olivos"
+        self.assertIsNone(prohibido_presente(profundo, PROHIBIDOS))
 
     def test_normalizar_busqueda(self):
         self.assertEqual("taller olivos", normalizar_busqueda("  Taller--OLÍVOS!! "))

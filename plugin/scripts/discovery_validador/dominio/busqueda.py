@@ -5,14 +5,26 @@ import unicodedata
 from typing import Optional, Sequence
 from urllib.parse import unquote_plus
 
-from discovery_validador.constantes import ESPACIO, FORMA_SIN_TILDES, PATRON_NO_ALFANUMERICO
+from discovery_validador.constantes import (
+    ESPACIO, FORMA_SIN_TILDES, MAX_RONDAS_DECODIFICACION, PATRON_NO_ALFANUMERICO,
+)
 
 
 def normalizar_busqueda(texto: str) -> str:
     """Forma común para comparar: URL decodificada, sin tildes, sin mayúsculas ni separadores."""
-    descompuesto = unicodedata.normalize(FORMA_SIN_TILDES, unquote_plus(texto))
+    descompuesto = unicodedata.normalize(FORMA_SIN_TILDES, _decodificar(texto))
     sin_marcas = "".join(c for c in descompuesto if not unicodedata.combining(c))
     return re.sub(PATRON_NO_ALFANUMERICO, ESPACIO, sin_marcas.casefold()).strip()
+
+
+def _decodificar(texto: str) -> str:
+    """Decodifica la URL hasta que deja de cambiar (cierra `%2520`), con tope de rondas."""
+    for _ in range(MAX_RONDAS_DECODIFICACION):
+        decodificado = unquote_plus(texto)
+        if decodificado == texto:
+            break
+        texto = decodificado
+    return texto
 
 
 def prohibido_presente(texto: str, prohibidos: Sequence[str]) -> Optional[str]:
