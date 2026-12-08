@@ -8,7 +8,7 @@ from discovery_validador.dominio.tipos import Investigador, Terminos
 from discovery_validador.dominio.validador import validar_hallazgos
 from prd_validador.dominio.markdown import parsear, tablas
 from tests.mutaciones import aplicar
-from tests.mutaciones_discovery import MUTACIONES_DISCOVERY
+from tests.mutaciones_discovery import MUTACIONES_DISCOVERY, PREGUNTA, SIN_DATOS_QUEJAS, TERCERA_BUSQUEDA
 
 HOY = date(2026, 12, 7)
 TERMINOS = Terminos(("taller mecánico",), ("Los Olivos",))
@@ -103,6 +103,18 @@ class TestCasosFrontera(unittest.TestCase):
         lineas = [e.linea for e in validar_hallazgos(texto, contexto(Investigador.MERCADO)).errores]
         self.assertEqual(lineas, sorted(lineas))
         self.assertEqual(len(lineas), 2)
+
+    def test_hallazgos_con_filas_y_sin_vinetas_valida(self):
+        texto = aplicar(ejemplo(Investigador.QUEJAS), SIN_DATOS_QUEJAS)
+        self.assertEqual(codigos(texto, Investigador.QUEJAS), [])
+
+    def test_tres_consultas_por_pregunta_validas(self):
+        texto = ejemplo(Investigador.MERCADO).replace(TERCERA_BUSQUEDA, f"| a | {PREGUNTA} |")
+        self.assertEqual(codigos(texto, Investigador.MERCADO), [])
+
+    def test_cuatro_consultas_por_pregunta_dan_un_solo_error(self):
+        texto = ejemplo(Investigador.MERCADO).replace(TERCERA_BUSQUEDA, f"| a | {PREGUNTA} |\n| b | {PREGUNTA} |")
+        self.assertEqual(codigos(texto, Investigador.MERCADO), ["DSC-09"])
 
     def test_texto_vacio_no_revienta(self):
         self.assertEqual(
