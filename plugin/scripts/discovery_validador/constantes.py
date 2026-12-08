@@ -163,3 +163,6 @@ FORMATO_BLOQUEO_ERROR = (
     "la web queda cerrada mientras Discovery esté activo."
 )
 CARPETA_ACTUAL = "."
+
+# --- Puerta de los investigadores (hook SubagentStop) ----------------------
+FORMATO_RUTA_CONTADOR = "docs/prd/.discovery-activo-{agente}.json"

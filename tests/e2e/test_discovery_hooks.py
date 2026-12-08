@@ -6,11 +6,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.contexto import SCRIPTS
+from tests.contexto import SCRIPTS, leer_ejemplo_discovery
 
 SH = shutil.which("sh")
 LANZADOR = SCRIPTS / "lanzador"
 BLOQUEO = SCRIPTS / "bloqueo_busqueda.py"
+PUERTA_INVESTIGADOR = SCRIPTS / "puerta_investigador.py"
 RUTA_PUNTERO = Path("docs/prd/.discovery-activo.json")
 CARPETA = "docs/prd/taller/discovery"
 TERMINOS = {"categoria": ["taller mecánico"], "prohibidos": ["Los Olivos"]}
@@ -141,6 +142,162 @@ class TestBloqueo(unittest.TestCase):
         self.puntero(NOMBRE_ACTIVO)
         (self.proyecto / CARPETA / "terminos.json").mkdir()
         resultado = self.ejecutar(busqueda("x"))
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        self.assertNotIn(AVISO_TRAZA, resultado.stderr)
+
+
+INVESTIGADORES = ("mercado", "quejas", "competencia")
+EVENTO_MERCADO = '{"agent_type":"black-queen:investigador-mercado"}'
+EVENTO_REDACTOR = '{"agent_type":"black-queen:redactor-prd"}'
+SECCION_BUSQUEDAS = "## Búsquedas\n"
+LINEA_DE_ERROR = r"^DSC-\d{2} línea \d+: .+\. Arreglo: .+$"
+
+
+def ruta_contador(nombre):
+    return Path("docs/prd") / f".discovery-activo-investigador-{nombre}.json"
+
+
+def evento_de(nombre):
+    return json.dumps({"agent_type": f"black-queen:investigador-{nombre}"})
+
+
+class TestPuertaInvestigador(unittest.TestCase):
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.proyecto = Path(self._dir.name)
+        (self.proyecto / CARPETA).mkdir(parents=True)
+        (self.proyecto / CARPETA / "terminos.json").write_text(json.dumps(TERMINOS), encoding="utf-8")
+        (self.proyecto / RUTA_PUNTERO).write_text(json.dumps(NOMBRE_ACTIVO), encoding="utf-8")
+
+    def archivo(self, nombre, texto=None):
+        texto = leer_ejemplo_discovery(nombre) if texto is None else texto
+        (self.proyecto / CARPETA / f"{nombre}.md").write_text(texto, encoding="utf-8")
+
+    def contador(self, nombre, fallos=0):
+        datos = {"fallos": fallos, "errores_restantes": []}
+        (self.proyecto / ruta_contador(nombre)).write_text(json.dumps(datos), encoding="utf-8")
+
+    def leer_contador(self, nombre):
+        return json.loads((self.proyecto / ruta_contador(nombre)).read_text(encoding="utf-8"))
+
+    def preparar_todos(self):
+        for nombre in INVESTIGADORES:
+            self.archivo(nombre)
+            self.contador(nombre)
+
+    def archivo_mercado_invalido(self):
+        self.archivo("mercado", leer_ejemplo_discovery("mercado").replace(SECCION_BUSQUEDAS, ""))
+
+    def ejecutar(self, entrada):
+        entorno = dict(os.environ, CLAUDE_PROJECT_DIR=str(self.proyecto))
+        return subprocess.run(
+            [SH, str(LANZADOR), str(PUERTA_INVESTIGADOR)],
+            input=entrada, capture_output=True, encoding="utf-8", env=entorno,
+        )
+
+    def test_mercado_invalido_bloquea_con_DSC(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        for linea in resultado.stderr.strip().splitlines():
+            self.assertRegex(linea, LINEA_DE_ERROR)
+        self.assertEqual(self.leer_contador("mercado")["fallos"], 1)
+
+    def test_tercer_intento_deja_terminar(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado", fallos=2)
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(self.leer_contador("mercado")["fallos"], 3)
+        self.assertTrue(self.leer_contador("mercado")["errores_restantes"])
+
+    def test_mercado_valido_sale_0(self):
+        self.archivo("mercado")
+        self.contador("mercado", fallos=1)
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
+        self.assertEqual(self.leer_contador("mercado")["fallos"], 0)
+
+    def test_archivo_no_escrito_bloquea_DSC_11(self):
+        self.contador("mercado")
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual(resultado.returncode, 2, resultado.stderr)
+        self.assertIn("DSC-11", resultado.stderr)
+
+    def test_tres_investigadores_no_se_pisan(self):
+        self.preparar_todos()
+        self.archivo_mercado_invalido()
+        resultados = [self.ejecutar(evento_de(nombre)) for nombre in INVESTIGADORES]
+        self.assertEqual([r.returncode for r in resultados], [2, 0, 0])
+        self.assertEqual([self.leer_contador(n)["fallos"] for n in INVESTIGADORES], [1, 0, 0])
+
+    def test_redactor_no_lo_toca(self):
+        self.preparar_todos()
+        resultado = self.ejecutar(EVENTO_REDACTOR)
+        self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
+        self.assertEqual(sorted(p.name for p in (self.proyecto / "docs" / "prd").glob(".discovery-activo-*")),
+                         sorted(ruta_contador(n).name for n in INVESTIGADORES))
+
+    def test_puntero_inactivo_sale_0(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        (self.proyecto / RUTA_PUNTERO).write_text(json.dumps({"carpeta": CARPETA, "activo": False}), encoding="utf-8")
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
+        self.assertEqual(self.leer_contador("mercado")["fallos"], 0)
+
+    def test_sin_puntero_o_puntero_invalido_sale_0(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        (self.proyecto / RUTA_PUNTERO).write_text("{no es json", encoding="utf-8")
+        self.assertEqual(self.ejecutar(EVENTO_MERCADO).returncode, 0)
+        (self.proyecto / RUTA_PUNTERO).unlink()
+        self.assertEqual(self.ejecutar(EVENTO_MERCADO).returncode, 0)
+
+    def test_sin_contador_sale_0_y_no_lo_crea(self):
+        self.archivo_mercado_invalido()
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
+        self.assertFalse((self.proyecto / ruta_contador("mercado")).exists())
+
+    def test_contador_enlace_fuera_del_proyecto_sale_0(self):
+        self.archivo_mercado_invalido()
+        fuera = self.proyecto.parent / "contador-fuera.json"
+        fuera.write_text('{"fallos": 0, "errores_restantes": []}', encoding="utf-8")
+        self.addCleanup(fuera.unlink)
+        try:
+            (self.proyecto / ruta_contador("mercado")).symlink_to(fuera)
+        except (OSError, NotImplementedError):
+            self.skipTest("no se pueden crear enlaces simbólicos")
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(json.loads(fuera.read_text(encoding="utf-8"))["fallos"], 0)
+
+    def test_terminos_corruptos_sale_0_sin_bucle(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        (self.proyecto / CARPETA / "terminos.json").write_text("{no es json", encoding="utf-8")
+        resultado = self.ejecutar(EVENTO_MERCADO)
+        self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
+        self.assertEqual(self.leer_contador("mercado")["fallos"], 0)
+
+    def test_eventos_basura_salen_0_sin_traza(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        for entrada in ("", "no es json", "[1]", "{}"):
+            with self.subTest(entrada=entrada):
+                resultado = self.ejecutar(entrada)
+                self.assertEqual(resultado.returncode, 0)
+                self.assertNotIn(AVISO_TRAZA, resultado.stderr)
+
+    def test_archivo_ilegible_como_directorio_bloquea_sin_traza(self):
+        self.archivo_mercado_invalido()
+        self.contador("mercado")
+        (self.proyecto / CARPETA / "mercado.md").unlink()
+        (self.proyecto / CARPETA / "mercado.md").mkdir()
+        resultado = self.ejecutar(EVENTO_MERCADO)
         self.assertEqual(resultado.returncode, 2, resultado.stderr)
         self.assertNotIn(AVISO_TRAZA, resultado.stderr)
 

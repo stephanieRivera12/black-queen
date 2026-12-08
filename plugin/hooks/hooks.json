@@ -7,6 +7,11 @@
             "type": "command",
             "timeout": 30,
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/lanzador\" \"${CLAUDE_PLUGIN_ROOT}/scripts/puerta_redactor.py\""
+          },
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/lanzador\" \"${CLAUDE_PLUGIN_ROOT}/scripts/puerta_investigador.py\""
           }
         ]
       }
