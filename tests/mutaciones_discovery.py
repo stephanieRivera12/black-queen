@@ -9,6 +9,7 @@ M, Q, C = Investigador.MERCADO, Investigador.QUEJAS, Investigador.COMPETENCIA
 
 CITA_MERCADO = '"Siete de cada diez talleres pequeños avisan por llamada y pierden varios minutos en cada aviso."'
 TERCERA_BUSQUEDA = "| crecimiento mensajería comercios pequeños | por qué ahora es más urgente |"
+FECHA_SIEMPRE_FUTURA = "2999-01-01"
 PREGUNTA = "cuántos talleres sufren llamadas repetidas"
 
 
@@ -44,7 +45,7 @@ MUTACIONES_DISCOVERY: Tuple[MutacionDiscovery, ...] = (
     _m(Q, "https://example.com/resenas/app-taller", "http://", "DSC-03"),
     _m(M, CITA_MERCADO, "a" * 301, "DSC-04"),
     _m(Q, '"La aplicación me manda avisos que no entiendo y no sé si mi vehículo ya está listo."', "", "DSC-04"),
-    _m(M, "| 2026-01-15 |", "| 2026-12-08 |", "DSC-05"),
+    _m(M, "| 2026-01-15 |", f"| {FECHA_SIEMPRE_FUTURA} |", "DSC-05"),
     _m(M, "| 2025-03 |", "| 2025-13 |", "DSC-05"),
     _m(Q, "| 2026-02 |", "|  |", "DSC-05"),
     _m(M, "| magnitud |", "| tamaño |", "DSC-06"),
