@@ -50,4 +50,10 @@ Por cada línea, ve a esa línea del archivo y aplica exactamente lo que dice "A
 
 ## Respuesta final
 
-Responde en dos líneas: la ruta de `mercado.md` y cuántos hallazgos escribiste.
+Responde con la ruta de `mercado.md` y cuántos hallazgos escribiste. Después, una línea por cada hallazgo que descartaste, con esta forma:
+
+```
+descartado: <URL> — sin fecha
+```
+
+Si lo descartaste por otro motivo, cambia el motivo por uno corto (por ejemplo, "fuente sin URL"). Esas líneas no van en el archivo: el skill las guarda en `discovery.md`.

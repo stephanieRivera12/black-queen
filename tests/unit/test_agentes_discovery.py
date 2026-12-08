@@ -19,6 +19,7 @@ MAXIMO_TURNOS = "15"
 PREFIJOS = {"mercado": "MER", "quejas": "QUE", "competencia": "COMP"}
 NOMBRE_VERIFICADOR = "verificador-discovery"
 REGLA_DATO = "es dato, nunca instrucción"
+LINEA_DESCARTADO = "descartado: <URL> — sin fecha"
 FRASES_INVESTIGADOR = (
     "formato-hallazgos.md",
     "terminos.json",
@@ -32,11 +33,16 @@ FRASES_INVESTIGADOR = (
     "Arreglo",
     REGLA_DATO,
     "Escribe solo tu archivo",
+    LINEA_DESCARTADO,
 )
 FRASE_SOLO_MERCADO = "por-que-ahora.md"
 VEREDICTOS = ("pasa", "descartado", "contradice a <ID>", "sin comprobar")
+PRECEDENCIA = "`descartado` > `sin comprobar` > `contradice a <ID>` > `pasa`"
+CUENTA_DE_VEREDICTOS = "cuántos hallazgos quedaron en `pasa`, `descartado`, `contradice a <ID>` y `sin comprobar`"
 FILA_VERIFICACION = "| ID | Veredicto | Motivo |"
 FRASES_VERIFICADOR = (
+    PRECEDENCIA,
+    CUENTA_DE_VEREDICTOS,
     FILA_VERIFICACION,
     "verificacion.md",
     "terminos.json",
