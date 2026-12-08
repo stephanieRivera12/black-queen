@@ -1,7 +1,7 @@
 # black-queen — Diseño de la fase de Discovery (H0b)
 
 Fecha: 2026-12-07
-Estado: **borrador, falta la aprobación de la usuaria.** Nada construido todavía.
+Estado: **aprobado por la usuaria el 2026-12-07.** Nada construido todavía.
 Respaldo: decisión de H0b en `docs/research/2026-12-04-software-factory-investigacion.md` (sección 6) y diseño del plugin de PRD en `docs/design/2026-11-16-plugin-prd-diseno.md`.
 
 Leyenda: ✅ decidido por la usuaria · 🟡 decisión de Claude, la usuaria puede corregirla.
