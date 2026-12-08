@@ -130,3 +130,4 @@ MENSAJES_DISCOVERY[DSC_12] = (
 )
 AYUDA_RUTA_HALLAZGOS = "Ruta del archivo de hallazgos (mercado.md, quejas.md o competencia.md)"
 MOTIVO_TERMINOS_ILEGIBLES = "faltan, están corruptos o no son listas de textos"
+ERRORES_LECTURA_TERMINOS = (OSError, ValueError, RecursionError)

@@ -101,3 +101,11 @@ class TestCliDiscovery(unittest.TestCase):
         r = self.validar(self.dir / "mercado.md")
         self.assertEqual(r.returncode, 2)
         self.assertIn("DSC-11", r.stdout)
+
+    def test_cli_terminos_anidados_en_exceso_sale_2_sin_traza(self):
+        ruta = self.escribir("mercado.md", leer_ejemplo_discovery("mercado").encode("utf-8"))
+        self.terminos.write_text("[" * 200_000, encoding="utf-8")
+        r = self.validar(ruta)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("DSC-11 "), r.stdout)
+        self.assertNotIn("Traceback", r.stderr)

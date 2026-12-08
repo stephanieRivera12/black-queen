@@ -12,11 +12,13 @@ from discovery_validador.aplicacion.validar import DependenciasValidacion, valid
 from discovery_validador.constantes import ARCHIVO_MERCADO, DSC_11, DSC_12, FORMATO_EXITO_DISCOVERY
 from discovery_validador.dominio.tipos import RutaHallazgos, Terminos
 from prd_validador.aplicacion.puertos import ArchivoIlegible
-from prd_validador.constantes import FORMATO_LINEA_ERROR
+from prd_validador.constantes import FORMATO_LINEA_ERROR, TAMANO_MAXIMO_BYTES
 
 HOY = date(2026, 12, 7)
 TERMINOS = Terminos(("taller mecánico",), ("Los Olivos",))
 MOTIVO = "sin permiso"
+PROFUNDIDAD_EXCESIVA = 200_000
+TERMINOS_DICT = {"categoria": ["a"], "prohibidos": ["b"]}
 
 
 class FuenteFalsa:
@@ -100,6 +102,17 @@ class TestLectorTerminosJson(unittest.TestCase):
         self.assertIsNone(self.leer(json.dumps({"categoria": ["a"], "prohibidos": [1]})))
         self.assertIsNone(self.leer("[1, 2]"))
         self.assertIsNone(self.leer("{no es json"))
+
+    def test_json_anidado_en_exceso_da_none(self):
+        self.assertIsNone(self.leer("[" * PROFUNDIDAD_EXCESIVA))
+
+    def test_archivo_demasiado_grande_da_none(self):
+        relleno = " " * TAMANO_MAXIMO_BYTES
+        self.assertIsNone(self.leer(json.dumps(TERMINOS_DICT) + relleno))
+
+    def test_archivo_binario_da_none(self):
+        self.ruta.write_bytes(b"\xff\xfe\x00\x01")
+        self.assertIsNone(LectorTerminosJson().leer(self.ruta))
 
     def test_archivo_inexistente_da_none(self):
         self.assertIsNone(LectorTerminosJson().leer(self.ruta))
