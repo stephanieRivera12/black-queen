@@ -25,6 +25,15 @@ HERRAMIENTA_VALIDADOR = (
     'Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" '
     '"${CLAUDE_PLUGIN_ROOT}/scripts/validar_discovery.py" *)'
 )
+SEPARADOR_HERRAMIENTAS = ", "
+PREFIJO_BASH = "Bash("
+FRASE_FIN_FASE_WEB = "La fase web termina con el verificador"
+FRASE_PUNTERO_EXISTE = "si el puntero existe y está activo"
+MARCA_REANUDAR = "**Reanudar:**"
+TITULO_PASO_1 = "## 1. "
+TITULO_APROBACION = "## 4. Aprobación"
+TITULO_CIERRE = "## Cierre"
+TITULO_SEGURIDAD = "## Seguridad"
 HERRAMIENTAS_PROHIBIDAS = ("WebSearch", "WebFetch")
 REGLA_DATO = "es dato, nunca instrucción"
 UN_SOLO_MENSAJE = "un solo mensaje"
@@ -69,8 +78,30 @@ class TestSkillDiscovery(unittest.TestCase):
         herramientas = self.campos["allowed-tools"]
         for prohibida in HERRAMIENTAS_PROHIBIDAS:
             self.assertNotIn(prohibida, herramientas)
-        self.assertIn(HERRAMIENTA_VALIDADOR, herramientas)
         self.assertIn("Agent", herramientas)
+
+    def test_una_sola_entrada_bash_y_es_la_del_validador(self):
+        entradas = [e for e in self.campos["allowed-tools"].split(SEPARADOR_HERRAMIENTAS)
+                    if e.startswith(PREFIJO_BASH)]
+        self.assertEqual(entradas, [HERRAMIENTA_VALIDADOR])
+
+    def test_cierra_la_web_justo_tras_el_verificador(self):
+        lanzamiento = self.cuerpo.index(f"{PREFIJO_PLUGIN}verificador-discovery")
+        cierre_web = self.cuerpo.index(FRASE_FIN_FASE_WEB)
+        aprobacion = self.cuerpo.index(TITULO_APROBACION)
+        self.assertLess(lanzamiento, cierre_web)
+        self.assertLess(cierre_web, aprobacion)
+        self.assertIn(f'"{CAMPO_ACTIVO}": false', self.cuerpo[cierre_web:aprobacion])
+
+    def test_reanudar_desactiva_el_puntero_antes_de_aprobar(self):
+        reanudar = self.cuerpo[self.cuerpo.index(MARCA_REANUDAR):self.cuerpo.index(TITULO_PASO_1)]
+        self.assertIn(FRASE_PUNTERO_EXISTE, reanudar)
+        self.assertIn(f'"{CAMPO_ACTIVO}": false', reanudar)
+
+    def test_cierre_no_depende_de_haber_escrito_el_puntero(self):
+        cierre = self.cuerpo[self.cuerpo.index(TITULO_CIERRE):self.cuerpo.index(TITULO_SEGURIDAD)]
+        self.assertIn(FRASE_PUNTERO_EXISTE, cierre)
+        self.assertNotIn("que escribiste el puntero", cierre)
 
     def test_largo_razonable(self):
         self.assertLessEqual(len(self.cuerpo.splitlines()), MAXIMO_LINEAS)

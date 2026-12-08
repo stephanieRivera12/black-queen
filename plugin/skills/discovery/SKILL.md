@@ -13,6 +13,7 @@ Una carpeta `docs/prd/<nombre>/` con `brief.md`. Si la usuaria no la nombra o no
 **Reanudar:** si `discovery/` ya tiene `mercado.md`, `quejas.md`, `competencia.md` y `verificacion.md`, no buscas de nuevo: valida cada archivo de hallazgos con
 `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_discovery.py" <archivo> --terminos <terminos.json>`
 y, si los tres salen con 0, saltas al paso 4. Si alguno falla, sigue desde el paso 1.
+Antes de saltar, si el puntero existe y está activo (una corrida anterior pudo morir sin cerrarlo), lo reescribes con `"activo": false` y su misma `carpeta`, como en el Cierre.
 
 ## 1. Términos y permiso
 
@@ -45,7 +46,8 @@ y, si los tres salen con 0, saltas al paso 4. Si alguno falla, sigue desde el pa
 
 1. Lee `errores_restantes` en cada contador. Si alguno no está vacío, guarda esos errores para `discovery.md` y avisa a la usuaria que ese archivo quedó con errores.
 2. Lanza `black-queen:verificador-discovery` con rutas absolutas: `mercado.md`, `quejas.md`, `competencia.md`, `terminos.json` y el destino `verificacion.md`. Un archivo que falte lo dice el verificador; no lo reemplazas.
-3. Lee `verificacion.md`: una fila `| ID | Veredicto | Motivo |` por hallazgo.
+3. La fase web termina con el verificador: apenas responde, y antes de mostrar nada, reescribe el puntero con la misma `carpeta` y `"activo": false` (ver Cierre). La usuaria puede tardar en responder y no debe dejar la web abierta mientras tanto.
+4. Lee `verificacion.md`: una fila `| ID | Veredicto | Motivo |` por hallazgo.
 
 ## 4. Aprobación
 
@@ -70,9 +72,9 @@ y, si los tres salen con 0, saltas al paso 4. Si alguno falla, sigue desde el pa
 
 ## Cierre
 
-En cualquier final, una vez que escribiste el puntero (también si algo falló o la usuaria dijo `ninguno`), lo reescribes con `activo` en falso y la misma carpeta, válida:
+El puntero se desactiva en cuanto termina la fase web (paso 3) y en cada final desde el paso 2 en adelante, también si algo falló, si un investigador o el verificador no respondió o si la usuaria dijo `ninguno`: si el puntero existe y está activo, lo reescribes con `"activo": false` y la misma `carpeta`, válida:
 `{"carpeta": "docs/prd/<nombre>/discovery", "activo": false}`
-No cambies ni borres `carpeta`: un puntero con una carpeta inválida cierra toda la web. Después dile a la usuaria qué entró al brief y qué no. Si Discovery vino desde `prd`, dile que sigue con el paso 2 del PRD.
+No cambies ni borres `carpeta`: un puntero con una carpeta inválida cierra toda la web. Al final, dile a la usuaria qué entró al brief y qué no. Si Discovery vino desde `prd`, dile que sigue con el paso 2 del PRD.
 
 ## Seguridad
 
