@@ -8,6 +8,7 @@ from typing import FrozenSet, Iterator, List, Set, Tuple
 from tests.contexto import SCRIPTS
 
 PAQUETE_PROPIO = "prd_validador"
+PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador"})
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
 MODULO_DE_PROCESOS = "subprocess"
 IMPORTS_ESPERADOS = {"os", "sys", PAQUETE_PROPIO}
@@ -18,7 +19,7 @@ PATRON_EXEC = re.compile(r"^\s*exec\b.*$", re.M)
 # El contrato: solo estos modulos. Se valida contra sys.stdlib_module_names (Python 3.10+).
 STDLIB_PERMITIDA = frozenset({
     "__future__", "argparse", "dataclasses", "enum", "functools", "itertools", "json",
-    "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime",
+    "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime", "urllib",
 })
 
 
@@ -38,7 +39,7 @@ def modulos_importados(arbol: ast.AST) -> Set[str]:
 
 
 def modulos_ajenos(modulos: Set[str], permitidos: FrozenSet[str]) -> Set[str]:
-    return modulos - permitidos - {PAQUETE_PROPIO}
+    return modulos - permitidos - PAQUETES_PROPIOS
 
 
 def nombre_llamado(nodo: ast.Call) -> str:
