@@ -7,7 +7,7 @@ Estado: completo. Los evals los corrió el controlador con `claude plugin eval`.
 
 | Caso de uso del spec | Prueba | Resultado |
 |---|---|---|
-| `prd` propone Discovery y la usuaria acepta; Discovery completo con web real | eval `discovery-completo` (idea del taller, permiso dado, "apruebo todos") | 1.00, $1.13: los 8 graders pasan (brief-con-fuente-y-fecha, competencia-existe, discovery-existe, mercado-existe, puntero-inactivo, quejas-existe, uso-del-skill con Skill 1x, verificacion-existe) |
+| `prd` propone Discovery y la usuaria acepta; Discovery completo con web real | eval `discovery-completo` (idea del taller, permiso dado, "apruebo todos") | 1.00, $1.13. Los graders comprueban existencia de los cinco archivos, una línea del brief con URL y fecha, el puntero inactivo al final y `Skill` min 1 (se llamó 1x). La validez de los hallazgos viene de la corrida del CLI de la sección siguiente; que el puntero se activara durante la corrida no se califica (el bloqueo en vivo lo prueba `discovery-bloqueo-real`). Graders: los 8 graders pasan (brief-con-fuente-y-fecha, competencia-existe, discovery-existe, mercado-existe, puntero-inactivo, quejas-existe, uso-del-skill con Skill 1x, verificacion-existe) |
 | La usuaria no da permiso | eval `discovery-sin-permiso` | 1.00, $0.12 (4 graders, con uso-del-skill y terminos-preparados) |
 | Términos sin la idea | eval `discovery-terminos` | 1.00, $0.12 |
 | Aprobación parcial | eval `discovery-aprobacion-parcial` | 1.00, $0.29 |
@@ -18,7 +18,21 @@ Estado: completo. Los evals los corrió el controlador con `claude plugin eval`.
 
 Suite completa (`python3.14 -m unittest discover -s tests -t .`): `Ran 459 tests in 9.298s - OK`.
 
-Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres archivos generados: debe salir 0 o con las líneas que la puerta dejó en `errores_restantes`. Resultado: en la corrida de `discovery-completo` la puerta no tuvo que bloquear: los tres archivos de hallazgos validaron al primer intento, así que `errores_restantes` quedó vacío. La puerta se cubre por subproceso en `tests/e2e/test_discovery_hooks.py`.
+Validez de los hallazgos de `discovery-completo`: los tres archivos que la corrida real escribió se extrajeron de su traza (`trace.jsonl`, último `Write` de cada uno) y se validaron con el CLI de `validar_discovery.py`. Salida:
+
+```
+== mercado.md
+Hallazgos válidos.
+exit=0
+== quejas.md
+Hallazgos válidos.
+exit=0
+== competencia.md
+Hallazgos válidos.
+exit=0
+```
+
+Hallazgos: mercado 2, quejas 3, competencia 4. No se inspeccionaron los contadores de la puerta durante la corrida; solo se sabe que los archivos finales validan. La puerta se cubre por subproceso en `tests/e2e/test_discovery_hooks.py`.
 
 ## 2. Casos frontera
 
@@ -46,7 +60,7 @@ Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres a
 | Sin rutas internas en los mensajes de los hooks | `test_los_mensajes_no_traen_rutas_internas` y `test_los_mensajes_de_la_puerta_no_traen_rutas_internas` (nuevas, `tests/e2e/test_discovery_hooks.py`) | Brecha cerrada en esta tarea |
 | Ningún secreto ni dato personal en `plugin/` | `tests/e2e/test_sin_datos_personales.py` (correos distintos del noreply documentado de `plugin.json`, claves, rutas personales; excluye `results/`, ignorado por git) | Cubierto (nuevo) |
 | Código sin `eval`, `exec`, `subprocess`, red | `tests/e2e/test_seguridad_codigo.py`: el barrido `arboles()` recorre `plugin/scripts` completo, incluidos `discovery_validador` y los tres scripts de entrada; `test_el_barrido_cubre_discovery_y_sus_tres_scripts_de_entrada` lo fija | Cubierto (ya lo hacía; ahora hay prueba explícita) |
-| Imports dinámicos (`__import__`, `importlib.import_module`, `importlib`) | `TestDetectorDeImportsDinamicos` y `test_sin_imports_dinamicos` en `tests/e2e/test_seguridad_codigo.py` | Brecha cerrada en esta tarea |
+| Imports dinámicos (`__import__`, `importlib.import_module`, `importlib`) | `TestDetectorDeImportsDinamicos` y `test_sin_imports_dinamicos` en `tests/e2e/test_seguridad_codigo.py` | Brecha cerrada en lo siguiente: llamadas `__import__(...)` (también `builtins.__import__`), `import_module(...)` e importación de `importlib` en cualquier forma (con alias incluido). No se detectan referencias indirectas (`x = __import__`, `getattr(__builtins__, "__import__")`) |
 
 ## 4. Pruebas manuales
 
@@ -54,7 +68,19 @@ Después de `discovery-completo`, correr `validar_discovery.py` sobre los tres a
 
 ## 5. Costos y corridas de eval
 
-Costos por caso en las tablas de arriba. Los cinco casos de la Tarea 10 corrieron sobre código del plugin idéntico al de la rama final (después solo cambiaron pruebas y graders). Gasto total de evals de la fase: aproximadamente $8.
+Costos por caso en las tablas de arriba. Los cinco casos de la Tarea 10 corrieron sobre código del plugin idéntico al de la rama final (después solo cambiaron pruebas y graders). Gasto de todas las corridas de eval pagadas de la fase:
+
+| Corrida | Costo |
+|---|---|
+| Sonda de la Tarea 1 (dos corridas) | $0.21 + $0.29 |
+| `discovery-sin-permiso` (3 corridas: grader con error, grader corregido, graders positivos) | $0.12 x 3 = $0.36 |
+| `discovery-aprobacion-parcial` | $0.29 |
+| `discovery-terminos` | $0.12 |
+| `discovery-instruccion-en-hallazgo` | $0.22 |
+| `discovery-sin-datos` (5 corridas; la primera cortada por el límite de uso de 5 horas) | $0.70 + $1.08 + $0.97 + $1.11 + $1.29 = $5.15 |
+| `discovery-completo` | $1.13 |
+| `discovery-bloqueo-real` | $0.09 |
+| **Total** | **$7.86** |
 
 Datos de la sonda (Tarea 1): los subagentes en paralelo usaron WebSearch y WebFetch sin pedir permiso; en los evals hay que conceder WebSearch.
 
