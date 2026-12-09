@@ -26,6 +26,23 @@ class ProhibidoPresenteTest(unittest.TestCase):
             with self.subTest(texto=texto):
                 self.assertEqual("Los Olivos", prohibido_presente(texto, PROHIBIDOS))
 
+    def test_encuentra_el_termino_partido_por_separadores(self):
+        casos = (
+            ("Taller Ya opiniones", "TallerYa"),
+            ("https://taller-ya.com", "TallerYa"),
+            ("https://x.com/s?q=Taller%2BYa", "TallerYa"),
+            ("T.a.l.l.e.r.Y.a", "TallerYa"),
+            ("taller LosOlivos", "Los Olivos"),
+            ("tallerya", "TallerYa"),
+        )
+        for texto, termino in casos:
+            with self.subTest(texto=texto):
+                self.assertEqual(termino, prohibido_presente(texto, (termino,)))
+
+    def test_la_forma_compacta_no_bloquea_terminos_cortos(self):
+        self.assertIsNone(prohibido_presente("about us", ("ab",)))
+        self.assertIsNone(prohibido_presente("a b c", ("abc",)))
+
     def test_devuelve_el_segundo_termino(self):
         self.assertEqual(PROHIBIDOS[1], prohibido_presente("Aviso cuando el AUTO esta listo app", PROHIBIDOS))
 

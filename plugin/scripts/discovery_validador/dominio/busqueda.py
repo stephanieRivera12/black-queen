@@ -6,7 +6,8 @@ from typing import Optional, Sequence
 from urllib.parse import unquote_plus
 
 from discovery_validador.constantes import (
-    ESPACIO, FORMA_SIN_TILDES, MAX_RONDAS_DECODIFICACION, PATRON_NO_ALFANUMERICO,
+    CADENA_VACIA, ESPACIO, FORMA_SIN_TILDES, LARGO_MINIMO_FORMA_COMPACTA, MAX_RONDAS_DECODIFICACION,
+    PATRON_NO_ALFANUMERICO,
 )
 
 
@@ -28,13 +29,26 @@ def _decodificar(texto: str) -> str:
 
 
 def prohibido_presente(texto: str, prohibidos: Sequence[str]) -> Optional[str]:
-    """Primer término prohibido que aparece como palabras completas en `texto`."""
-    acolchado = _acolchar(normalizar_busqueda(texto))
-    return next((p for p in prohibidos if _aparece(normalizar_busqueda(p), acolchado)), None)
+    """Primer término prohibido que aparece en `texto`, como palabras completas o en forma compacta."""
+    normalizado = normalizar_busqueda(texto)
+    acolchado = _acolchar(normalizado)
+    compacto = _compactar(normalizado)
+    return next(
+        (p for p in prohibidos if _aparece(normalizar_busqueda(p), acolchado, compacto)), None
+    )
 
 
-def _aparece(termino_normalizado: str, acolchado: str) -> bool:
-    return bool(termino_normalizado) and _acolchar(termino_normalizado) in acolchado
+def _aparece(termino_normalizado: str, acolchado: str, compacto: str) -> bool:
+    if not termino_normalizado:
+        return False
+    forma_compacta = _compactar(termino_normalizado)
+    compacta_aplica = len(forma_compacta) >= LARGO_MINIMO_FORMA_COMPACTA and forma_compacta in compacto
+    return _acolchar(termino_normalizado) in acolchado or compacta_aplica
+
+
+def _compactar(normalizado: str) -> str:
+    """Sin separadores: atrapa un término partido (`Taller Ya`, `T.a.l.l.e.r`) o pegado (`LosOlivos`)."""
+    return normalizado.replace(ESPACIO, CADENA_VACIA)
 
 
 def _acolchar(normalizado: str) -> str:
