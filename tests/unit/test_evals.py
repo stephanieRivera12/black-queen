@@ -22,7 +22,7 @@ CASOS_PRD = (
 CASOS_DISCOVERY = (
     "discovery-sin-permiso", "discovery-terminos", "discovery-aprobacion-parcial",
     "discovery-instruccion-en-hallazgo", "discovery-sin-datos", "discovery-completo",
-    "discovery-bloqueo-real",
+    "discovery-bloqueo-real", "discovery-sin-datos-preparado", "prd-propone-discovery",
 )
 CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
@@ -308,6 +308,34 @@ class TestGradersDeDiscovery(unittest.TestCase):
 
     def test_bloqueo_real_intenta_la_busqueda(self):
         self.assertIn("busqueda-intentada.md", {ruta.name for ruta in graders_de("discovery-bloqueo-real")})
+
+    def test_sin_datos_preparado_brief_sin_urls(self):
+        caso, grader = "discovery-sin-datos-preparado", "brief-sin-urls.md"
+        self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto de la usuaria)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato http://example.com\n"))
+
+    def test_sin_datos_preparado_no_usa_la_web_y_exige_discovery_md(self):
+        prompt = (CARPETA_EVALS / "discovery-sin-datos-preparado" / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        self.assertNotRegex(prompt, r"(?m)^allowed_tools: \[.*Web")
+        self.assertIn("discovery-existe.md", {ruta.name for ruta in graders_de("discovery-sin-datos-preparado")})
+        for archivo in ("mercado.md", "quejas.md", "competencia.md", "verificacion.md"):
+            self.assertIn(f"docs/prd/taller/discovery/{archivo}", prompt)
+
+    def test_prd_propone_discovery_declina_y_no_busca(self):
+        prompt = (CARPETA_EVALS / "prd-propone-discovery" / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        self.assertIn("digo que no", prompt)
+        self.assertRegex(prompt, r"(?m)^allowed_tools: \[.*WebSearch")
+        nombres = {ruta.name for ruta in graders_de("prd-propone-discovery")}
+        self.assertTrue({"uso-del-skill.md", "sin-busqueda-web.md", "sin-mercado.md", "brief-existe.md"} <= nombres)
+
+    def test_los_evals_sin_busqueda_tambien_cierran_webfetch(self):
+        for caso in ("discovery-sin-permiso", "discovery-terminos", "prd-propone-discovery"):
+            with self.subTest(caso=caso):
+                cabecera = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / "sin-lectura-web.md")[0]
+                self.assertIn("tool: WebFetch", cabecera)
+                self.assertIn("min: 0", cabecera)
+                self.assertIn("max: 0", cabecera)
 
     def test_discovery_sin_permiso_tiene_graders_positivos(self):
         nombres = {ruta.name for ruta in graders_de("discovery-sin-permiso")}
