@@ -30,17 +30,20 @@ Antes de saltar, si el puntero existe y está activo (una corrida anterior pudo 
 
 ## 2. Investigadores
 
-1. Escribe el puntero `docs/prd/.discovery-activo.json`:
+1. Antes de abrir la web, comprueba que el guardián de búsquedas puede correr: ejecuta
+   `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_discovery.py" --help`.
+   Si la salida no es el uso de argparse (empieza por `usage:`), por ejemplo el aviso "no se encontro Python 3.10+", detén Discovery aquí, no escribas el puntero y explica a la usuaria que la guarda de búsquedas necesita Python 3.10 o superior.
+2. Escribe el puntero `docs/prd/.discovery-activo.json`:
    `{"carpeta": "docs/prd/<nombre>/discovery", "activo": true}`
-2. Escribe un contador por investigador, `docs/prd/.discovery-activo-<agente>.json`, con `<agente>` = `investigador-mercado`, `investigador-quejas` e `investigador-competencia`:
+3. Escribe un contador por investigador, `docs/prd/.discovery-activo-<agente>.json`, con `<agente>` = `investigador-mercado`, `investigador-quejas` e `investigador-competencia`:
    `{"fallos": 0, "errores_restantes": []}`
-3. Lanza los tres investigadores en un solo mensaje, para que corran en paralelo: `black-queen:investigador-mercado`, `black-queen:investigador-quejas` y `black-queen:investigador-competencia`. Cada encargo lleva solo rutas absolutas y la fecha de hoy, nunca la conversación ni el contenido del brief:
-   - `terminos.json`;
+4. Lanza los tres investigadores en un solo mensaje, para que corran en paralelo: `black-queen:investigador-mercado`, `black-queen:investigador-quejas` y `black-queen:investigador-competencia`. Cada encargo lleva rutas absolutas, la fecha de hoy y los términos de `categoria`, nunca la conversación, el contenido del brief ni `terminos.json` (los investigadores no leen `prohibidos`):
+   - los términos de `categoria`, escritos en el encargo;
    - `${CLAUDE_SKILL_DIR}/referencias/formato-hallazgos.md`;
    - su ejemplo: `${CLAUDE_SKILL_DIR}/referencias/ejemplos/mercado.md`, `${CLAUDE_SKILL_DIR}/referencias/ejemplos/quejas.md` o `${CLAUDE_SKILL_DIR}/referencias/ejemplos/competencia.md`;
    - la carpeta `discovery/` de destino y la fecha de hoy;
    - solo a mercado, además, `${CLAUDE_SKILL_DIR}/referencias/por-que-ahora.md`.
-4. Cada investigador responde con la ruta de su archivo, cuántos hallazgos escribió y una línea `descartado: <URL> — <motivo>` por cada hallazgo que descartó. Guarda esas líneas para `discovery.md`.
+5. Cada investigador responde con la ruta de su archivo, cuántos hallazgos escribió y una línea `descartado: <URL> — <motivo>` por cada hallazgo que descartó. Guarda esas líneas para `discovery.md`.
 
 ## 3. Verificación
 
@@ -51,7 +54,7 @@ Antes de saltar, si el puntero existe y está activo (una corrida anterior pudo 
 
 ## 4. Aprobación
 
-1. Muestra una tabla numerada solo con los hallazgos de veredicto `pasa`, `contradice a <ID>` y `sin comprobar` (este último, marcado como tal). Columnas: número, ID, dato, fuente con fecha y veredicto.
+1. Muestra una tabla numerada solo con los hallazgos de veredicto `pasa`, `contradice a <ID>` y `sin comprobar` (este último, marcado como tal). Excluye toda fila que siga fallando tras el tercer intento: si el número de línea de su fila en `## Hallazgos` aparece en las líneas `DSC-NN línea N: …` del `errores_restantes` de ese archivo, no la ofreces; la listas en Descartados con su error. Columnas: número, ID, dato, fuente con fecha y veredicto.
    - Numeras en el orden mercado, quejas, competencia y, dentro de cada uno, en el orden del archivo.
    - Las contradicciones van juntas, una al lado de la otra, para que la usuaria elija con las dos a la vista.
 2. Debajo de la tabla di cuántos hallazgos se descartaron (los del verificador, los de los investigadores y los de los contadores).

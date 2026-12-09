@@ -45,6 +45,11 @@ REGLAS_SECCION = (
     "`COMP` → sección 11",
 )
 SECCIONES_DISCOVERY_MD = ("Aprobados", "Rechazados por la usuaria", "Descartados", "Búsquedas")
+COMANDO_AYUDA = "validar_discovery.py\" --help"
+AVISO_SIN_PYTHON = "no se encontro Python 3.10+"
+FRASE_DETENER_SIN_PYTHON = "detén Discovery aquí"
+FRASE_ERRORES_RESTANTES_EXCLUIDOS = "Excluye toda fila que siga fallando tras el tercer intento"
+FRASE_CATEGORIA_EN_EL_ENCARGO = "los términos de `categoria`, escritos en el encargo"
 FRASES_DE_PRD = ("propone Discovery", "fuente externa")
 REFERENCIAS_ESPERADAS = (
     "referencias/formato-hallazgos.md", "referencias/por-que-ahora.md",
@@ -111,6 +116,23 @@ class TestSkillDiscovery(unittest.TestCase):
                    "discovery.md", REGLA_DATO, UN_SOLO_MENSAJE) + APROBACION + REGLAS_SECCION
         for frase in fijadas:
             self.assertIn(frase, self.cuerpo, frase)
+
+    def test_comprueba_python_antes_de_escribir_el_puntero(self):
+        paso_2 = self.cuerpo[self.cuerpo.index("## 2. "):self.cuerpo.index("## 3. ")]
+        for frase in (COMANDO_AYUDA, AVISO_SIN_PYTHON, FRASE_DETENER_SIN_PYTHON, "no escribas el puntero"):
+            self.assertIn(frase, paso_2, frase)
+        self.assertLess(paso_2.index(COMANDO_AYUDA), paso_2.index(RUTA_PUNTERO_DISCOVERY.as_posix()))
+
+    def test_las_filas_con_errores_restantes_no_se_aprueban(self):
+        aprobacion = self.cuerpo[self.cuerpo.index(TITULO_APROBACION):self.cuerpo.index("## 5. ")]
+        self.assertIn(FRASE_ERRORES_RESTANTES_EXCLUIDOS, aprobacion)
+        self.assertIn("errores_restantes", aprobacion)
+        self.assertIn("Descartados", aprobacion)
+
+    def test_los_investigadores_reciben_la_categoria_y_no_terminos_json(self):
+        paso_2 = self.cuerpo[self.cuerpo.index("## 2. "):self.cuerpo.index("## 3. ")]
+        self.assertIn(FRASE_CATEGORIA_EN_EL_ENCARGO, paso_2)
+        self.assertNotIn(f"- `{NOMBRE_TERMINOS}`;", paso_2)
 
     def test_secciones_de_discovery_md(self):
         for seccion in SECCIONES_DISCOVERY_MD:
