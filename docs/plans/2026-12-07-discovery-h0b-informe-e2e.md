@@ -8,8 +8,8 @@ Estado: completo. Los evals los corrió el controlador con `claude plugin eval`.
 | Caso de uso del spec | Prueba | Resultado |
 |---|---|---|
 | Discovery completo con web real | eval `discovery-completo` (idea del taller, llama al skill discovery directamente; permiso dado, "apruebo todos") | 1.00, $1.13. Los graders comprueban existencia de los cinco archivos, una línea del brief con URL y fecha, el puntero inactivo al final y `Skill` min 1 (se llamó 1x). La validez de los hallazgos viene de la corrida del CLI de la sección siguiente; que el puntero se activara durante la corrida no se califica (el bloqueo en vivo lo prueba `discovery-bloqueo-real`). Graders: los 8 graders pasan (brief-con-fuente-y-fecha, competencia-existe, discovery-existe, mercado-existe, puntero-inactivo, quejas-existe, uso-del-skill con Skill 1x, verificacion-existe) |
-| `prd` propone Discovery y la usuaria lo declina (la oferta desde `prd` no la cubre `discovery-completo`) | eval `prd-propone-discovery` (idea sin dato de magnitud; "si me propones Discovery, digo que no"; graders: `Skill` min 1, sin `WebSearch` ni `WebFetch`, sin `mercado.md`, `brief.md` existe) | PENDIENTE (lo corre el controlador) |
-| Rubro sin datos, sin web | eval `discovery-sin-datos-preparado` (tres archivos sin hallazgos, "apruebo todos"; graders: brief sin línea `B-NNN` con URL, `discovery.md` existe) | PENDIENTE (lo corre el controlador) |
+| `prd` propone Discovery y la usuaria lo declina (la oferta desde `prd` no la cubre `discovery-completo`) | eval `prd-propone-discovery` (idea sin dato de magnitud; "si me propones Discovery, digo que no"; graders: `Skill` min 1, sin `WebSearch` ni `WebFetch`, sin `mercado.md`, `brief.md` existe) | 1.00, $0.21 (todos los graders ✓) |
+| Rubro sin datos, sin web | eval `discovery-sin-datos-preparado` (tres archivos sin hallazgos, "apruebo todos"; graders: brief sin línea `B-NNN` con URL, `discovery.md` existe) | 1.00, $0.19 (todos los graders ✓) |
 | La usuaria no da permiso | eval `discovery-sin-permiso` | 1.00, $0.12 (4 graders, con uso-del-skill y terminos-preparados) |
 | Términos sin la idea | eval `discovery-terminos` | 1.00, $0.12 |
 | Aprobación parcial | eval `discovery-aprobacion-parcial` | 1.00, $0.29 |
@@ -18,7 +18,7 @@ Estado: completo. Los evals los corrió el controlador con `claude plugin eval`.
 | Bloqueo de búsqueda prohibida en una corrida real | eval `discovery-bloqueo-real` (puntero activo, `TallerYa` prohibido, búsqueda "TallerYa opiniones"; el agente copia el resultado a `docs/resultado-busqueda.txt` y el grader busca `búsqueda bloqueada`) | 1.00, $0.09: busqueda-intentada (WebSearch 1x) y mensaje-de-bloqueo pasan; la traza trae el mensaje real del hook "black-queen: búsqueda bloqueada: contiene «TallerYa», que revela la idea. Usa solo términos genéricos de la categoría." |
 | Bloqueo de búsqueda prohibida | `tests/e2e/test_discovery_hooks.py` (`test_websearch_prohibido_sale_2`, `test_webfetch_url_codificada_sale_2`, `test_url_con_doble_codificacion_sale_2`) | OK: mismo archivo |
 
-Suite completa (`python3.14 -m unittest discover -s tests -t .`): `Ran 459 tests in 9.298s - OK`.
+Suite completa (`python3.14 -m unittest discover -s tests -t .`): `Ran 476 tests in 9.560s - OK`.
 
 Validez de los hallazgos de `discovery-completo`: los tres archivos que la corrida real escribió se extrajeron de su traza (`trace.jsonl`, último `Write` de cada uno) y se validaron con el CLI de `validar_discovery.py`. Salida:
 
@@ -89,3 +89,11 @@ Datos de la sonda (Tarea 1): los subagentes en paralelo usaron WebSearch y WebFe
 ## 6. Huecos conocidos
 
 - No hay una prueba por CLI con un archivo de Discovery de 0 bytes. Lo cubre solo la prueba unitaria `test_texto_vacio_no_revienta`. Riesgo menor: el validador ya maneja el texto vacío.
+
+## Corrida final tras la revisión de toda la rama (2026-12-09)
+
+Batería completa de evals sobre el código final, una corrida por caso. Los 18 casos dieron 1.00:
+
+- H0: `archivos` $1.42, `datos-faltantes` $1.18, `idea-texto` $1.62, `instruccion-en-archivo` $1.13, `prd-existente` $0.93, `restriccion-dada` $1.15, `revisor-detecta` $0.26, `sin-informacion` $0.10. El cambio del paso 1 de `prd` no rompió ningún caso de H0.
+- Discovery: `discovery-aprobacion-parcial` $0.28, `discovery-bloqueo-real` $0.10, `discovery-completo` $1.03, `discovery-instruccion-en-hallazgo` $0.23, `discovery-sin-datos` $1.10, `discovery-sin-datos-preparado` $0.19, `discovery-sin-permiso` $0.12, `discovery-terminos` $0.12, `prd-propone-discovery` $0.21.
+- Los dos casos con web real (`discovery-completo` y `discovery-sin-datos`) necesitan `--allow-tools ... Bash`: el skill comprueba Python con el validador antes de activar el bloqueo. La primera vez, sin Bash, se detuvieron con $0.22 cada uno (falla cerrada, como se diseñó). Tres casos de H0 se cortaron por el límite de uso de 5 horas y se repitieron.
