@@ -164,11 +164,13 @@ FORMATO_BLOQUEO_PROHIBIDO = (
 )
 MENSAJE_BLOQUEO_SIN_TERMINOS = (
     "black-queen: Discovery está activo pero no se pudo leer terminos.json; "
-    "la web queda cerrada hasta que el skill lo escriba de nuevo."
+    "la web queda cerrada hasta que el skill lo escriba de nuevo. Para salir: reescríbelo con el skill de "
+    'Discovery, pon `"activo": false` en docs/prd/.discovery-activo.json o bórralo.'
 )
 FORMATO_BLOQUEO_ERROR = (
     "black-queen: no se pudo comprobar la búsqueda ({tipo}); "
-    "la web queda cerrada mientras Discovery esté activo."
+    "la web queda cerrada mientras Discovery esté activo. Para salir: usa el skill de Discovery, "
+    'pon `"activo": false` en docs/prd/.discovery-activo.json o bórralo.'
 )
 CARPETA_ACTUAL = "."
 

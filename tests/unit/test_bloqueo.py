@@ -14,7 +14,7 @@ from discovery_validador.aplicacion.bloqueo import (
     evaluar_busqueda,
 )
 from discovery_validador.constantes import (
-    FORMATO_BLOQUEO_PROHIBIDO, MENSAJE_BLOQUEO_PUNTERO_INVALIDO, MENSAJE_BLOQUEO_SIN_TERMINOS, NOMBRE_TERMINOS,
+    FORMATO_BLOQUEO_ERROR, FORMATO_BLOQUEO_PROHIBIDO, MENSAJE_BLOQUEO_PUNTERO_INVALIDO, MENSAJE_BLOQUEO_SIN_TERMINOS, NOMBRE_TERMINOS,
     RUTA_PUNTERO_DISCOVERY,
 )
 from discovery_validador.adaptadores.terminos_json import LectorTerminosConfinado
@@ -25,6 +25,15 @@ TERMINOS = Terminos(("taller mecánico",), ("Los Olivos",))
 ACTIVO = Puntero(Path("/p/docs/prd/x/discovery"), True)
 INACTIVO = Puntero(Path("/p/docs/prd/x/discovery"), False)
 PASA = DecisionBusqueda(False, "")
+
+
+class MensajesDeSalidaTest(unittest.TestCase):
+    def test_los_bloqueos_sin_salida_explican_como_salir(self):
+        for mensaje in (MENSAJE_BLOQUEO_SIN_TERMINOS, FORMATO_BLOQUEO_ERROR):
+            with self.subTest(mensaje=mensaje[:40]):
+                self.assertIn('"activo": false', mensaje)
+                self.assertIn(RUTA_PUNTERO_DISCOVERY.as_posix(), mensaje)
+                self.assertIn("skill de Discovery", mensaje)
 
 
 def evento(texto, herramienta="WebSearch"):
