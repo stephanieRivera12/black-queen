@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Iterable, Optional, Sequence, Tuple
 
 from discovery_validador.constantes import (
-    COLUMNAS_BUSQUEDAS, DSC_01, DSC_02, DSC_10, LINEA_DEL_ARCHIVO, SEPARADOR_COLUMNAS, SIN_FILAS,
+    COLUMNAS_BUSQUEDAS, DSC_01, DSC_02, DSC_10, LINEAS_DE_CABECERA, LINEA_DEL_ARCHIVO, SEPARADOR_COLUMNAS, SIN_FILAS,
     TITULO_BUSQUEDAS, TITULO_HALLAZGOS, TITULO_SIN_DATOS,
 )
 from discovery_validador.dominio.contexto import ContextoValidacion, Secciones
@@ -69,4 +69,4 @@ def _encabezados(secciones: Secciones, titulo: str) -> Optional[Tuple[str, ...]]
 
 def _linea_de_seccion(cuerpo: Optional[Tuple[Linea, ...]]) -> int:
     """La cabecera está justo antes de la primera línea del cuerpo."""
-    return cuerpo[0].numero - 1 if cuerpo else LINEA_DEL_ARCHIVO
+    return cuerpo[0].numero - LINEAS_DE_CABECERA if cuerpo else LINEA_DEL_ARCHIVO

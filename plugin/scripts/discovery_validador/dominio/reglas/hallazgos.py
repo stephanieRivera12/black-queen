@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 from discovery_validador.constantes import (
     COLUMNA_CITA, COLUMNA_FECHA, COLUMNA_FUENTE, COLUMNA_TIPO, DSC_03, DSC_04, DSC_05, DSC_06,
-    ESQUEMAS_FUENTE, MAX_CARACTERES_CITA, SEPARADOR_COLUMNAS, TIPOS_MERCADO, TITULO_HALLAZGOS,
+    ESQUEMAS_FUENTE, MAX_CARACTERES_CITA, SEPARADOR_COLUMNAS, SIN_FILAS, TIPOS_MERCADO, TITULO_HALLAZGOS,
 )
 from discovery_validador.dominio.contexto import ContextoValidacion, Secciones
 from discovery_validador.dominio.errores import error_discovery
@@ -33,7 +33,7 @@ def cita_invalida(secciones: Secciones, contexto: ContextoValidacion) -> Iterabl
     return (
         error_discovery(DSC_04, fila.linea, maximo=MAX_CARACTERES_CITA)
         for fila in _filas(secciones, contexto)
-        if not 0 < len(fila.celdas[COLUMNA_CITA]) <= MAX_CARACTERES_CITA
+        if not SIN_FILAS < len(fila.celdas[COLUMNA_CITA]) <= MAX_CARACTERES_CITA
     )
 
 

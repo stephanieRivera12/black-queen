@@ -58,6 +58,7 @@ NUMERO_INICIAL_ID = 1
 LINEA_DEL_ARCHIVO = 1
 SEPARADOR_COLUMNAS = ", "
 SIN_FILAS = 0
+LINEAS_DE_CABECERA = 1
 
 DSC_01 = "DSC-01"
 DSC_02 = "DSC-02"
@@ -69,6 +70,9 @@ DSC_07 = "DSC-07"
 DSC_08 = "DSC-08"
 DSC_09 = "DSC-09"
 DSC_10 = "DSC-10"
+DSC_11 = "DSC-11"
+DSC_12 = "DSC-12"
+DSC_13 = "DSC-13"
 
 # Código -> (mensaje, arreglo)
 MENSAJES_DISCOVERY = {
@@ -112,6 +116,18 @@ MENSAJES_DISCOVERY = {
         "Hallazgos no tiene filas y Sin datos públicos no tiene viñetas",
         "Si no hay hallazgos, anota en Sin datos públicos una viñeta por cada pregunta sin respuesta",
     ),
+    DSC_11: (
+        "No se puede leer el archivo `{ruta}`: {motivo}",
+        "Comprueba la ruta y que el archivo esté guardado en UTF-8",
+    ),
+    DSC_12: (
+        "El nombre `{nombre}` no es el de un investigador",
+        "Usa uno de estos nombres de archivo: {validos}",
+    ),
+    DSC_13: (
+        "La sección `## {titulo}` aparece más de una vez",
+        "Deja una sola sección `## {titulo}` y reúne en ella todo su contenido",
+    ),
 }
 SIN_MARCAS_POR_ACLARAR = 0
 
@@ -122,16 +138,6 @@ AYUDA_TERMINOS = "Ruta del JSON con las listas `categoria` y `prohibidos`"
 CAMPO_CATEGORIA = "categoria"
 CAMPO_PROHIBIDOS = "prohibidos"
 FORMATO_EXITO_DISCOVERY = "Hallazgos válidos."
-DSC_11 = "DSC-11"
-DSC_12 = "DSC-12"
-MENSAJES_DISCOVERY[DSC_11] = (
-    "No se puede leer el archivo `{ruta}`: {motivo}",
-    "Comprueba la ruta y que el archivo esté guardado en UTF-8",
-)
-MENSAJES_DISCOVERY[DSC_12] = (
-    "El nombre `{nombre}` no es el de un investigador",
-    "Usa uno de estos nombres de archivo: {validos}",
-)
 AYUDA_RUTA_HALLAZGOS = "Ruta del archivo de hallazgos (mercado.md, quejas.md o competencia.md)"
 MOTIVO_TERMINOS_ILEGIBLES = "faltan, están corruptos o no son listas de textos"
 ERRORES_LECTURA_TERMINOS = (OSError, ValueError, RecursionError)

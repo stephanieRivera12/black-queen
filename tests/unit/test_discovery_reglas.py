@@ -42,6 +42,20 @@ class TestEjemplos(unittest.TestCase):
                 self.assertEqual(primera.encabezados, investigador.columnas)
 
 
+class TestTituloRepetido(unittest.TestCase):
+    def test_un_segundo_hallazgos_es_dsc_13(self):
+        texto = ejemplo(Investigador.QUEJAS) + "\n## Hallazgos\n\nsin tabla\n"
+        errores = [e for e in validar_hallazgos(texto, contexto(Investigador.QUEJAS)).errores if e.codigo == "DSC-13"]
+        self.assertEqual(1, len(errores))
+        self.assertEqual(texto.count("\n", 0, texto.rindex("## Hallazgos")) + 1, errores[0].linea)
+        self.assertIn("Hallazgos", errores[0].mensaje)
+        self.assertTrue(errores[0].arreglo)
+
+    def test_el_ejemplo_no_repite_titulos(self):
+        for investigador in Investigador:
+            self.assertNotIn("DSC-13", codigos(ejemplo(investigador), investigador))
+
+
 class TestMutaciones(unittest.TestCase):
     def test_hay_al_menos_una_por_codigo(self):
         esperados = {f"DSC-{n:02d}" for n in range(1, 11)}
