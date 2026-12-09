@@ -4,9 +4,11 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from discovery_validador.constantes import CAMPO_CATEGORIA, CAMPO_PROHIBIDOS
+from discovery_validador.constantes import (
+    CAMPO_CATEGORIA, CAMPO_PROHIBIDOS, CARPETA_ACTUAL, ERRORES_LECTURA_TERMINOS,
+)
 from discovery_validador.dominio.tipos import Terminos
-from discovery_validador.constantes import CARPETA_ACTUAL, ERRORES_LECTURA_TERMINOS
+from prd_validador.adaptadores.campos_json import es_lista_de_textos
 from prd_validador.adaptadores.json_proyecto import ArchivoJsonDelProyecto
 from prd_validador.constantes import CODIFICACION_CON_BOM, TAMANO_MAXIMO_BYTES
 
@@ -38,10 +40,7 @@ def _a_terminos(datos: object) -> Optional[Terminos]:
     if not isinstance(datos, dict):
         return None
     categoria, prohibidos = datos.get(CAMPO_CATEGORIA), datos.get(CAMPO_PROHIBIDOS)
-    if not (_es_lista_de_textos(categoria) and _es_lista_de_textos(prohibidos)):
+    if not (es_lista_de_textos(categoria) and es_lista_de_textos(prohibidos)):
         return None
     return Terminos(tuple(categoria), tuple(prohibidos))
 
-
-def _es_lista_de_textos(valor: object) -> bool:
-    return isinstance(valor, list) and all(isinstance(elemento, str) for elemento in valor)

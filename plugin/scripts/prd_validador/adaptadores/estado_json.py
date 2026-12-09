@@ -3,11 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from prd_validador.adaptadores.campos_json import es_lista_de_textos, son_fallos_validos
 from prd_validador.adaptadores.json_proyecto import ArchivoJsonDelProyecto
 from prd_validador.aplicacion.puerta import EstadoPuerta
 from prd_validador.constantes import (
-    CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS, CAMPO_RUTA_PRD,
-    FALLOS_MINIMOS, NOMBRE_ARCHIVO_PRD, RUTA_ESTADO_PUERTA,
+    CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS, CAMPO_RUTA_PRD, NOMBRE_ARCHIVO_PRD, RUTA_ESTADO_PUERTA,
 )
 from prd_validador.dominio.tipos import RutaPrd
 
@@ -33,9 +33,9 @@ class AlmacenEstadoJson:
         ruta_texto = datos.get(CAMPO_RUTA_PRD)
         fallos = datos.get(CAMPO_FALLOS)
         errores = datos.get(CAMPO_ERRORES_RESTANTES)
-        if not isinstance(ruta_texto, str) or not self._es_fallos_validos(fallos):
+        if not isinstance(ruta_texto, str) or not son_fallos_validos(fallos):
             return None
-        if not isinstance(errores, list) or not all(isinstance(linea, str) for linea in errores):
+        if not es_lista_de_textos(errores):
             return None
         ruta = self._resolver_ruta(ruta_texto)
         if ruta is None:
@@ -48,6 +48,3 @@ class AlmacenEstadoJson:
             return None
         return ruta
 
-    @staticmethod
-    def _es_fallos_validos(valor: object) -> bool:
-        return isinstance(valor, int) and not isinstance(valor, bool) and valor >= FALLOS_MINIMOS

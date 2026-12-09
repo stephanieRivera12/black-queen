@@ -6,8 +6,9 @@ from typing import Optional
 from discovery_validador.aplicacion.puerta import Contador
 from discovery_validador.constantes import FORMATO_RUTA_CONTADOR
 from discovery_validador.dominio.tipos import Investigador
+from prd_validador.adaptadores.campos_json import es_lista_de_textos, son_fallos_validos
 from prd_validador.adaptadores.json_proyecto import ArchivoJsonDelProyecto
-from prd_validador.constantes import CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS, FALLOS_MINIMOS
+from prd_validador.constantes import CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS
 
 
 class AlmacenContadorJson:
@@ -22,7 +23,7 @@ class AlmacenContadorJson:
         if not isinstance(datos, dict):
             return None
         fallos, errores = datos.get(CAMPO_FALLOS), datos.get(CAMPO_ERRORES_RESTANTES)
-        if not _son_fallos_validos(fallos) or not _es_lista_de_textos(errores):
+        if not son_fallos_validos(fallos) or not es_lista_de_textos(errores):
             return None
         return Contador(fallos, tuple(errores))
 
@@ -32,10 +33,3 @@ class AlmacenContadorJson:
             CAMPO_ERRORES_RESTANTES: list(contador.errores_restantes),
         })
 
-
-def _son_fallos_validos(valor: object) -> bool:
-    return isinstance(valor, int) and not isinstance(valor, bool) and valor >= FALLOS_MINIMOS
-
-
-def _es_lista_de_textos(valor: object) -> bool:
-    return isinstance(valor, list) and all(isinstance(linea, str) for linea in valor)
