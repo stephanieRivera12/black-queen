@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import FrozenSet, Tuple
 
 from ux_validador.constantes import (
-    FORMATO_VARIABLE_CSS, GRUPO_COLORS, INDENTACION_CSS, SELECTOR_RAIZ, SEPARADOR_LF, SUFIJO_ESPACIADO,
+    CIERRE_BLOQUE_CSS, FORMATO_APERTURA_BLOQUE, FORMATO_VARIABLE_CSS, GRUPO_COLORS, INDENTACION_CSS, SELECTOR_RAIZ, SEPARADOR_LF, SUFIJO_ESPACIADO,
     SUFIJO_INTERLINEADO, SUFIJO_TAMANO,
 )
 from ux_validador.dominio.tipos import Diseno, EscalaTipografica, Token
@@ -18,7 +18,7 @@ def generar_tokens_css(diseno: Diseno) -> str:
         FORMATO_VARIABLE_CSS.format(sangria=INDENTACION_CSS, variable=variable, valor=valor)
         for _, variable, valor in declaraciones
     ]
-    return SEPARADOR_LF.join([f"{SELECTOR_RAIZ} {{", *lineas, "}"]) + SEPARADOR_LF
+    return SEPARADOR_LF.join([FORMATO_APERTURA_BLOQUE.format(selector=SELECTOR_RAIZ), *lineas, CIERRE_BLOQUE_CSS]) + SEPARADOR_LF
 
 
 def colores_de_tokens(diseno: Diseno) -> FrozenSet[str]:

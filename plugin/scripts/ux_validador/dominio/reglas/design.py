@@ -12,7 +12,7 @@ from ux_validador.constantes import (
     ARREGLO_COMPONENTE_FALTA, ARREGLO_ESTADO_FALTA, ARREGLO_TABLA_COLUMNAS, ARREGLO_TABLA_SIN_GRUPO,
     ARREGLO_TOKEN_INVALIDO, ARREGLO_TOKEN_REPETIDO, ARREGLO_VALOR_PELIGROSO, CARACTERES_PELIGROSOS_EN_VALOR,
     CELDA_COMPONENTE, CELDA_ESTADO, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_TOKEN, COMPONENTES_OBLIGATORIOS,
-    ESTADOS_POR_COMPONENTE, FORMATO_COLUMNAS_ACEPTADAS, FORMATO_REFERENCIA, GRUPO_ELEVATION, GRUPO_TYPOGRAPHY, GUION, LINEA_ARCHIVO,
+    ESTADOS_POR_COMPONENTE, FORMATO_SUBSECCION, FORMATO_REFERENCIA, GRUPO_ELEVATION, GRUPO_TYPOGRAPHY, GUION, LINEA_ARCHIVO,
     MINIMO_TOKENS_ELEVACION, MOTIVO_COMPONENTE_FALTA, NOMBRE_ALGUN_TOKEN, SEPARADOR_VALORES_ESCALA, MOTIVO_ESTADO_FALTA, MOTIVO_TABLA_COLUMNAS,
     MOTIVO_TABLA_SIN_GRUPO, MOTIVO_TOKEN_INVALIDO, MOTIVO_TOKEN_REPETIDO, MOTIVO_VALOR_PELIGROSO,
     PATRON_TOKEN, SECCIONES_OBLIGATORIAS, SEPARADOR_COLUMNAS, SEPARADOR_NOMBRE_COMPONENTE,
@@ -20,7 +20,7 @@ from ux_validador.constantes import (
 )
 from ux_validador.dominio.design import referencias_de
 from ux_validador.dominio.errores import error_ux
-from ux_validador.dominio.tipos import Diseno, TipoProyecto, Token
+from ux_validador.dominio.tipos import Componente, Diseno, TipoProyecto, Token
 
 Regla = Callable[[Diseno], Iterable[ErrorValidacion]]
 
@@ -53,14 +53,20 @@ def _secciones_faltantes(diseno: Diseno) -> Iterable[ErrorValidacion]:
             yield error_ux(UXD_01, LINEA_ARCHIVO, seccion=titulo)
 
 
+def _subsecciones_esperadas(diseno: Diseno) -> Iterable[Tuple[str, str]]:
+    return (
+        (titulo, sub)
+        for titulo, obligatorias in SUBSECCIONES_OBLIGATORIAS.items() if _clave(titulo) in diseno.secciones
+        for sub in obligatorias
+    )
+
+
 def _subsecciones_faltantes(diseno: Diseno) -> Iterable[ErrorValidacion]:
-    for titulo, obligatorias in SUBSECCIONES_OBLIGATORIAS.items():
-        if _clave(titulo) not in diseno.secciones:
-            continue
-        presentes = _subsecciones_presentes(diseno, titulo)
-        for sub in obligatorias:
-            if _clave(sub) not in presentes:
-                yield error_ux(UXD_01, _linea_de_seccion(diseno, titulo), seccion=f"{titulo} / {sub}")
+    return (
+        error_ux(UXD_01, _linea_de_seccion(diseno, titulo), seccion=FORMATO_SUBSECCION.format(titulo=titulo, sub=sub))
+        for titulo, sub in _subsecciones_esperadas(diseno)
+        if _clave(sub) not in _subsecciones_presentes(diseno, titulo)
+    )
 
 
 def _estructura_de_tablas(diseno: Diseno) -> Iterable[ErrorValidacion]:
@@ -71,11 +77,10 @@ def _estructura_de_tablas(diseno: Diseno) -> Iterable[ErrorValidacion]:
 
 
 def _arreglo_de_columnas() -> str:
-    columnas = FORMATO_COLUMNAS_ACEPTADAS.format(
+    return ARREGLO_TABLA_COLUMNAS.format(
         token=SEPARADOR_COLUMNAS.join(COLUMNAS_TOKEN),
         escala=SEPARADOR_COLUMNAS.join(COLUMNAS_ESCALA_TIPOGRAFICA),
     )
-    return ARREGLO_TABLA_COLUMNAS.format(columnas=columnas)
 
 
 def _variables(diseno: Diseno) -> Tuple[Tuple[str, int], ...]:
@@ -152,20 +157,25 @@ def _componentes_faltantes(diseno: Diseno) -> Iterable[ErrorValidacion]:
             )
 
 
+def _estados_esperados() -> Iterable[Tuple[str, str]]:
+    return ((componente, estado) for componente, estados in ESTADOS_POR_COMPONENTE.items() for estado in estados)
+
+
 def _estados_faltantes(diseno: Diseno) -> Iterable[ErrorValidacion]:
     presentes = {
         (_nombre_de_componente(fila.celdas[CELDA_COMPONENTE]), _clave(fila.celdas[CELDA_ESTADO]))
         for fila in diseno.estados
     }
     lineas = {_nombre_de_componente(c.nombre): c.linea for c in diseno.componentes}
-    for componente, estados in ESTADOS_POR_COMPONENTE.items():
-        for estado in estados:
-            if (_nombre_de_componente(componente), estado) not in presentes:
-                yield error_ux(
-                    UXD_04, lineas.get(_nombre_de_componente(componente), LINEA_ARCHIVO),
-                    motivo=MOTIVO_ESTADO_FALTA.format(componente=componente, estado=estado),
-                    arreglo=ARREGLO_ESTADO_FALTA.format(componente=componente, estado=estado),
-                )
+    return (
+        error_ux(
+            UXD_04, lineas.get(_nombre_de_componente(componente), LINEA_ARCHIVO),
+            motivo=MOTIVO_ESTADO_FALTA.format(componente=componente, estado=estado),
+            arreglo=ARREGLO_ESTADO_FALTA.format(componente=componente, estado=estado),
+        )
+        for componente, estado in _estados_esperados()
+        if (_nombre_de_componente(componente), estado) not in presentes
+    )
 
 
 def _referencias_existentes(diseno: Diseno) -> frozenset:
@@ -173,14 +183,23 @@ def _referencias_existentes(diseno: Diseno) -> frozenset:
     return frozenset(de_tokens | {(GRUPO_TYPOGRAPHY, fila.rol) for fila in diseno.escala})
 
 
+def _referencias_de_componentes(diseno: Diseno) -> Iterable[Tuple[Componente, str, str]]:
+    return (
+        (componente, grupo, nombre)
+        for componente in diseno.componentes
+        for valor in componente.propiedades.values()
+        for grupo, nombre in referencias_de(valor)
+    )
+
+
 def _referencias_rotas(diseno: Diseno) -> Iterable[ErrorValidacion]:
     existentes = _referencias_existentes(diseno)
-    for componente in diseno.componentes:
-        for valor in componente.propiedades.values():
-            for grupo, nombre in referencias_de(valor):
-                if (grupo, nombre) not in existentes:
-                    yield error_ux(UXD_05, componente.linea, componente=componente.nombre,
-                                   referencia=FORMATO_REFERENCIA.format(grupo=grupo, nombre=nombre))
+    return (
+        error_ux(UXD_05, componente.linea, componente=componente.nombre,
+                 referencia=FORMATO_REFERENCIA.format(grupo=grupo, nombre=nombre))
+        for componente, grupo, nombre in _referencias_de_componentes(diseno)
+        if (grupo, nombre) not in existentes
+    )
 
 
 def _familias_sin_substitute(diseno: Diseno) -> Iterable[ErrorValidacion]:
