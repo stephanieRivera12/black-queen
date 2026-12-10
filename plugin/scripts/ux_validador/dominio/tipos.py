@@ -54,6 +54,13 @@ class Componente:
 
 
 @dataclass(frozen=True)
+class Familia:
+    nombre: str
+    substitute: str
+    linea: int
+
+
+@dataclass(frozen=True)
 class Diseno:
     estado: str
     secciones: Mapping[str, Tuple[Linea, ...]]
@@ -62,3 +69,5 @@ class Diseno:
     componentes: Tuple[Componente, ...]
     estados: Tuple[FilaTabla, ...]
     tablas_sin_grupo: Tuple[int, ...]
+    tablas_invalidas: Tuple[int, ...]
+    familias: Tuple[Familia, ...]

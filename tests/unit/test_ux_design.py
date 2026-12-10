@@ -195,6 +195,44 @@ class TablasSinGrupoTest(unittest.TestCase):
         self.assertEqual((), diseno.tablas_sin_grupo)
 
 
+    def test_tabla_de_tokens_bajo_type_scale(self):
+        texto = (
+            "## Tokens — Typography\n\n### Type Scale\n\n"
+            "| Name | Value | Token | Role |\n|---|---|---|---|\n| h1 | 2rem | --type-h1 | r |\n"
+        )
+        diseno = leer_diseno(texto)
+        self.assertEqual((5,), diseno.tablas_sin_grupo)
+        self.assertEqual((), diseno.escala)
+
+
+class TablasInvalidasTest(unittest.TestCase):
+    def test_el_ejemplo_normal_no_tiene_tablas_invalidas(self):
+        self.assertEqual((), leer_diseno(DISENO).tablas_invalidas)
+
+    def test_columnas_distintas_en_una_tabla_de_grupo(self):
+        texto = DISENO.replace("| Name | Value | Token | Role |\n|---|---|---|---|\n| sm | 8px", (
+            "| Name | Valor | Token | Role |\n|---|---|---|---|\n| sm | 8px"))
+        self.assertEqual((37,), leer_diseno(texto).tablas_invalidas)
+
+    def test_layout_no_exige_columnas(self):
+        texto = "## Layout\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"
+        self.assertEqual((), leer_diseno(texto).tablas_invalidas)
+
+
+class FamiliasTest(unittest.TestCase):
+    def test_lee_las_familias_y_su_substitute(self):
+        (familia,) = leer_diseno(DISENO).familias
+        self.assertEqual(("Inter", "Inter"), (familia.nombre, familia.substitute))
+
+    def test_familia_sin_substitute(self):
+        texto = "## Tokens — Typography\n\n### Lora\n\n- **Role:** Títulos\n"
+        self.assertEqual("", leer_diseno(texto).familias[0].substitute)
+
+    def test_type_scale_no_es_una_familia(self):
+        texto = "## Tokens — Typography\n\n### Type Scale\n"
+        self.assertEqual((), leer_diseno(texto).familias)
+
+
 class ReferenciasTest(unittest.TestCase):
     def test_devuelve_los_pares_grupo_nombre(self):
         self.assertEqual(

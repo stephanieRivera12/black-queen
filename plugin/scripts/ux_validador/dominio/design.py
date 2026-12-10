@@ -11,11 +11,11 @@ from prd_validador.dominio.markdown import (
 from prd_validador.dominio.tipos import Linea, Seccion
 from ux_validador.constantes import (
     CABECERA_TABLA_INICIO, CLAVE_ESTADO, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_ESTADOS, COLUMNAS_TOKEN,
-    DESPLAZAMIENTO_CABECERA, GRUPO_TYPOGRAPHY, MARCA_NUEVO, MARCA_VALOR, NUMERO_SIN_SECCION,
+    COLUMNAS_POR_GRUPO, DESPLAZAMIENTO_CABECERA, GRUPO_TYPOGRAPHY, MARCA_NUEVO, MARCA_VALOR, NUMERO_SIN_SECCION,
     PATRON_PROPIEDAD, PATRON_REFERENCIA, SEPARADOR_CRLF, SEPARADOR_LF, TABLAS_POR_GRUPO,
-    TITULO_COMPONENTS, TITULO_STATES,
+    PROPIEDAD_SUBSTITUTE, SUBTITULO_TYPE_SCALE, TITULO_COMPONENTS, TITULO_STATES, TITULO_TYPOGRAPHY,
 )
-from ux_validador.dominio.tipos import Componente, Diseno, EscalaTipografica, Token
+from ux_validador.dominio.tipos import Componente, Diseno, EscalaTipografica, Familia, Token
 
 _GRUPO_POR_TITULO = {
     normalizar_comparacion(titulo): grupo for grupo, titulos in TABLAS_POR_GRUPO.items() for titulo in titulos
@@ -40,6 +40,8 @@ def leer_diseno(texto: str) -> Diseno:
         componentes=_componentes(secciones),
         estados=_estados(secciones),
         tablas_sin_grupo=_tablas_sin_grupo(segmentos),
+        tablas_invalidas=_tablas_invalidas(segmentos),
+        familias=_familias(secciones),
     )
 
 
@@ -83,7 +85,8 @@ def _antes_de_subsecciones(cuerpo: Sequence[Linea]) -> Sequence[Linea]:
     return cuerpo[:primera]
 
 
-def _tablas_con_columnas(segmentos: Sequence[_Segmento], columnas: Tuple[str, ...], grupo: Optional[str]):
+def _tablas_con_columnas(segmentos: Sequence[_Segmento], columnas: Tuple[str, ...], grupo: Optional[str]
+) -> Tuple[Tabla, ...]:
     return tuple(
         tabla
         for segmento in segmentos if segmento.grupo == grupo
@@ -119,9 +122,23 @@ def _escala(segmentos: Sequence[_Segmento]) -> Tuple[EscalaTipografica, ...]:
 def _tablas_sin_grupo(segmentos: Sequence[_Segmento]) -> Tuple[int, ...]:
     return tuple(
         _linea_de_cabecera(segmento.lineas, tabla)
-        for segmento in segmentos if segmento.grupo is None
+        for segmento in segmentos
+        for tabla in tablas(segmento.lineas) if _esta_fuera_de_su_grupo(segmento.grupo, tabla)
+    )
+
+
+def _esta_fuera_de_su_grupo(grupo: Optional[str], tabla: Tabla) -> bool:
+    if grupo is None:
+        return tabla.encabezados in (COLUMNAS_TOKEN, COLUMNAS_ESCALA_TIPOGRAFICA)
+    return grupo == GRUPO_TYPOGRAPHY and tabla.encabezados == COLUMNAS_TOKEN
+
+
+def _tablas_invalidas(segmentos: Sequence[_Segmento]) -> Tuple[int, ...]:
+    return tuple(
+        _linea_de_cabecera(segmento.lineas, tabla)
+        for segmento in segmentos if segmento.grupo in COLUMNAS_POR_GRUPO
         for tabla in tablas(segmento.lineas)
-        if tabla.encabezados in (COLUMNAS_TOKEN, COLUMNAS_ESCALA_TIPOGRAFICA)
+        if tabla.encabezados != COLUMNAS_POR_GRUPO[segmento.grupo] and not _esta_fuera_de_su_grupo(segmento.grupo, tabla)
     )
 
 
@@ -157,3 +174,17 @@ def _propiedades(lineas: Sequence[Linea]) -> Mapping[str, str]:
     return {
         c.group(1).strip(): c.group(2).strip().strip(MARCA_VALOR) for c in coincidencias if c is not None
     }
+
+
+def _familias(secciones: Mapping[str, Seccion]) -> Tuple[Familia, ...]:
+    seccion = secciones.get(normalizar_comparacion(TITULO_TYPOGRAPHY))
+    if seccion is None:
+        return ()
+    familias = (
+        sub for sub in subsecciones(seccion)
+        if normalizar_comparacion(sub.titulo) != normalizar_comparacion(SUBTITULO_TYPE_SCALE)
+    )
+    return tuple(
+        Familia(sub.titulo.strip(), _propiedades(sub.cuerpo).get(PROPIEDAD_SUBSTITUTE, CADENA_VACIA), sub.linea)
+        for sub in familias
+    )

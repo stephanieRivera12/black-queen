@@ -61,3 +61,111 @@ SEPARADOR_LF = "\n"
 NUMERO_SIN_SECCION = 0
 CABECERA_TABLA_INICIO = "|"
 DESPLAZAMIENTO_CABECERA = 2
+
+# Subsecciones obligatorias de cada sección de tokens.
+SUBSECCIONES_OBLIGATORIAS = {
+    TITULO_TYPOGRAPHY: (SUBTITULO_TYPE_SCALE,),
+    TITULO_SPACING_SHAPES: (SUBTITULO_SPACING_SCALE, SUBTITULO_BORDER_RADIUS),
+    TITULO_ELEVATION_MOTION: (SUBTITULO_ELEVATION, SUBTITULO_MOTION),
+}
+SECCIONES_OBLIGATORIAS = (
+    TITULO_COLORS, TITULO_SEMANTIC, TITULO_TYPOGRAPHY, TITULO_SPACING_SHAPES, TITULO_ELEVATION_MOTION,
+    TITULO_COMPONENTS, TITULO_DOS_DONTS, TITULO_LAYOUT, TITULO_STATES,
+)
+
+# Columnas que debe tener la tabla de cada grupo. Layout queda fuera: lleva texto libre.
+COLUMNAS_POR_GRUPO = {
+    GRUPO_COLORS: COLUMNAS_TOKEN,
+    GRUPO_TYPOGRAPHY: COLUMNAS_ESCALA_TIPOGRAFICA,
+    GRUPO_SPACING: COLUMNAS_TOKEN,
+    GRUPO_ROUNDED: COLUMNAS_TOKEN,
+    GRUPO_ELEVATION: COLUMNAS_TOKEN,
+    GRUPO_MOTION: COLUMNAS_TOKEN,
+}
+
+COLORES_SEMANTICOS = ("success", "error", "warning", "info")
+SUFIJOS_SEMANTICOS = ("", "-bg", "-border")
+COLORES_BASE = (
+    "primary", "primary-active", "primary-disabled", "secondary", "ink", "body", "muted", "hairline",
+    "canvas", "surface-soft", "on-primary",
+)
+TOKENS_OBLIGATORIOS = {
+    GRUPO_COLORS: COLORES_BASE + tuple(
+        color + sufijo for color in COLORES_SEMANTICOS for sufijo in SUFIJOS_SEMANTICOS
+    ),
+    GRUPO_MOTION: ("duration-fast", "duration-base", "easing-standard"),
+    GRUPO_LAYOUT: ("breakpoint-mobile", "breakpoint-desktop"),
+}
+MINIMO_TOKENS_ELEVACION = 1
+
+COMPONENTE_BOTON = "button"
+COMPONENTES_BOTON = (
+    "button primary", "button secondary", "button tertiary", "button success", "button danger",
+)
+COMPONENTE_CAMPO = "text input"
+COMPONENTE_PANTALLA = "screen"
+COMPONENTES_OBLIGATORIOS = COMPONENTES_BOTON + ("modal", "toast", "alert inline", COMPONENTE_CAMPO)
+ESTADOS_DE_BOTON = ("normal", "hover", "active", "focus", "disabled")
+ESTADOS_DE_CAMPO = ("focus", "error", "disabled")
+ESTADOS_DE_PANTALLA = ("empty", "loading")
+ESTADOS_POR_COMPONENTE = {
+    **{boton: ESTADOS_DE_BOTON for boton in COMPONENTES_BOTON},
+    COMPONENTE_CAMPO: ESTADOS_DE_CAMPO,
+    COMPONENTE_PANTALLA: ESTADOS_DE_PANTALLA,
+}
+CELDA_COMPONENTE = "Component"
+CELDA_ESTADO = "State"
+
+PROPIEDAD_SUBSTITUTE = "Substitute"
+SEPARADOR_NOMBRE_COMPONENTE = " "
+GUION = "-"
+SEPARADOR_REFERENCIA = "."
+LINEA_ARCHIVO = 1
+# Caracteres que sacarían un valor de su declaración CSS.
+CARACTERES_PELIGROSOS_EN_VALOR = (";", "{", "}", "<", ">", "\\", "@", "/*")
+INDENTACION_CSS = "  "
+SELECTOR_RAIZ = ":root"
+FORMATO_VARIABLE_CSS = "{sangria}{variable}: {valor};"
+SUFIJO_TAMANO = "-size"
+SUFIJO_INTERLINEADO = "-line-height"
+SUFIJO_ESPACIADO = "-letter-spacing"
+
+UXD_01 = "UXD-01"
+UXD_02 = "UXD-02"
+UXD_03 = "UXD-03"
+UXD_04 = "UXD-04"
+UXD_05 = "UXD-05"
+UXD_06 = "UXD-06"
+
+MENSAJES_UX = {
+    UXD_01: ("Falta la sección \"{seccion}\" de DESIGN.md",
+             "Añade \"{seccion}\" con el formato de referencias/formato-design.md"),
+    UXD_02: ("{motivo}", "{arreglo}"),
+    UXD_03: ("Falta el token {grupo}.{nombre}",
+             "Añade una fila \"{nombre}\" en la tabla del grupo {grupo}"),
+    UXD_04: ("{motivo}", "{arreglo}"),
+    UXD_05: ("El componente \"{componente}\" apunta a {referencia}, que no existe",
+             "Define ese token en su tabla o usa uno que exista"),
+    UXD_06: ("La familia tipográfica \"{familia}\" no tiene Substitute",
+             "Añade \"- **Substitute:** <alternativa libre>\" bajo esa familia"),
+}
+
+MOTIVO_TABLA_SIN_GRUPO = "Una tabla de tokens no está bajo ninguna subsección de su grupo"
+ARREGLO_TABLA_SIN_GRUPO = "Muévela bajo su subsección (Type Scale, Spacing Scale, Border Radius, Elevation o Motion)"
+MOTIVO_TABLA_COLUMNAS = "Una tabla de tokens no tiene las columnas que le tocan"
+ARREGLO_TABLA_COLUMNAS = "Usa las columnas \"{columnas}\""
+SEPARADOR_COLUMNAS = " | "
+MOTIVO_TOKEN_INVALIDO = "El token \"{variable}\" no es una variable CSS válida"
+ARREGLO_TOKEN_INVALIDO = "Escríbelo como --grupo-nombre, en minúsculas y con guiones"
+MOTIVO_TOKEN_REPETIDO = "El token \"{variable}\" está repetido"
+ARREGLO_TOKEN_REPETIDO = "Cada fila necesita su propia variable"
+MOTIVO_VALOR_PELIGROSO = "El valor de \"{variable}\" lleva caracteres que no caben en un valor CSS"
+ARREGLO_VALOR_PELIGROSO = "Quita ; { } < > \\ @ y comentarios del valor"
+MOTIVO_COMPONENTE_FALTA = "Falta el componente \"{componente}\""
+ARREGLO_COMPONENTE_FALTA = "Añade \"### {componente}\" en Components"
+MOTIVO_ESTADO_FALTA = "Falta el estado \"{estado}\" de \"{componente}\" en States"
+ARREGLO_ESTADO_FALTA = "Añade la fila \"{componente} | {estado} | ...\" en States"
+FORMATO_REFERENCIA = "{{{grupo}.{nombre}}}"
+FORMATO_COLUMNAS_ACEPTADAS = "{token}\" o \"{escala}"
+SEPARADOR_VALORES_ESCALA = " "
+NOMBRE_ALGUN_TOKEN = "(al menos uno)"
