@@ -12,3 +12,9 @@ if str(SCRIPTS) not in sys.path:
 
 def leer_ejemplo() -> str:
     return RUTA_EJEMPLO.read_text(encoding="utf-8")
+
+RUTA_EJEMPLOS_DISCOVERY = RAIZ / "plugin" / "skills" / "discovery" / "referencias" / "ejemplos"
+
+
+def leer_ejemplo_discovery(investigador: str) -> str:
+    return (RUTA_EJEMPLOS_DISCOVERY / f"{investigador}.md").read_text(encoding="utf-8")

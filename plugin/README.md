@@ -18,6 +18,21 @@ claude --plugin-dir ./plugin
 Escribe `/black-queen:prd` y responde las preguntas. El redactor no termina hasta que el PRD
 valida, con un máximo de 3 intentos; después deja terminar y guarda los errores restantes.
 
+## Discovery
+
+`/black-queen:discovery` (o la propuesta del `prd` en su paso 1) busca en la web datos con fuente y fecha sobre el problema.
+Tres investigadores trabajan en paralelo (mercado, quejas y competencia), un verificador los revisa y la usuaria aprueba en una respuesta (`todos`, `1,3,5`, `todos menos 4` o `ninguno`).
+Lo aprobado entra a `brief.md` como `B-NNN`; todo lo demás queda en `docs/prd/<nombre>/discovery/discovery.md`.
+Antes de buscar, el skill pide permiso mostrando los términos de la categoría, y un hook bloquea toda búsqueda que revele la idea.
+
+El puntero vive en `docs/prd/.discovery-activo.json` y se desactiva al terminar:
+
+```
+{"carpeta": "docs/prd/<nombre>/discovery", "activo": false}
+```
+
+Cada investigador tiene un contador, `docs/prd/.discovery-activo-<agente>.json`, con `{"fallos": 0, "errores_restantes": []}`.
+
 ## Tiempo límite
 
 El hook de la puerta tiene un tiempo límite de 30 segundos (`timeout` en `hooks/hooks.json`).

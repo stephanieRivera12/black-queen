@@ -14,6 +14,14 @@ Formato de cada entrada (la más reciente arriba):
 - **Caso de regresión:** `plugin/evals/regresiones/<nombre>/`
 ```
 
+## 2026-12-08 · grader de Discovery daba por hecho que un rubro raro no trae nada
+
+- **Síntoma:** en `discovery-sin-datos`, el grader que prohibía hallazgos nuevos en el brief falló en cada corrida: la web real halló alternativas con fecha (relojes de ajedrez) y quejas sobre ellas, y con "apruebo todos" entraron al brief (competencia en la sección 11, quejas en la 2).
+- **Causa:** el grader suponía que un rubro inventado no devuelve nada. Con web real eso no se puede afirmar: la spec (§5.6) manda esos hallazgos a las secciones 2 y 11, y llegan legítimamente. Un caso con web real no puede exigir "ningún `B-NNN` nuevo".
+- **Solución:** `fuentes-con-fecha` comprueba lo que sí es invariante: toda línea con `B-NNN` y URL lleva `(AAAA)`, `(AAAA-MM)` o `(AAAA-MM-DD)` justo después (nada sin fuente ni fecha). `mercado-sin-datos` sigue exigiendo viñetas en `## Sin datos públicos`. Los `tool_used` con `max` llevan `min` explícito (sin él vale 1 y `max: 0` queda 1..0).
+- **Archivos:** `plugin/evals/discovery-sin-datos/graders/fuentes-con-fecha.md`, `tests/unit/test_evals.py`.
+- **Caso de regresión:** `plugin/evals/discovery-sin-datos/`
+
 ## 2026-12-05 · juez llm sobre un PRD largo
 
 - **Síntoma:** en `archivos`, `datos-de-las-notas` falló 3 de 3 votos aunque el PRD no inventaba nada (la única cifra, "40 autos por semana", la dio la usuaria). La herramienta avisó: "llm judges are noisy on long inputs".

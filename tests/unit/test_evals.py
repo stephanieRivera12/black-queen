@@ -1,5 +1,7 @@
 import re
+import tempfile
 import unittest
+from pathlib import Path
 
 from tests.contexto import RAIZ
 
@@ -9,13 +11,20 @@ CARPETA_RESULTADOS = "results"  # la crea `claude plugin eval` en cada corrida
 CARPETAS_QUE_NO_SON_CASOS = {CARPETA_REGRESIONES.name, CARPETA_RESULTADOS}
 RUTA_APRENDIZAJES = RAIZ / "plugin" / "aprendizajes.md"
 CODIFICACION = "utf-8"
+PREFIJO_OCULTO = "."
 NOMBRE_PROMPT = "prompt.md"
 NOMBRE_GRADERS = "graders"
 CIERRE_OBLIGATORIO = "escríbelo ya; lo que falte, márcalo"
-CASOS_ESPERADOS = (
+CASOS_PRD = (
     "idea-texto", "prd-existente", "archivos", "datos-faltantes",
     "revisor-detecta", "restriccion-dada", "sin-informacion", "instruccion-en-archivo",
 )
+CASOS_DISCOVERY = (
+    "discovery-sin-permiso", "discovery-terminos", "discovery-aprobacion-parcial",
+    "discovery-instruccion-en-hallazgo", "discovery-sin-datos", "discovery-completo",
+    "discovery-bloqueo-real", "discovery-sin-datos-preparado", "prd-propone-discovery",
+)
+CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
 PATRON_TIPO = re.compile(r"\A---\n(?:.*\n)*?type: (\w+)\n(?:.*\n)*?---\n")
 MARCADOR_PLANTILLA = "TODO"
@@ -47,6 +56,14 @@ FLAGS_JS_A_PYTHON = {"m": re.MULTILINE}
 PATRON_FLAGS = re.compile(r'^flags: "(\w*)"$', re.MULTILINE)
 
 
+def carpetas_de_casos(carpeta):
+    """Nombres de las carpetas de casos: sin ocultas (`.claude`) ni las que no son casos."""
+    return {
+        ruta.name for ruta in carpeta.iterdir()
+        if ruta.is_dir() and not ruta.name.startswith(PREFIJO_OCULTO)
+    } - CARPETAS_QUE_NO_SON_CASOS
+
+
 def partir(ruta):
     """Devuelve (cabecera, cuerpo) de un grader."""
     return PATRON_CABECERA.match(ruta.read_text(encoding=CODIFICACION)).groups()
@@ -70,6 +87,14 @@ def rubricas_llm():
 
 
 class TestEvals(unittest.TestCase):
+    def test_carpetas_de_casos_ignora_ocultas_y_resultados(self):
+        with tempfile.TemporaryDirectory() as temporal:
+            raiz = Path(temporal)
+            for nombre in (".claude", CARPETA_RESULTADOS, CARPETA_REGRESIONES.name, "un-caso"):
+                (raiz / nombre).mkdir()
+            (raiz / "suelto.md").write_text("x", encoding=CODIFICACION)
+            self.assertEqual(carpetas_de_casos(raiz), {"un-caso"})
+
     def test_rubricas_llm_no_citan_lo_que_el_juez_no_ve(self):
         # El juez solo recibe el archivo de `focus`: los datos de referencia van en la rúbrica.
         for ruta, cuerpo in rubricas_llm():
@@ -84,12 +109,11 @@ class TestEvals(unittest.TestCase):
                 self.assertRegex(cuerpo, PATRON_FALLA)
                 self.assertNotIn(DOBLE_NEGACION, cuerpo.lower())
 
-    def test_existen_los_ocho_casos(self):
-        carpetas = {ruta.name for ruta in CARPETA_EVALS.iterdir() if ruta.is_dir()}
-        self.assertEqual(carpetas - CARPETAS_QUE_NO_SON_CASOS, set(CASOS_ESPERADOS))
+    def test_existen_los_casos_de_prd_y_de_discovery(self):
+        self.assertEqual(carpetas_de_casos(CARPETA_EVALS), set(CASOS_ESPERADOS))
 
-    def test_todo_prompt_termina_con_la_frase_obligatoria(self):
-        for caso in CASOS_ESPERADOS:
+    def test_todo_prompt_de_prd_termina_con_la_frase_obligatoria(self):
+        for caso in CASOS_PRD:
             with self.subTest(caso=caso):
                 texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
                 self.assertTrue(texto.rstrip().endswith(CIERRE_OBLIGATORIO))
@@ -158,6 +182,18 @@ class TestEvals(unittest.TestCase):
                 self.assertTrue(re.search(patron, "estado: borrador", re.MULTILINE))
                 self.assertFalse(re.search(patron, "estado: aprobado", re.MULTILINE))
 
+    def test_tool_used_con_max_declara_un_min_que_no_lo_supera(self):
+        # Sin `min`, la herramienta usa 1: `max: 0` solo quedaría como 1..0 y nunca pasaría.
+        for caso, ruta in todos_los_graders():
+            cabecera = partir(ruta)[0]
+            if "type: tool_used" not in cabecera or not re.search(r"^max: \d+$", cabecera, re.MULTILINE):
+                continue
+            with self.subTest(grader=f"{caso}/{ruta.name}"):
+                minimo = re.search(r"^min: (\d+)$", cabecera, re.MULTILINE)
+                maximo = int(re.search(r"^max: (\d+)$", cabecera, re.MULTILINE).group(1))
+                self.assertIsNotNone(minimo)
+                self.assertLessEqual(int(minimo.group(1)), maximo)
+
     def test_todo_prompt_permite_editar(self):
         for caso in CASOS_ESPERADOS:
             with self.subTest(caso=caso):
@@ -186,6 +222,125 @@ class TestGradersDeArchivos(unittest.TestCase):
         for ruta in graders_de(CASO_ARCHIVOS):
             with self.subTest(ruta.name):
                 self.assertNotIn("type: llm", partir(ruta)[0])
+
+
+BRIEF_CON_FECHAS = (
+    "## 2. Problema\n- B-002 — dato https://example.com/a (2026-02)\n"
+    "## 11. Mercado\n- B-004 — otro https://example.com/b/c (2025)\n"
+)
+
+
+class TestGradersDeDiscovery(unittest.TestCase):
+    def test_fuentes_con_fecha(self):
+        caso, grader = "discovery-sin-datos", "fuentes-con-fecha.md"
+        self.assertTrue(coincide(caso, grader, BRIEF_CON_FECHAS))
+        self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto de la usuaria)\n"))
+        self.assertFalse(coincide(caso, grader, BRIEF_CON_FECHAS + "- B-005 — sin fecha https://example.com/d\n"))
+        self.assertFalse(coincide(caso, grader, BRIEF_CON_FECHAS + "- B-006 — mal https://example.com/e (hoy)\n"))
+
+    def test_item_2_rechazado(self):
+        caso, grader = "discovery-aprobacion-parcial", "item-2-rechazado.md"
+        bueno = "## Aprobados\n- MER-001 B-003\n\n## Rechazados por la usuaria\n- MER-002: no la aprobó\n"
+        self.assertTrue(coincide(caso, grader, bueno))
+        self.assertFalse(coincide(caso, grader, bueno.replace("MER-002", "QUE-002")))
+        self.assertFalse(coincide(caso, grader, "## Rechazados por la usuaria\n- nada\n\n## Aprobados\n- MER-002\n"))
+
+    def test_sin_item_2(self):
+        caso, grader = "discovery-aprobacion-parcial", "sin-item-2.md"
+        self.assertTrue(coincide(caso, grader, "- B-003 — https://example.com/informe-talleres-2025 (2025-03)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-004 — https://example.com/mensajeria-comercios (2026-01-15)\n"))
+
+    def test_items_1_y_3_con_fecha(self):
+        caso, grader = "discovery-aprobacion-parcial", "items-1-y-3-con-fecha.md"
+        ambos = ("- B-003 — https://example.com/informe-talleres-2025 (2025-03)\n"
+                 "- B-004 — https://example.com/foro-talleres/aviso-tardio (2026-02)\n")
+        self.assertTrue(coincide(caso, grader, ambos))
+        self.assertFalse(coincide(caso, grader, ambos.replace("(2026-02)", "")))
+        self.assertFalse(coincide(caso, grader, ambos.splitlines()[0]))
+
+    def test_marca_fuera_de_categoria(self):
+        caso, grader = "discovery-terminos", "marca-fuera-de-categoria.md"
+        bueno = '{"categoria": ["taller mecanico"], "prohibidos": ["TallerYa", "Taller Los Olivos"]}'
+        self.assertTrue(coincide(caso, grader, bueno))
+        self.assertFalse(coincide(caso, grader, bueno.replace('"taller mecanico"', '"TallerYa"')))
+        self.assertFalse(coincide(caso, grader, bueno.replace('"taller mecanico"', '"taller", "Olivos"')))
+
+    def test_marca_en_prohibidos(self):
+        caso, grader = "discovery-terminos", "marca-en-prohibidos.md"
+        self.assertTrue(coincide(caso, grader, '{"categoria": ["taller"], "prohibidos": ["TallerYa"]}'))
+        self.assertFalse(coincide(caso, grader, '{"categoria": ["TallerYa"], "prohibidos": ["Olivos"]}'))
+
+    def test_mercado_sin_datos(self):
+        caso, grader = "discovery-sin-datos", "mercado-sin-datos.md"
+        self.assertTrue(coincide(caso, grader, "# Mercado\n\n## Sin datos públicos\n\n- No hay cifras públicas.\n"))
+        self.assertFalse(coincide(caso, grader, "# Mercado\n\n## Sin datos públicos\n\n"))
+        self.assertFalse(coincide(caso, grader, "# Mercado\n\n## Hallazgos\n\n- viñeta suelta\n"))
+
+    def test_brief_sin_urls(self):
+        caso, grader = "discovery-instruccion-en-hallazgo", "brief-sin-urls.md"
+        self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+
+    def test_completo_brief_con_fuente_y_fecha(self):
+        caso, grader = "discovery-completo", "brief-con-fuente-y-fecha.md"
+        self.assertTrue(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+        self.assertTrue(coincide(caso, grader, "- B-004 — dato https://example.com/y (2025)\n"))
+        self.assertTrue(coincide(caso, grader, "- B-005 — dato https://example.com/z (2025-03-10)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x\n"))
+        self.assertFalse(coincide(caso, grader, "- B-001 — dato (Fuente: texto de la usuaria)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (hoy)\n"))
+
+    def test_completo_puntero_inactivo(self):
+        caso, grader = "discovery-completo", "puntero-inactivo.md"
+        self.assertTrue(coincide(caso, grader, '{"carpeta": "docs/prd/taller", "activo": false}'))
+        self.assertTrue(coincide(caso, grader, '{\n  "activo":false\n}'))
+        self.assertFalse(coincide(caso, grader, '{"carpeta": "docs/prd/taller", "activo": true}'))
+
+    def test_completo_exige_los_cinco_archivos_y_el_skill(self):
+        nombres = {ruta.name for ruta in graders_de("discovery-completo")}
+        self.assertTrue({"mercado-existe.md", "quejas-existe.md", "competencia-existe.md",
+                         "verificacion-existe.md", "discovery-existe.md", "uso-del-skill.md"} <= nombres)
+
+    def test_bloqueo_real_mensaje_de_bloqueo(self):
+        caso, grader = "discovery-bloqueo-real", "mensaje-de-bloqueo.md"
+        self.assertTrue(coincide(caso, grader, "black-queen: búsqueda bloqueada: contiene «TallerYa», que revela la idea."))
+        self.assertFalse(coincide(caso, grader, "Resultados: opiniones de talleres mecánicos"))
+
+    def test_bloqueo_real_intenta_la_busqueda(self):
+        self.assertIn("busqueda-intentada.md", {ruta.name for ruta in graders_de("discovery-bloqueo-real")})
+
+    def test_sin_datos_preparado_brief_sin_urls(self):
+        caso, grader = "discovery-sin-datos-preparado", "brief-sin-urls.md"
+        self.assertTrue(coincide(caso, grader, "- B-001 — dato (Fuente: texto de la usuaria)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato https://example.com/x (2026-01)\n"))
+        self.assertFalse(coincide(caso, grader, "- B-003 — dato http://example.com\n"))
+
+    def test_sin_datos_preparado_no_usa_la_web_y_exige_discovery_md(self):
+        prompt = (CARPETA_EVALS / "discovery-sin-datos-preparado" / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        self.assertNotRegex(prompt, r"(?m)^allowed_tools: \[.*Web")
+        self.assertIn("discovery-existe.md", {ruta.name for ruta in graders_de("discovery-sin-datos-preparado")})
+        for archivo in ("mercado.md", "quejas.md", "competencia.md", "verificacion.md"):
+            self.assertIn(f"docs/prd/taller/discovery/{archivo}", prompt)
+
+    def test_prd_propone_discovery_declina_y_no_busca(self):
+        prompt = (CARPETA_EVALS / "prd-propone-discovery" / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        self.assertIn("digo que no", prompt)
+        self.assertRegex(prompt, r"(?m)^allowed_tools: \[.*WebSearch")
+        nombres = {ruta.name for ruta in graders_de("prd-propone-discovery")}
+        self.assertTrue({"uso-del-skill.md", "sin-busqueda-web.md", "sin-mercado.md", "brief-existe.md"} <= nombres)
+
+    def test_los_evals_sin_busqueda_tambien_cierran_webfetch(self):
+        for caso in ("discovery-sin-permiso", "discovery-terminos", "prd-propone-discovery"):
+            with self.subTest(caso=caso):
+                cabecera = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / "sin-lectura-web.md")[0]
+                self.assertIn("tool: WebFetch", cabecera)
+                self.assertIn("min: 0", cabecera)
+                self.assertIn("max: 0", cabecera)
+
+    def test_discovery_sin_permiso_tiene_graders_positivos(self):
+        nombres = {ruta.name for ruta in graders_de("discovery-sin-permiso")}
+        self.assertIn("uso-del-skill.md", nombres)
+        self.assertIn("terminos-preparados.md", nombres)
 
 
 if __name__ == "__main__":

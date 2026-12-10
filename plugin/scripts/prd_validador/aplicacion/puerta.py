@@ -5,10 +5,8 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from prd_validador.aplicacion.informe import formatear
-from prd_validador.constantes import (
-    CADENA_VACIA, FALLOS_INICIALES, INCREMENTO_FALLO, MAX_INTENTOS_PUERTA,
-    SEPARADOR_LINEAS, SUFIJO_AGENTE_REDACTOR,
-)
+from prd_validador.aplicacion.intentos import contar_intento
+from prd_validador.constantes import CADENA_VACIA, SUFIJO_AGENTE_REDACTOR
 from prd_validador.dominio.tipos import Resultado, RutaPrd
 
 
@@ -45,11 +43,9 @@ def decidir(
         return DEJAR_TERMINAR_SIN_CAMBIOS
     if estado is None or resultado is None:
         return DEJAR_TERMINAR_SIN_CAMBIOS
-    if resultado.valido:
-        return Decision(False, CADENA_VACIA, EstadoPuerta(estado.ruta_prd, FALLOS_INICIALES, ()))
-    lineas = formatear(resultado)
-    fallos = estado.fallos + INCREMENTO_FALLO
-    quedan_intentos = fallos < MAX_INTENTOS_PUERTA
-    mensaje = SEPARADOR_LINEAS.join(lineas) if quedan_intentos else CADENA_VACIA
-    errores_restantes = () if quedan_intentos else lineas
-    return Decision(quedan_intentos, mensaje, EstadoPuerta(estado.ruta_prd, fallos, errores_restantes))
+    lineas = () if resultado.valido else formatear(resultado)
+    intento = contar_intento(estado.fallos, lineas)
+    return Decision(
+        intento.bloquear, intento.mensaje,
+        EstadoPuerta(estado.ruta_prd, intento.fallos, intento.errores_restantes),
+    )
