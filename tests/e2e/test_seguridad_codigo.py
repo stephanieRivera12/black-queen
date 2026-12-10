@@ -25,7 +25,7 @@ PATRON_EXEC = re.compile(r"^\s*exec\b.*$", re.M)
 # El contrato: solo estos modulos. Se valida contra sys.stdlib_module_names (Python 3.10+).
 STDLIB_PERMITIDA = frozenset({
     "__future__", "argparse", "dataclasses", "enum", "functools", "itertools", "json",
-    "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime", "urllib",
+    "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime", "urllib", "html",
 })
 
 

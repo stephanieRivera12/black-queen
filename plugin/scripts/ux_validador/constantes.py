@@ -171,3 +171,30 @@ FORMATO_APERTURA_BLOQUE = "{selector} {{"
 CIERRE_BLOQUE_CSS = "}"
 SEPARADOR_VALORES_ESCALA = " "
 NOMBRE_ALGUN_TOKEN = "(al menos uno)"
+
+# Lectura del prototipo HTML.
+ATRIBUTO_CUBRE = "data-cubre"
+META_ESTADO = "estado"
+META_VIEWPORT = "viewport"
+ARCHIVO_TOKENS = "tokens.css"
+ETIQUETA_BODY = "body"
+ETIQUETA_META = "meta"
+ETIQUETA_ESTILO = "style"
+ETIQUETA_ENLACE_RECURSO = "link"
+ETIQUETA_NAVEGACION = "a"
+ATRIBUTO_NOMBRE = "name"
+ATRIBUTO_CONTENIDO = "content"
+ATRIBUTO_REL = "rel"
+ATRIBUTO_HREF = "href"
+ATRIBUTO_ESTILO = "style"
+# Etiqueta -> atributo que lleva la URL de su recurso.
+ATRIBUTO_URL_POR_ETIQUETA = {
+    "script": "src",
+    ETIQUETA_ENLACE_RECURSO: ATRIBUTO_HREF,
+    "img": "src",
+    "source": "src",
+    "iframe": "src",
+    "video": "src",
+    "audio": "src",
+}
+PATRON_SEPARADOR_CUBRE = r"[\s,]+"
