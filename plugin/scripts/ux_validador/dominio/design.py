@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import re
-from typing import Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Mapping, NamedTuple, Optional, Sequence, Tuple
 
-from prd_validador.constantes import CADENA_VACIA, PREFIJO_SECCION
-from prd_validador.dominio.markdown import FilaTabla, normalizar_comparacion, parsear, subsecciones, tablas
+from prd_validador.constantes import CADENA_VACIA, PREFIJO_SECCION, PREFIJO_SUBSECCION
+from prd_validador.dominio.markdown import (
+    FilaTabla, Tabla, normalizar_comparacion, parsear, subsecciones, tablas,
+)
 from prd_validador.dominio.tipos import Linea, Seccion
 from ux_validador.constantes import (
-    CLAVE_ESTADO, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_ESTADOS, COLUMNAS_TOKEN, MARCA_NUEVO,
-    MARCA_VALOR, PATRON_PROPIEDAD, PATRON_REFERENCIA, SEPARADOR_CRLF, SEPARADOR_LF, TABLAS_POR_GRUPO,
-    TITULO_COMPONENTS, TITULO_STATES, TITULO_TYPOGRAPHY,
+    CABECERA_TABLA_INICIO, CLAVE_ESTADO, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_ESTADOS, COLUMNAS_TOKEN,
+    DESPLAZAMIENTO_CABECERA, GRUPO_TYPOGRAPHY, MARCA_NUEVO, MARCA_VALOR, NUMERO_SIN_SECCION,
+    PATRON_PROPIEDAD, PATRON_REFERENCIA, SEPARADOR_CRLF, SEPARADOR_LF, TABLAS_POR_GRUPO,
+    TITULO_COMPONENTS, TITULO_STATES,
 )
 from ux_validador.dominio.tipos import Componente, Diseno, EscalaTipografica, Token
 
@@ -19,16 +22,24 @@ _GRUPO_POR_TITULO = {
 }
 
 
+class _Segmento(NamedTuple):
+    """Un tramo de una sección y el grupo de referencia que le toca (None si no tiene)."""
+    grupo: Optional[str]
+    lineas: Tuple[Linea, ...]
+
+
 def leer_diseno(texto: str) -> Diseno:
     documento = parsear(texto.replace(SEPARADOR_CRLF, SEPARADOR_LF))
     secciones = _secciones(documento.lineas[documento.linea_fin_encabezado:])
+    segmentos = tuple(segmento for seccion in secciones.values() for segmento in _segmentos(seccion))
     return Diseno(
         estado=(documento.encabezado or {}).get(CLAVE_ESTADO, CADENA_VACIA),
-        secciones={clave: cuerpo for clave, (_, cuerpo) in secciones.items()},
-        tokens=_tokens(secciones),
-        escala=_escala(_cuerpo(secciones, TITULO_TYPOGRAPHY)),
+        secciones={clave: seccion.cuerpo for clave, seccion in secciones.items()},
+        tokens=_tokens(segmentos),
+        escala=_escala(segmentos),
         componentes=_componentes(secciones),
-        estados=_estados(_cuerpo(secciones, TITULO_STATES)),
+        estados=_estados(secciones),
+        tablas_sin_grupo=_tablas_sin_grupo(segmentos),
     )
 
 
@@ -36,17 +47,14 @@ def referencias_de(valor: str) -> Tuple[Tuple[str, str], ...]:
     return tuple(re.findall(PATRON_REFERENCIA, valor))
 
 
-def _secciones(lineas: Sequence[Linea]) -> Mapping[str, Tuple[Seccion, Tuple[Linea, ...]]]:
+def _secciones(lineas: Sequence[Linea]) -> Mapping[str, Seccion]:
     inicios = [posicion for posicion, linea in enumerate(lineas) if _es_titulo(linea)]
     fines = inicios[1:] + [len(lineas)]
-    return {
-        normalizar_comparacion(_titulo(lineas[inicio])): _par(lineas[inicio], lineas[inicio + 1:fin])
+    secciones = (
+        Seccion(NUMERO_SIN_SECCION, _titulo(lineas[inicio]), lineas[inicio].numero, tuple(lineas[inicio + 1:fin]))
         for inicio, fin in zip(inicios, fines)
-    }
-
-
-def _par(cabecera: Linea, cuerpo: Tuple[Linea, ...]) -> Tuple[Seccion, Tuple[Linea, ...]]:
-    return Seccion(0, _titulo(cabecera), cabecera.numero, cuerpo), cuerpo
+    )
+    return {normalizar_comparacion(seccion.titulo): seccion for seccion in secciones}
 
 
 def _es_titulo(linea: Linea) -> bool:
@@ -57,37 +65,39 @@ def _titulo(linea: Linea) -> str:
     return linea.texto[len(PREFIJO_SECCION):].strip()
 
 
-def _cuerpo(secciones: Mapping[str, Tuple[Seccion, Tuple[Linea, ...]]], titulo: str) -> Tuple[Linea, ...]:
-    return secciones.get(normalizar_comparacion(titulo), (None, ()))[1]
-
-
-def _tokens(secciones: Mapping[str, Tuple[Seccion, Tuple[Linea, ...]]]) -> Mapping[str, Tuple[Token, ...]]:
-    pares = tuple(
-        (grupo, _token(fila))
-        for clave, (seccion, _) in secciones.items()
-        for grupo, lineas in _segmentos(clave, seccion)
-        for fila in _filas_con_columnas(lineas, COLUMNAS_TOKEN)
-        if grupo is not None
+def _segmentos(seccion: Seccion) -> Tuple[_Segmento, ...]:
+    grupo_seccion = _GRUPO_POR_TITULO.get(normalizar_comparacion(seccion.titulo))
+    preambulo = _Segmento(grupo_seccion, tuple(_antes_de_subsecciones(seccion.cuerpo)))
+    por_subseccion = tuple(
+        _Segmento(_GRUPO_POR_TITULO.get(normalizar_comparacion(sub.titulo), grupo_seccion), sub.cuerpo)
+        for sub in subsecciones(seccion)
     )
-    return {
-        grupo: tuple(token for otro, token in pares if otro == grupo)
-        for grupo in dict.fromkeys(grupo for grupo, _ in pares)
-    }
+    return (preambulo,) + por_subseccion
 
 
-def _segmentos(clave: str, seccion: Seccion) -> Iterable[Tuple[Optional[str], Tuple[Linea, ...]]]:
-    """Cada tramo de la sección con el grupo de referencia que le toca."""
-    grupo_seccion = _GRUPO_POR_TITULO.get(clave)
-    subs = subsecciones(seccion)
-    return ((grupo_seccion, seccion.cuerpo),) if not subs else tuple(
-        (_GRUPO_POR_TITULO.get(normalizar_comparacion(sub.titulo), grupo_seccion), sub.cuerpo) for sub in subs
+def _antes_de_subsecciones(cuerpo: Sequence[Linea]) -> Sequence[Linea]:
+    primera = next(
+        (posicion for posicion, linea in enumerate(cuerpo) if linea.texto.startswith(PREFIJO_SUBSECCION)),
+        len(cuerpo),
     )
+    return cuerpo[:primera]
 
 
-def _filas_con_columnas(lineas: Sequence[Linea], columnas: Tuple[str, ...]) -> Tuple[FilaTabla, ...]:
+def _tablas_con_columnas(segmentos: Sequence[_Segmento], columnas: Tuple[str, ...], grupo: Optional[str]):
     return tuple(
-        fila for tabla in tablas(lineas) if tabla.encabezados == columnas for fila in tabla.filas
+        tabla
+        for segmento in segmentos if segmento.grupo == grupo
+        for tabla in tablas(segmento.lineas) if tabla.encabezados == columnas
     )
+
+
+def _tokens(segmentos: Sequence[_Segmento]) -> Mapping[str, Tuple[Token, ...]]:
+    grupos = dict.fromkeys(s.grupo for s in segmentos if s.grupo not in (None, GRUPO_TYPOGRAPHY))
+    por_grupo = {grupo: _tablas_con_columnas(segmentos, COLUMNAS_TOKEN, grupo) for grupo in grupos}
+    return {
+        grupo: tuple(_token(fila) for tabla in lista for fila in tabla.filas)
+        for grupo, lista in por_grupo.items() if lista
+    }
 
 
 def _token(fila: FilaTabla) -> Token:
@@ -95,23 +105,44 @@ def _token(fila: FilaTabla) -> Token:
     return Token(celdas["Name"], celdas["Value"], celdas["Token"], fila.linea)
 
 
-def _escala(lineas: Sequence[Linea]) -> Tuple[EscalaTipografica, ...]:
+def _escala(segmentos: Sequence[_Segmento]) -> Tuple[EscalaTipografica, ...]:
     return tuple(
         EscalaTipografica(
             c["Role"], c["Size"], c["Line Height"], c["Letter Spacing"], c["Token"], fila.linea
         )
-        for fila in _filas_con_columnas(lineas, COLUMNAS_ESCALA_TIPOGRAFICA)
+        for tabla in _tablas_con_columnas(segmentos, COLUMNAS_ESCALA_TIPOGRAFICA, GRUPO_TYPOGRAPHY)
+        for fila in tabla.filas
         for c in (fila.celdas,)
     )
 
 
-def _estados(lineas: Sequence[Linea]) -> Tuple[FilaTabla, ...]:
-    return _filas_con_columnas(lineas, COLUMNAS_ESTADOS)
+def _tablas_sin_grupo(segmentos: Sequence[_Segmento]) -> Tuple[int, ...]:
+    return tuple(
+        _linea_de_cabecera(segmento.lineas, tabla)
+        for segmento in segmentos if segmento.grupo is None
+        for tabla in tablas(segmento.lineas)
+        if tabla.encabezados in (COLUMNAS_TOKEN, COLUMNAS_ESCALA_TIPOGRAFICA)
+    )
 
 
-def _componentes(secciones: Mapping[str, Tuple[Seccion, Tuple[Linea, ...]]]) -> Tuple[Componente, ...]:
+def _linea_de_cabecera(lineas: Sequence[Linea], tabla: Tabla) -> int:
+    if tabla.filas:
+        return tabla.filas[0].linea - DESPLAZAMIENTO_CABECERA
+    return next(linea.numero for linea in lineas if linea.texto.strip().startswith(CABECERA_TABLA_INICIO))
+
+
+def _estados(secciones: Mapping[str, Seccion]) -> Tuple[FilaTabla, ...]:
+    seccion = secciones.get(normalizar_comparacion(TITULO_STATES))
+    if seccion is None:
+        return ()
+    return tuple(
+        fila for tabla in tablas(seccion.cuerpo) if tabla.encabezados == COLUMNAS_ESTADOS for fila in tabla.filas
+    )
+
+
+def _componentes(secciones: Mapping[str, Seccion]) -> Tuple[Componente, ...]:
     seccion = secciones.get(normalizar_comparacion(TITULO_COMPONENTS))
-    return () if seccion is None else tuple(_componente(sub) for sub in subsecciones(seccion[0]))
+    return () if seccion is None else tuple(_componente(sub) for sub in subsecciones(seccion))
 
 
 def _componente(sub: Seccion) -> Componente:

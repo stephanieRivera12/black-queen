@@ -61,3 +61,4 @@ class Diseno:
     escala: Tuple[EscalaTipografica, ...]
     componentes: Tuple[Componente, ...]
     estados: Tuple[FilaTabla, ...]
+    tablas_sin_grupo: Tuple[int, ...]

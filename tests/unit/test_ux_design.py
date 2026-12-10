@@ -149,6 +149,52 @@ class LeerDisenoTest(unittest.TestCase):
         self.assertEqual({}, dict(diseno.tokens))
 
 
+class TablasSinGrupoTest(unittest.TestCase):
+    def test_el_ejemplo_normal_no_tiene_tablas_sin_grupo(self):
+        self.assertEqual((), leer_diseno(DISENO).tablas_sin_grupo)
+
+    def test_tabla_directa_bajo_elevation_and_motion(self):
+        texto = (
+            "## Tokens — Elevation & Motion\n\n"
+            "| Name | Value | Token | Role |\n|---|---|---|---|\n| sm | 0 1px | --shadow-sm | Tarjeta |\n"
+        )
+        diseno = leer_diseno(texto)
+        self.assertEqual((3,), diseno.tablas_sin_grupo)
+        self.assertEqual({}, dict(diseno.tokens))
+
+    def test_tabla_en_el_preambulo_de_una_seccion_con_subsecciones_por_grupo(self):
+        texto = (
+            "## Tokens — Spacing & Shapes\n"
+            "| Name | Value | Token | Role |\n|---|---|---|---|\n| x | 1px | --x | r |\n"
+            "### Spacing Scale\n"
+            "| Name | Value | Token | Role |\n|---|---|---|---|\n| sm | 8px | --space-sm | r |\n"
+        )
+        diseno = leer_diseno(texto)
+        self.assertEqual((2,), diseno.tablas_sin_grupo)
+        self.assertEqual(["sm"], [t.nombre for t in diseno.tokens["spacing"]])
+
+    def test_tabla_de_escala_fuera_de_type_scale(self):
+        texto = (
+            "## Tokens — Typography\n"
+            "| Role | Size | Line Height | Letter Spacing | Token |\n|---|---|---|---|---|\n"
+            "| h1 | 2rem | 1.2 | 0 | --type-h1 |\n"
+        )
+        diseno = leer_diseno(texto)
+        self.assertEqual((2,), diseno.tablas_sin_grupo)
+        self.assertEqual((), diseno.escala)
+
+    def test_colors_con_subseccion_conserva_su_grupo_en_el_preambulo(self):
+        texto = (
+            "## Tokens — Colors\n"
+            "| Name | Value | Token | Role |\n|---|---|---|---|\n| primary | #111111 | --color-primary | r |\n"
+            "### Brand\n"
+            "| Name | Value | Token | Role |\n|---|---|---|---|\n| accent | #222222 | --color-accent | r |\n"
+        )
+        diseno = leer_diseno(texto)
+        self.assertEqual(["primary", "accent"], [t.nombre for t in diseno.tokens["colors"]])
+        self.assertEqual((), diseno.tablas_sin_grupo)
+
+
 class ReferenciasTest(unittest.TestCase):
     def test_devuelve_los_pares_grupo_nombre(self):
         self.assertEqual(
