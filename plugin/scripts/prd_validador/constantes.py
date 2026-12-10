@@ -208,6 +208,24 @@ COLUMNAS_MERCADO: Tuple[str, ...] = (
 )
 SUFIJO_OPCIONAL = " (opcional)"
 
+# --- Historial de cambios ---------------------------------------------------
+TITULO_HISTORIAL = "Historial de cambios"
+ENCABEZADO_HISTORIAL = PREFIJO_SECCION + TITULO_HISTORIAL
+COLUMNAS_HISTORIAL: Tuple[str, ...] = (
+    "Versión", "Fecha", "Quién", "Qué cambió", "IDs", "Origen", "Reaprobado",
+)
+COLUMNA_HISTORIAL_VERSION, COLUMNA_HISTORIAL_FECHA, COLUMNA_HISTORIAL_QUIEN, COLUMNA_HISTORIAL_QUE = (
+    COLUMNAS_HISTORIAL[:4]
+)
+COLUMNA_HISTORIAL_ORIGEN, COLUMNA_HISTORIAL_REAPROBADO = COLUMNAS_HISTORIAL[5:]
+ORIGENES_HISTORIAL: Tuple[str, ...] = ("prd", "ux")
+VERSION_DESDE_LA_QUE_SE_EXIGE = 2
+ESTADO_EN_REVISION = VALORES_ESTADO[1]
+MOTIVO_SIN_REAPROBAR_APROBADO = "no tiene fecha en \"Reaprobado\" y el PRD está aprobado"
+MOTIVO_SIN_REAPROBAR_ANTERIOR = "no tiene fecha en \"Reaprobado\" y ya hay una versión posterior"
+MOTIVO_REAPROBADA_EN_REVISION = "tiene fecha en \"Reaprobado\" y el PRD sigue en revisión"
+ESPERADO_HISTORIAL_TEXTO = "un texto no vacío"
+
 # --- Códigos de error ---------------------------------------------------
 ARC_01 = "ARC-01"
 ARC_02 = "ARC-02"
@@ -256,6 +274,11 @@ CPR_01 = "CPR-01"
 CPR_02 = "CPR-02"
 CPR_03 = "CPR-03"
 MER_01 = "MER-01"
+HST_01 = "HST-01"
+HST_02 = "HST-02"
+HST_03 = "HST-03"
+HST_04 = "HST-04"
+HST_05 = "HST-05"
 
 # --- Mensajes: código -> (mensaje, arreglo), con campos para str.format -----
 MENSAJES: Mapping[str, Tuple[str, str]] = {
@@ -353,4 +376,14 @@ MENSAJES: Mapping[str, Tuple[str, str]] = {
                "Deja entre 3 y 5 preguntas con el formato \"- **¿Pregunta?** Respuesta\""),
     MER_01: ("{competidor} tiene la columna \"{columna}\" vacía",
                "Completa la columna \"{columna}\" con dato, fuente y fecha"),
+    HST_01: ("La versión es {version} y falta la sección \"Historial de cambios\"",
+               "Agrega \"## Historial de cambios\" al final con una fila por versión, desde la 1"),
+    HST_02: ("La tabla del historial no tiene las columnas esperadas",
+               "Usa exactamente: {columnas}"),
+    HST_03: ("Las versiones del historial no son consecutivas desde 1 o la última no es la versión {version}",
+               "Deja una fila por versión, de 1 en 1, y que la última sea la {version}"),
+    HST_04: ("La fila de la versión {fila} tiene \"{columna}\" con el valor \"{valor}\", que no es válido",
+               "Usa {esperado}"),
+    HST_05: ("La fila de la versión {fila} {motivo}",
+               "Llena \"Reaprobado\" al reaprobar y déjalo vacío en la última fila mientras el PRD esté en revisión"),
 }

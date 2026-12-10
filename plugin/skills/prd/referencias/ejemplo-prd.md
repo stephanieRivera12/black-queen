@@ -242,3 +242,9 @@ Primero se prueba con un grupo pequeño de negocios durante cuatro semanas. Desp
 | COMP-002 | Hojas de cálculo con alarmas propias | Llevar la lista de deudas y fechas | Gratis o incluido en una suscripción ofimática | Flexible y ya conocida | No envía nada al cliente | Entrevistas a dueños de tiendas, octubre de 2026 |
 
 **Diferenciación:** Es la única alternativa que envía el aviso por el canal que el cliente ya lee, sin que el dueño escriba nada, lo que cumple la propuesta de cobrar a tiempo sin perseguir a nadie.
+
+## Historial de cambios
+
+| Versión | Fecha | Quién | Qué cambió | IDs | Origen | Reaprobado |
+|---|---|---|---|---|---|---|
+| 1 | 2026-11-16 | Ana Torres | Creación del PRD | — | prd | 2026-11-16 |

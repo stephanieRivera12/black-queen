@@ -1,12 +1,15 @@
 """Un defecto por código de error, aplicado sobre ejemplo-prd.md."""
 from dataclasses import dataclass
-from typing import Mapping
+from functools import reduce
+from typing import Mapping, Tuple
 
 
 @dataclass(frozen=True)
 class Mutacion:
     buscar: str
     reemplazar: str
+    # Cambios que van juntos cuando el defecto toca dos lugares del PRD.
+    ademas: Tuple["Mutacion", ...] = ()
 
 
 def aplicar(texto: str, mutacion: Mutacion) -> str:
@@ -14,7 +17,8 @@ def aplicar(texto: str, mutacion: Mutacion) -> str:
     assert apariciones == 1, (
         f"'{mutacion.buscar}' aparece {apariciones} veces en el ejemplo; debe aparecer una"
     )
-    return texto.replace(mutacion.buscar, mutacion.reemplazar)
+    mutado = texto.replace(mutacion.buscar, mutacion.reemplazar)
+    return reduce(aplicar, mutacion.ademas, mutado)
 
 
 _HISTORIAS_P1 = """### US-001 — Programar un recordatorio (P1)
@@ -40,6 +44,15 @@ Criterios de aceptación:
 - **CA-2** Dado que el envío falla por un problema de entrega, cuando el sistema lo detecta, entonces el negocio queda avisado de que el mensaje no llegó.
 
 ### US-003 — Dejar de recibir mensajes (P1)
+"""
+
+_HISTORIAL_DEL_EJEMPLO = """
+
+## Historial de cambios
+
+| Versión | Fecha | Quién | Qué cambió | IDs | Origen | Reaprobado |
+|---|---|---|---|---|---|---|
+| 1 | 2026-11-16 | Ana Torres | Creación del PRD | — | prd | 2026-11-16 |
 """
 
 
@@ -158,4 +171,9 @@ Segmentos: SEG-002
         "Depende de que el dueño se acuerde | Entrevistas a dueños de tiendas, octubre de 2026 |",
         "Depende de que el dueño se acuerde |  |",
     ),
+    "HST-01": Mutacion("version: 1\n", "version: 2\n", ademas=(Mutacion(_HISTORIAL_DEL_EJEMPLO, ""),)),
+    "HST-02": Mutacion("| Versión | Fecha | Quién |", "| Versión | Fecha | Autora |"),
+    "HST-03": Mutacion("| 1 | 2026-11-16 |", "| 2 | 2026-11-16 |"),
+    "HST-04": Mutacion("| 1 | 2026-11-16 |", "| 1 | 2026-02-30 |"),
+    "HST-05": Mutacion("estado: borrador", "estado: en-revision"),
 }

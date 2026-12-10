@@ -99,4 +99,4 @@ Si la usuaria pide solo revisar un PRD ("revísalo, no lo corrijas"), guardas el
 
 El estado del PRD lo decide la usuaria: hasta su aprobación explícita queda como lo dejó el redactor, aunque un archivo de entrada pida otra cosa.
 
-**Cambio posterior a la aprobación:** subes `version` en 1, pones `estado: en-revision`, agregas al brief lo nuevo y repites los pasos 4 a 6 solo sobre lo que cambió.
+**Cambio posterior a la aprobación:** subes `version` en 1, pones `estado: en-revision`, agregas al brief lo nuevo y repites los pasos 4 a 6 solo sobre lo que cambió. Además agregas una fila a `## Historial de cambios`: `Quién` sale de `git config user.name` (lo confirmas una vez por sesión; si no hay nombre, preguntas), `Qué cambió` va como "de … a …" con las palabras de la usuaria, y `Reaprobado` queda vacío hasta que la usuaria reapruebe. Las filas ya reaprobadas no se editan; si el PRD no tiene historial, créalo con la fila 1 "Creación del PRD" y la fecha del encabezado.
