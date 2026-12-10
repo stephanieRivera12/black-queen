@@ -1,0 +1,169 @@
+import unittest
+
+from tests import contexto  # noqa: F401
+from prd_validador.dominio.markdown import FilaTabla
+from ux_validador.dominio.design import leer_diseno, referencias_de
+from ux_validador.dominio.tipos import (
+    Componente, EscalaTipografica, TipoEntrada, TipoProyecto, Token,
+)
+
+DISENO = """---
+estado: aprobado
+fecha: 2026-12-09
+---
+
+# Taller Los Olivos
+
+## Tokens — Colors
+
+| Name | Value | Token | Role |
+|---|---|---|---|
+| primary | #8A4B2A | --color-primary | Acción principal |
+| surface | #FFFFFF | --color-surface | Fondo |
+
+## Tokens — Semantic
+
+| Name | Value | Token | Role |
+|---|---|---|---|
+| success-bg | #E6F4EA | --color-success-bg | Fondo de éxito |
+
+## Tokens — Typography
+
+### Inter
+
+- **Substitute:** Inter
+
+### Type Scale
+
+| Role | Size | Line Height | Letter Spacing | Token |
+|---|---|---|---|---|
+| body-md | 16px | 24px | 0 | --type-body-md |
+
+## Tokens — Spacing & Shapes
+
+### Spacing Scale
+
+| Name | Value | Token | Role |
+|---|---|---|---|
+| sm | 8px | --space-sm | Separación corta |
+
+### Border Radius
+
+| Name | Value | Token | Role |
+|---|---|---|---|
+| sm | 4px | --radius-sm | Campos |
+
+## Components
+
+### button-primary
+
+- **backgroundColor:** `{colors.primary}`
+- **rounded:** `{rounded.sm}`
+
+### toast (nuevo)
+
+- **backgroundColor:** `{colors.success-bg}`
+
+## Do's and Don'ts
+
+- Usa los tokens.
+
+## Layout
+
+| Name | Value | Token | Role |
+|---|---|---|---|
+| breakpoint-mobile | 640px | --bp-mobile | Mobile |
+
+## States
+
+| Component | State | Changes |
+|---|---|---|
+| button-primary | hover | Más oscuro |
+"""
+
+
+class LeerDisenoTest(unittest.TestCase):
+    def setUp(self):
+        self.diseno = leer_diseno(DISENO)
+
+    def test_lee_el_estado_del_frontmatter(self):
+        self.assertEqual("aprobado", self.diseno.estado)
+
+    def test_agrupa_colors_y_semantic_en_colors(self):
+        nombres = [token.nombre for token in self.diseno.tokens["colors"]]
+        self.assertEqual(["primary", "surface", "success-bg"], nombres)
+
+    def test_el_token_trae_valor_variable_y_linea(self):
+        primero = self.diseno.tokens["colors"][0]
+        self.assertEqual(Token("primary", "#8A4B2A", "--color-primary", 12), primero)
+
+    def test_agrupa_espaciado_formas_y_layout(self):
+        self.assertEqual(["sm"], [t.nombre for t in self.diseno.tokens["spacing"]])
+        self.assertEqual(["sm"], [t.nombre for t in self.diseno.tokens["rounded"]])
+        self.assertEqual(["breakpoint-mobile"], [t.nombre for t in self.diseno.tokens["layout"]])
+
+    def test_lee_la_escala_tipografica_con_sus_cinco_columnas(self):
+        self.assertEqual(
+            (EscalaTipografica("body-md", "16px", "24px", "0", "--type-body-md", 31),),
+            self.diseno.escala,
+        )
+
+    def test_componente_nuevo(self):
+        toast = self.diseno.componentes[1]
+        self.assertEqual("toast", toast.nombre)
+        self.assertTrue(toast.nuevo)
+
+    def test_componente_existente_y_propiedades(self):
+        boton = self.diseno.componentes[0]
+        self.assertFalse(boton.nuevo)
+        self.assertEqual(
+            {"backgroundColor": "{colors.primary}", "rounded": "{rounded.sm}"}, dict(boton.propiedades)
+        )
+        self.assertIsInstance(boton, Componente)
+
+    def test_lee_los_estados(self):
+        self.assertEqual(1, len(self.diseno.estados))
+        self.assertIsInstance(self.diseno.estados[0], FilaTabla)
+        self.assertEqual("hover", self.diseno.estados[0].celdas["State"])
+
+    def test_las_secciones_se_indexan_por_titulo_normalizado(self):
+        self.assertIn("tokens — colors", self.diseno.secciones)
+        self.assertIn("do's and don'ts", self.diseno.secciones)
+
+    def test_titulos_en_otra_capitalizacion(self):
+        diseno = leer_diseno(DISENO.replace("## Tokens — Colors", "## TOKENS — colors"))
+        self.assertEqual(3, len(diseno.tokens["colors"]))
+
+    def test_texto_con_crlf(self):
+        diseno = leer_diseno(DISENO.replace("\n", "\r\n"))
+        self.assertEqual("aprobado", diseno.estado)
+        self.assertEqual("--color-primary", diseno.tokens["colors"][0].variable)
+        self.assertEqual("{colors.primary}", diseno.componentes[0].propiedades["backgroundColor"])
+
+    def test_sin_frontmatter_el_estado_queda_vacio(self):
+        self.assertEqual("", leer_diseno("## States\n").estado)
+
+    def test_texto_vacio(self):
+        diseno = leer_diseno("")
+        self.assertEqual((), diseno.componentes)
+        self.assertEqual({}, dict(diseno.tokens))
+
+
+class ReferenciasTest(unittest.TestCase):
+    def test_devuelve_los_pares_grupo_nombre(self):
+        self.assertEqual(
+            (("colors", "primary"), ("rounded", "sm")), referencias_de("{colors.primary} {rounded.sm}")
+        )
+
+    def test_sin_referencias(self):
+        self.assertEqual((), referencias_de("16px"))
+
+
+class TiposTest(unittest.TestCase):
+    def test_tipos_de_entrada_y_de_proyecto(self):
+        self.assertEqual(["prd", "spec", "tarea"], [t.value for t in TipoEntrada])
+        self.assertEqual(["nuevo", "existente"], [t.value for t in TipoProyecto])
+
+
+if __name__ == "__main__":
+    unittest.main()
