@@ -81,7 +81,8 @@ CAMPOS_ENCABEZADO: Tuple[str, ...] = (
     CAMPO_TITULO, CAMPO_AUTORA, CAMPO_FECHA, CAMPO_ESTADO,
     CAMPO_MODO, CAMPO_VERSION, CAMPO_ENTRADA,
 )
-VALORES_ESTADO: Tuple[str, ...] = ("borrador", "en-revision", "aprobado")
+ESTADO_EN_REVISION = "en-revision"
+VALORES_ESTADO: Tuple[str, ...] = ("borrador", ESTADO_EN_REVISION, "aprobado")
 VALORES_MODO: Tuple[str, ...] = ("ligero", "completo")
 VALORES_ENTRADA: Tuple[str, ...] = ("idea", "archivos", "prd-existente", "link")
 PATRON_VERSION = r"^\d+$"
@@ -220,7 +221,7 @@ COLUMNA_HISTORIAL_VERSION, COLUMNA_HISTORIAL_FECHA, COLUMNA_HISTORIAL_QUIEN, COL
 COLUMNA_HISTORIAL_ORIGEN, COLUMNA_HISTORIAL_REAPROBADO = COLUMNAS_HISTORIAL[5:]
 ORIGENES_HISTORIAL: Tuple[str, ...] = ("prd", "ux")
 VERSION_DESDE_LA_QUE_SE_EXIGE = 2
-ESTADO_EN_REVISION = VALORES_ESTADO[1]
+PRIMERA_VERSION = 1
 MOTIVO_SIN_REAPROBAR_APROBADO = "no tiene fecha en \"Reaprobado\" y el PRD está aprobado"
 MOTIVO_SIN_REAPROBAR_ANTERIOR = "no tiene fecha en \"Reaprobado\" y ya hay una versión posterior"
 MOTIVO_REAPROBADA_EN_REVISION = "tiene fecha en \"Reaprobado\" y el PRD sigue en revisión"

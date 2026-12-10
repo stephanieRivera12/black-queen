@@ -5,7 +5,7 @@ from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, aplicar
 from prd_validador.constantes import (
     COLUMNAS_HISTORIAL, ENCABEZADO_HISTORIAL, HST_01, HST_02, HST_03, HST_04, HST_05,
-    SEPARADOR_LINEAS, BARRA_TABLA,
+    NUMERO_SECCION_MERCADO, SEPARADOR_LINEAS, BARRA_TABLA,
 )
 from prd_validador.dominio.markdown import parsear
 from prd_validador.dominio.reglas.historial import filas_del_historial
@@ -125,6 +125,14 @@ class TestHistorial(unittest.TestCase):
         texto = prd_con_historial((FILA_1,))
         self.assertEqual(codigos(texto), [])
         self.assertEqual(len(filas_del_historial(parsear(texto))), 1)
+
+    def test_historial_antes_de_la_ultima_seccion_no_la_vacia(self):
+        base = leer_ejemplo()
+        cuerpo, _, mercado = base.partition("## 11. ")
+        historial = base[base.index(ENCABEZADO_HISTORIAL):]
+        texto = cuerpo + historial.rstrip() + "\n\n## 11. " + mercado.split(ENCABEZADO_HISTORIAL)[0]
+        seccion = parsear(texto).secciones[NUMERO_SECCION_MERCADO]
+        self.assertTrue(any("COMP-001" in linea.texto for linea in seccion.cuerpo))
 
     def test_filas_del_historial_sin_historial_es_vacio(self):
         texto = leer_ejemplo().split(ENCABEZADO_HISTORIAL)[0]

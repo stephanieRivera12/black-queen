@@ -9,16 +9,14 @@ from prd_validador.constantes import (
     COLUMNA_HISTORIAL_VERSION, COLUMNAS_HISTORIAL, ESPERADO_FECHA, ESPERADO_HISTORIAL_TEXTO,
     ESPERADO_UNO_DE, ESTADO_APROBADO, ESTADO_EN_REVISION, HST_01, HST_02, HST_03, HST_04, HST_05,
     MOTIVO_REAPROBADA_EN_REVISION, MOTIVO_SIN_REAPROBAR_ANTERIOR, MOTIVO_SIN_REAPROBAR_APROBADO,
-    ORIGENES_HISTORIAL, PATRON_VERSION, SEPARADOR_VALORES, VERSION_DESDE_LA_QUE_SE_EXIGE,
+    ORIGENES_HISTORIAL, PATRON_VERSION, PRIMERA_VERSION, SEPARADOR_VALORES, VERSION_DESDE_LA_QUE_SE_EXIGE,
 )
 from prd_validador.dominio.markdown import (
-    FilaTabla, error, es_fecha_valida, lineas_del_historial, tablas,
+    FilaTabla, Tabla, error, es_fecha_valida, lineas_del_historial, tablas,
 )
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
 
 Predicado = Callable[[str], bool]
-
-PRIMERA_VERSION = 1
 
 
 def _es_texto(valor: str) -> bool:
@@ -46,7 +44,7 @@ def _celda(fila: FilaTabla, columna: str) -> str:
     return fila.celdas.get(columna, CADENA_VACIA).strip()
 
 
-def _tabla_del_historial(doc: Documento):
+def _tabla_del_historial(doc: Documento) -> Optional[Tabla]:
     lineas = lineas_del_historial(doc)
     return None if lineas is None else next(iter(tablas(lineas)), None)
 

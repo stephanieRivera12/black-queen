@@ -192,13 +192,19 @@ def _posicion_del_historial(lineas: Sequence[Linea]) -> Optional[int]:
     )
 
 
+def _fin_de_la_ultima_seccion(lineas: Sequence[Linea], inicios: Sequence[int]) -> int:
+    """El historial corta la última sección solo si viene después de su cabecera."""
+    historial = _posicion_del_historial(lineas)
+    es_posterior = historial is not None and bool(inicios) and historial > inicios[-1]
+    return historial if es_posterior else len(lineas)
+
+
 def _agrupar_secciones(lineas: Sequence[Linea]) -> Mapping[int, Seccion]:
     cabeceras = _cabeceras(lineas)
     primera_linea = lineas[0].numero if lineas else 0
     inicios = tuple(cabecera.linea - primera_linea for cabecera in cabeceras)
     # `## Historial de cambios` no lleva número: cierra la última sección numerada.
-    fin_del_cuerpo = _posicion_del_historial(lineas)
-    fines = inicios[1:] + (len(lineas) if fin_del_cuerpo is None else fin_del_cuerpo,)
+    fines = inicios[1:] + (_fin_de_la_ultima_seccion(lineas, inicios),)
     secciones = tuple(
         Seccion(cabecera.numero, cabecera.titulo, cabecera.linea, lineas[inicio + 1:fin])
         for cabecera, inicio, fin in zip(cabeceras, inicios, fines)
