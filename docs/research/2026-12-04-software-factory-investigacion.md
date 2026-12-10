@@ -116,9 +116,9 @@ Cada hito se valida con un proyecto pequeño real antes de pasar al siguiente.
 | Hito | Qué se construye | Por qué en este orden |
 |---|---|---|
 | H0 | Plugin PRD (ya diseñado) | Ya está avanzado; es la entrada de todo |
-| H1 | **Contrato de construcción**: formato del paquete que sale de las fases humanas (spec, ADRs, contratos, `units.json` con criterios ejecutables y dependencias) | Es la frontera entre humano y agente; todo lo demás depende de él |
-| H2 | Fase de arquitectura (RFC, ADRs, diagramas, NFR con p95/p99) + base de conocimiento inicial (1 lenguaje, 1 arquitectura) | Produce el contrato |
-| H3 | Fase UX (HTML desktop y mobile) | Puede ir en paralelo con H2 |
+| H1 | Fase UX (HTML desktop y mobile) a partir del PRD | Segunda fase humana: al ver el producto aparecen los errores del PRD, y solo hay que corregir el PRD |
+| H2 | Fase de arquitectura (RFC, ADRs, diagramas, NFR con p95/p99) a partir del PRD y la UX + base de conocimiento inicial (1 lenguaje, 1 arquitectura) | Se decide sobre algo ya estable |
+| H3 | **Contrato de construcción**: paquete que sale de las fases humanas (spec, ADRs, contratos, `units.json` con criterios ejecutables y dependencias) | Es la frontera entre humano y agente; junta lo que H0–H2 ya producen de verdad |
 | H4 | **Un bucle autónomo, una unidad**: implementador TDD + sensores deterministas + hook `Stop` + estado en archivos; medir tokens | Es el corazón; mejor probarlo pequeño |
 | H5 | Revisores separados (spec, arquitectura, seguridad, rendimiento) + juez de alcance + límite de rondas + cola de preguntas | Calidad sin depender de la autoevaluación |
 | H6 | Paralelismo: agente líder + worktrees (Orca) + grafo de unidades; frontend y backend separados; integración E2E en Docker Compose / LocalStack | Escala cuando una unidad ya funciona sola |
@@ -142,6 +142,8 @@ Cada hito se valida con un proyecto pequeño real antes de pasar al siguiente.
 - La usuaria aprueba dato por dato; lo aprobado entra al `brief.md` como `B-001…` con su fuente. Permiso para buscar en la web una sola vez por sesión. "No hay datos públicos" es un resultado válido.
 - Entrevistas: se reutilizan `interview-script` y `summarize-interview` (ya instalados).
 - Se diseña en detalle después del núcleo del PRD.
+
+**Decisión (2026-12-09): orden UX → arquitectura → contrato.** La UX va antes que la arquitectura (como en la propuesta 3.0): si al ver las pantallas la usuaria descubre un error del PRD (por ejemplo, quería login con Google y no usuario y contraseña), solo se corrige el PRD, sin tocar RFC ni ADRs. El contrato de construcción pasa al final porque junta lo que las fases ya producen; cada fase deja IDs que apuntan al PRD para que el contrato los una sin traducir formatos.
 
 **Lessons, memoria y automejora** ya estaban en la propuesta 3.0 de la usuaria (hito H9). Formato propuesto para cada aprendizaje: síntoma, causa raíz, solución, archivos tocados; cada falla registrada se convierte en un caso de eval.
 
