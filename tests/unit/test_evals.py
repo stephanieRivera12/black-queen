@@ -365,6 +365,7 @@ class TestGradersDeUx(unittest.TestCase):
         self.assertFalse(coincide(caso, "historial-fila-2.md", PRD_UX.replace("| ux |  |", "| ux | 2026-12-11 |")))
         self.assertFalse(coincide(caso, "historial-fila-2.md", PRD_UX.replace("de usuario y contraseña a Google", "Google")))
         self.assertFalse(coincide(caso, "prd-version-2.md", PRD_UX.replace("version: 2", "version: 1")))
+        self.assertTrue(coincide(caso, "historial-fila-2.md", PRD_UX.replace("| de usuario", "| De usuario")))
 
     def test_choque_con_no_exige_el_prd_intacto(self):
         caso = "ux-choque-prd-no"
