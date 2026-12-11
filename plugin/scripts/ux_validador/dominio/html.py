@@ -180,6 +180,6 @@ class _Lector(HTMLParser):
 
 
 def _urls_de(atributo: str, valor: str) -> Tuple[str, ...]:
-    candidatos = valor.split(SEPARADOR_CANDIDATOS) if atributo == ATRIBUTO_SRCSET else (valor,)
-    urls = (candidato.split()[0] for candidato in candidatos if candidato.strip())
-    return tuple(urls)
+    if atributo != ATRIBUTO_SRCSET:
+        return (valor.strip(),) if valor.strip() else ()
+    return tuple(candidato.split()[0] for candidato in valor.split(SEPARADOR_CANDIDATOS) if candidato.strip())

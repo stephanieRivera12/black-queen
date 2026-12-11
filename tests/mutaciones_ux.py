@@ -66,3 +66,61 @@ CASOS_UX: Mapping[str, CasoUx] = {
 
 # Códigos que también se exigen en modo existente.
 CODIGOS_EN_MODO_EXISTENTE = ("UXD-01", "UXD-02", "UXD-05", "UXD-06")
+
+
+@dataclass(frozen=True)
+class CasoHtml:
+    pagina: str
+    mutacion: Mutacion
+    # código esperado -> marca de la línea en el texto mutado (PRIMERA_LINEA = la 1)
+    esperado: Mapping[str, object]
+
+
+ENLACE_TOKENS = '<link rel="stylesheet" href="../tokens.css">'
+VIEWPORT = '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
+PAGINA_INICIO = "prototipo/inicio.html"
+
+CASOS_UXP: Mapping[str, CasoHtml] = {
+    "UXP-01": CasoHtml(PAGINA_INICIO, Mutacion(VIEWPORT, ""), {"UXP-01": PRIMERA_LINEA}),
+    "UXP-02": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion(ENLACE_TOKENS, '<link rel="stylesheet" href="tokens.css">'),
+        {"UXP-02": PRIMERA_LINEA},
+    ),
+    "UXP-03:style": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion("h1, h2 { margin: 0 0 var(--space-md); color: var(--color-ink);",
+                 "h1, h2 { margin: 0 0 var(--space-md); color: #26301A;"),
+        {"UXP-03": ("<style>", 0)},
+    ),
+    "UXP-03:atributo": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion('<input class="campo" id="cliente"', '<input style="color: rgb(0 0 0 / 50%)" id="cliente"'),
+        {"UXP-03": ('id="cliente"', 0)},
+    ),
+    "UXP-04:script": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion(ENLACE_TOKENS, ENLACE_TOKENS + '<script src="https://cdn.x.com/a.js"></script>'),
+        {"UXP-04": ("cdn.x.com", 0)},
+    ),
+    "UXP-04:imagen": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion("<h1>Recordatorios de pago</h1>", '<h1>Recordatorios de pago</h1><img src="http://x.com/a.png">'),
+        {"UXP-04": ("http://x.com", 0)},
+    ),
+    "UXP-04:script-en-linea": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion("<h1>Recordatorios de pago</h1>", "<h1>Recordatorios de pago</h1><script>alert(1)</script>"),
+        {"UXP-04": ("alert(1)", 0)},
+    ),
+    "UXP-05": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion('href="tel:+34600000000"', 'href="javascript:alert(1)"'),
+        {"UXP-05": ("javascript:", 0)},
+    ),
+    "UXP-06": CasoHtml(
+        PAGINA_INICIO,
+        Mutacion('<a href="index.html">Mapa de pantallas</a>', '<a href="pantalla-que-no-existe.html">Mapa</a>'),
+        {"UXP-06": ("pantalla-que-no-existe", 0)},
+    ),
+}

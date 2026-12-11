@@ -136,6 +136,12 @@ UXD_03 = "UXD-03"
 UXD_04 = "UXD-04"
 UXD_05 = "UXD-05"
 UXD_06 = "UXD-06"
+UXP_01 = "UXP-01"
+UXP_02 = "UXP-02"
+UXP_03 = "UXP-03"
+UXP_04 = "UXP-04"
+UXP_05 = "UXP-05"
+UXP_06 = "UXP-06"
 
 MENSAJES_UX = {
     UXD_01: ("Falta la sección \"{seccion}\" de DESIGN.md",
@@ -148,6 +154,13 @@ MENSAJES_UX = {
              "Define ese token en su tabla o usa uno que exista"),
     UXD_06: ("La familia tipográfica \"{familia}\" no tiene Substitute",
              "Añade \"- **Substitute:** <alternativa libre>\" bajo esa familia"),
+    UXP_01: ("Falta <meta name=\"viewport\"> en la página",
+             "Añade <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> en el <head>"),
+    UXP_02: ("La página no enlaza {archivo}", "Añade <link rel=\"stylesheet\" href=\"{href}\"> en el <head>"),
+    UXP_03: ("Color suelto \"{color}\" fuera de :root", "Usa var(--...) con un token de DESIGN.md"),
+    UXP_04: ("{motivo}", "{arreglo}"),
+    UXP_05: ("Hay un javascript: en \"{url}\"", "Quita ese enlace o apunta a otra pantalla del prototipo"),
+    UXP_06: ("El enlace \"{url}\" {motivo}", "Apunta a una pantalla que exista dentro de {carpeta}"),
 }
 
 MOTIVO_TABLA_SIN_GRUPO = "Una tabla de tokens no está bajo ninguna subsección de su grupo"
@@ -212,3 +225,39 @@ ATRIBUTOS_URL_POR_ETIQUETA = {
     "base": (ATRIBUTO_HREF,),
 }
 PATRON_SEPARADOR_CUBRE = r"[\s,]+"
+
+# Reglas del HTML del prototipo.
+HOSTS_FUENTES_PERMITIDOS = ("fonts.googleapis.com", "fonts.gstatic.com", "fonts.bunny.net")
+SEPARADOR_HOSTS = ", "
+ESQUEMAS_NAVEGACION_PERMITIDOS = ("http", "https", "mailto", "tel")
+# Etiquetas que nunca cargan nada de fuera, ni siquiera de un host de fuentes.
+ETIQUETAS_SIN_EXTERNOS = ("iframe", "object", "embed", "base", ETIQUETA_META_REFRESH)
+ETIQUETA_CSS = "css"
+PATRON_COLOR_SUELTO = (
+    r"#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-f])|(?:rgba?|hsla?)\("
+)
+PATRON_BLOQUE_RAIZ = r":root\s*\{[^{}]*\}"
+PATRON_CUERPO_DE_REGLA = r"\{[^{}]*\}"
+PATRON_COMENTARIO_CSS = r"/\*.*?\*/"
+PATRON_ESCAPE_CSS = r"\\(?:([0-9a-fA-F]{1,6})[ \t\r\n\f]?|(.))"
+PATRONES_URL_EN_CSS = (
+    r"url\(\s*[\"']?([^\"')]*)[\"']?\s*\)",
+    r"@import\s+[\"']([^\"']+)[\"']",
+)
+PATRON_CONTROL_Y_ESPACIO = r"[\x00-\x20]"
+PATRON_URL_EXTERNA = r"^(?:[a-z][a-z0-9+.\-]*:|//)"
+PATRON_ESQUEMA_URL = r"^([a-z][a-z0-9+.\-]*):"
+PREFIJO_SIN_ESQUEMA = "//"
+ESQUEMA_JAVASCRIPT = "javascript:"
+BASE_HEXADECIMAL = 16
+CARACTER_REEMPLAZO = "\ufffd"
+CARACTER_BARRA_INVERTIDA = "\\"
+BARRA = "/"
+MOTIVO_SCRIPT_CON_SRC = "El script \"{url}\" no está permitido: el prototipo no lleva scripts"
+MOTIVO_RECURSO_EXTERNO = "El recurso externo \"{url}\" ({etiqueta}) no está permitido"
+ARREGLO_RECURSO_EXTERNO = "Usa solo archivos de la carpeta; las fuentes, solo de {hosts}"
+MOTIVO_SCRIPT_EN_LINEA = "Hay un script en la página; el prototipo no lleva scripts"
+ARREGLO_SCRIPT_EN_LINEA = "Quita el <script> o el atributo on...= que lo carga"
+MOTIVO_ENLACE_INEXISTENTE = "no existe"
+MOTIVO_ENLACE_FUERA = "sale de la carpeta del prototipo"
+MOTIVO_ENLACE_ESQUEMA = "usa un esquema que el prototipo no permite"
