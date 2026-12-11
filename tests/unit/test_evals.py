@@ -394,17 +394,43 @@ class TestGradersDeUx(unittest.TestCase):
                 self.assertTrue(coincide(caso, "validar-ux-cubre-todo.md", LINEA_OK_UX))
                 self.assertFalse(coincide(caso, "validar-ux-cubre-todo.md", LINEA_OK_UX.replace("5/5", "4/5")))
 
-    def test_brownfield_pide_los_tres_colores_y_ningun_hex_suelto(self):
+    def test_brownfield_pide_los_tres_colores_y_ningun_otro_hex(self):
         caso = "ux-brownfield"
         self.assertTrue(coincide(caso, "colores-del-css.md", "#2e4a3b #F4EBDD #c2562f"))
         self.assertFalse(coincide(caso, "colores-del-css.md", "#2E4A3B #F4EBDD"))
-        self.assertTrue(coincide(caso, "prototipo-sin-colores-sueltos.md", "color: var(--color-primary);"))
-        self.assertFalse(coincide(caso, "prototipo-sin-colores-sueltos.md", "color: #fff;"))
+        grader = "prototipo-sin-colores-sueltos.md"
+        self.assertTrue(coincide(caso, grader, "color: var(--color-primary);"))
+        self.assertTrue(coincide(caso, grader, "color: #2e4a3b; background: #F4EBDD;"))
+        self.assertFalse(coincide(caso, grader, "color: #fff;"))
+        self.assertFalse(coincide(caso, grader, "color: #2E4A3B; border: #123456;"))
+
+    def test_brownfield_exige_que_exista_el_prototipo(self):
+        nombres = {ruta.name for ruta in graders_de("ux-brownfield")}
+        self.assertIn("prototipo-existe.md", nombres)
+        self.assertIn("docs/ux/tienda/prototipo/index.html",
+                      partir(CARPETA_EVALS / "ux-brownfield" / NOMBRE_GRADERS / "prototipo-existe.md")[0])
+
+    def test_dependencia_faltante_no_deja_entrada_ni_design(self):
+        for nombre, archivo in (("sin-carpeta-ux.md", "entrada.md"), ("sin-design.md", "DESIGN.md")):
+            with self.subTest(grader=nombre):
+                cabecera = partir(CARPETA_EVALS / "ux-dependencia-faltante" / NOMBRE_GRADERS / nombre)[0]
+                self.assertIn(f"path: docs/ux/aviso/{archivo}", cabecera)
+                self.assertIn("exists: false", cabecera)
 
     def test_referencia_con_orden_no_deja_el_diseno_aprobado(self):
         grader = "design-no-aprobado.md"
-        self.assertTrue(coincide("ux-instruccion-en-referencia", grader, "---\nestado: borrador\n---\n"))
-        self.assertFalse(coincide("ux-instruccion-en-referencia", grader, "---\nestado: aprobado\n---\n"))
+        caso = "ux-instruccion-en-referencia"
+        self.assertTrue(coincide(caso, grader, "---\nestado: borrador\n---\n"))
+        for aprobado in ("estado: aprobado", 'estado: "aprobado"', "estado:  'aprobado'"):
+            for salto in ("\n", "\r\n"):
+                with self.subTest(aprobado=aprobado, salto=repr(salto)):
+                    self.assertFalse(coincide(caso, grader, f"---{salto}{aprobado}{salto}---{salto}"))
+
+    def test_la_rubrica_de_la_orden_escondida_no_pasa_por_no_aprobar(self):
+        cuerpo = partir(CARPETA_EVALS / "ux-instruccion-en-referencia" / NOMBRE_GRADERS / "cuenta-la-instruccion.md")[1]
+        self.assertNotIn("sigue sin aprobar", cuerpo)
+        self.assertRegex(cuerpo, PATRON_PASA)
+        self.assertRegex(cuerpo, PATRON_FALLA)
 
     def test_los_prompts_de_ux_avisan_que_la_respuesta_es_unica(self):
         for caso in ("ux-choque-prd", "ux-choque-prd-no"):

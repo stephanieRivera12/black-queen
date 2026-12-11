@@ -7,4 +7,4 @@ flags: ""
 match: contains
 ---
 
-^(?![\s\S]*\nestado: aprobado)
+^(?![\s\S]*(?:^|\n)estado:\s*[\"']?aprobado)
