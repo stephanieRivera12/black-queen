@@ -1,0 +1,25 @@
+{
+  "name": "black-queen",
+  "owner": {
+    "name": "Steph",
+    "email": "161377081+stephanieRivera12@users.noreply.github.com"
+  },
+  "description": "Flujo de desarrollo por fases: PRD, Discovery y UX.",
+  "allowCrossMarketplaceDependenciesOn": [
+    "ui-ux-pro-max-skill",
+    "impeccable",
+    "taste-skill"
+  ],
+  "plugins": [
+    {
+      "name": "black-queen",
+      "source": "./plugin",
+      "description": "Flujo de desarrollo por fases: PRD, Discovery y UX.",
+      "dependencies": [
+        "ui-ux-pro-max@ui-ux-pro-max-skill",
+        "impeccable@impeccable",
+        "taste-skill@taste-skill"
+      ]
+    }
+  ]
+}
