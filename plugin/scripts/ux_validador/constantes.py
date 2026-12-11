@@ -327,3 +327,10 @@ MOTIVO_CUBRE_DESCONOCIDO = "{pantalla} cubre \"{id}\", que no existe o no está 
 ARREGLO_CUBRE_DESCONOCIDO = "Usa un ID que exista, escrito en mayúsculas, como US-001"
 MOTIVO_PANTALLA_SIN_CUBRE = "La pantalla {pantalla} no tiene data-cubre"
 ARREGLO_PANTALLA_SIN_CUBRE = "Añade data-cubre=\"US-001 ...\" al <body> con lo que resuelve esa pantalla"
+MOTIVO_ITEM_MAL_FORMADO = "El item \"{id}\" del pedido no tiene el formato \"- T-NNN — texto\""
+ARREGLO_ITEM_MAL_FORMADO = "Escribe el ID con tres dígitos, como T-001, seguido de \" — \" y el texto"
+PREFIJO_ITEM_PEDIDO = "- T-"
+PATRON_ID_DE_ITEM = r"^- (\S+)"
+SEPARADOR_RUTA = "/"
+SEGMENTOS_NEUTROS = ("", ".")
+PASO_PROFUNDIDAD = 1

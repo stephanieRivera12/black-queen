@@ -7,7 +7,7 @@ from prd_validador.dominio.markdown import parsear
 from ux_validador.dominio.cobertura import Entrada, ids_disponibles, leer_entrada
 from ux_validador.dominio.html import leer_pagina
 from ux_validador.dominio.reglas.cobertura import reglas_cobertura
-from ux_validador.dominio.reglas.entrada import reglas_entrada
+from ux_validador.dominio.reglas.entrada import _sale_del_proyecto, reglas_entrada
 from ux_validador.dominio.tipos import TipoEntrada, TipoProyecto
 
 CABECERA = "---\ntipo: {tipo}\n{fuente}proyecto: nuevo\nfecha: 2026-12-09\n---\n"
@@ -98,6 +98,36 @@ class LeerEntradaTest(unittest.TestCase):
         cuerpo = "\n## Dirección de diseño\n- T-001 — no es del pedido\n"
         _, errores = leer_entrada(entrada_texto(cuerpo=cuerpo))
         self.assertEqual(["UXE-03"], codigos(errores))
+
+
+class SaleDelProyectoTest(unittest.TestCase):
+    def test_rutas_que_escapan(self):
+        for ruta in ("../x", "/etc/x", "docs/../../x", "\\\\s\\x", "C:\\x", "..\\x", "", "."):
+            with self.subTest(ruta=ruta):
+                self.assertTrue(_sale_del_proyecto(ruta))
+
+    def test_rutas_que_se_quedan(self):
+        for ruta in ("docs/prd/prd.md", "./docs/a.md", "docs/../a.md"):
+            with self.subTest(ruta=ruta):
+                self.assertFalse(_sale_del_proyecto(ruta))
+
+
+class PedidoMalFormadoTest(unittest.TestCase):
+    def test_item_con_id_mal_formado_es_uxe_03_en_su_linea_con_el_id(self):
+        for malo in ("T-0002", "T-1"):
+            with self.subTest(malo=malo):
+                cuerpo = f"\n## Pedido\n- T-001 — a\n- {malo} — b\n"
+                _, errores = leer_entrada(entrada_texto(cuerpo=cuerpo))
+                self.assertEqual([("UXE-03", 9)], [(e.codigo, e.linea) for e in errores])
+                self.assertIn(malo, errores[0].mensaje)
+
+
+class LineaDeFuenteTest(unittest.TestCase):
+    def test_uxe_02_usa_la_linea_de_fuente(self):
+        texto = entrada_texto(tipo="prd", fuente="fuente: ../x.md\n", cuerpo="")
+        entrada, _ = leer_entrada(texto)
+        errores = reglas_entrada(entrada, None, siempre)
+        self.assertEqual([("UXE-02", 3)], [(e.codigo, e.linea) for e in errores])
 
 
 class ReglasEntradaTest(unittest.TestCase):

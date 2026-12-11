@@ -14,7 +14,7 @@ from ux_validador.constantes import (
     ARREGLO_ENTRADA_CAMPO, ARREGLO_ENTRADA_FECHA, ARREGLO_ENTRADA_SIN_FRONTMATTER, ARREGLO_ENTRADA_SIN_FUENTE,
     ARREGLO_PEDIDO_SALTO, ARREGLO_PEDIDO_VACIO, CAMPO_FECHA, CAMPO_FUENTE, CAMPO_PROYECTO, CAMPO_TIPO,
     FORMATO_ID_TAREA, MOTIVO_ENTRADA_CAMPO_INVALIDO, MOTIVO_ENTRADA_SIN_FRONTMATTER, MOTIVO_ENTRADA_SIN_FUENTE,
-    MOTIVO_PEDIDO_SALTO, MOTIVO_PEDIDO_VACIO, PATRON_ITEM_PEDIDO, PREFIJO_OBLIGATORIO_PRD, PREFIJO_TAREA,
+    MOTIVO_PEDIDO_SALTO, MOTIVO_ITEM_MAL_FORMADO, ARREGLO_ITEM_MAL_FORMADO, MOTIVO_PEDIDO_VACIO, PATRON_ID_DE_ITEM, PATRON_ITEM_PEDIDO, PREFIJO_ITEM_PEDIDO, PREFIJO_TAREA,
     PREFIJO_TITULO, PREFIJOS_CUBRE_PRD, PRIMER_NUMERO_TAREA, PRIMERA_LINEA_ARCHIVO, SEPARADOR_CRLF,
     SEPARADOR_LF, SEPARADOR_PERMITIDOS, TITULO_PEDIDO, UXE_01, UXE_02, UXE_03,
 )
@@ -29,6 +29,7 @@ class Entrada:
     fuente: Optional[str]
     pedido: Tuple[IdCobertura, ...]
     linea_por_id: Mapping[str, int]
+    linea_fuente: int = PRIMERA_LINEA_ARCHIVO
 
 
 def leer_entrada(texto: str) -> Tuple[Optional[Entrada], Tuple[ErrorValidacion, ...]]:
@@ -39,7 +40,8 @@ def leer_entrada(texto: str) -> Tuple[Optional[Entrada], Tuple[ErrorValidacion, 
     if errores:
         return None, errores
     entrada = _armar_entrada(documento)
-    return entrada, (*_errores_de_fuente(entrada), *_errores_de_pedido(entrada))
+    malformados = _errores_de_items_mal_formados(documento)
+    return entrada, (*_errores_de_fuente(entrada), *malformados, *_errores_de_pedido(entrada))
 
 
 def ids_disponibles(
@@ -96,6 +98,7 @@ def _armar_entrada(documento: Documento) -> Entrada:
         tipo=TipoEntrada(encabezado[CAMPO_TIPO]),
         proyecto=TipoProyecto(encabezado[CAMPO_PROYECTO]),
         fuente=encabezado.get(CAMPO_FUENTE) or None,
+        linea_fuente=_linea_de_campo(documento, CAMPO_FUENTE),
         pedido=tuple(IdCobertura(linea[0]) for linea in pedido),
         linea_por_id={identificador: numero for identificador, numero in reversed(pedido)},
     )
@@ -116,6 +119,22 @@ def _lineas_del_pedido(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
 def _items_del_pedido(lineas: Sequence[Linea]) -> Tuple[Tuple[str, int], ...]:
     coincidencias = ((re.match(PATRON_ITEM_PEDIDO, linea.texto.rstrip()), linea.numero) for linea in _lineas_del_pedido(lineas))
     return tuple((coincidencia.group(1), numero) for coincidencia, numero in coincidencias if coincidencia)
+
+
+def _errores_de_items_mal_formados(documento: Documento) -> Tuple[ErrorValidacion, ...]:
+    lineas = _lineas_del_pedido(documento.lineas[documento.linea_fin_encabezado:])
+    malas = tuple(
+        linea for linea in lineas
+        if linea.texto.startswith(PREFIJO_ITEM_PEDIDO) and not re.match(PATRON_ITEM_PEDIDO, linea.texto.rstrip())
+    )
+    return tuple(_error_de_item(linea) for linea in malas)
+
+
+def _error_de_item(linea: Linea) -> ErrorValidacion:
+    identificador = re.match(PATRON_ID_DE_ITEM, linea.texto).group(1)
+    return error_ux(
+        UXE_03, linea.numero, motivo=MOTIVO_ITEM_MAL_FORMADO.format(id=identificador), arreglo=ARREGLO_ITEM_MAL_FORMADO,
+    )
 
 
 def _id_tarea(numero: int) -> str:
@@ -150,7 +169,7 @@ def _errores_de_pedido(entrada: Entrada) -> Tuple[ErrorValidacion, ...]:
 def _errores_de_fuente(entrada: Entrada) -> Tuple[ErrorValidacion, ...]:
     if entrada.tipo is not TipoEntrada.PRD or entrada.fuente:
         return ()
-    return (error_ux(UXE_02, PRIMERA_LINEA_ARCHIVO, motivo=MOTIVO_ENTRADA_SIN_FUENTE, arreglo=ARREGLO_ENTRADA_SIN_FUENTE),)
+    return (error_ux(UXE_02, entrada.linea_fuente, motivo=MOTIVO_ENTRADA_SIN_FUENTE, arreglo=ARREGLO_ENTRADA_SIN_FUENTE),)
 
 
 # --- IDs del PRD --------------------------------------------------------------------------------
