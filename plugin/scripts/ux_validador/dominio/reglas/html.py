@@ -14,10 +14,10 @@ from prd_validador.dominio.tipos import ErrorValidacion
 from ux_validador.constantes import (
     ARCHIVO_TOKENS, ARREGLO_RECURSO_EXTERNO, ARREGLO_SCRIPT_EN_LINEA, BARRA, BASE_HEXADECIMAL,
     CARACTER_BARRA_INVERTIDA, CARACTER_REEMPLAZO, ESQUEMA_JAVASCRIPT, ESQUEMAS_NAVEGACION_PERMITIDOS,
-    ETIQUETA_CSS, ETIQUETA_ENLACE_RECURSO, ETIQUETA_SCRIPT, ETIQUETAS_SIN_EXTERNOS, HOSTS_FUENTES_PERMITIDOS,
+    ETIQUETA_CSS, ETIQUETA_ENLACE_RECURSO, ETIQUETA_SCRIPT, ETIQUETAS_LOCALES_COMPROBADAS, ETIQUETAS_SIN_EXTERNOS, HOSTS_FUENTES_PERMITIDOS,
     LINEA_ARCHIVO, MOTIVO_ENLACE_ESQUEMA, MOTIVO_ENLACE_FUERA, MOTIVO_ENLACE_INEXISTENTE, MOTIVO_RECURSO_EXTERNO,
     MOTIVO_SCRIPT_CON_SRC, MOTIVO_SCRIPT_EN_LINEA, PATRON_BLOQUE_RAIZ, PATRON_COLOR_SUELTO, PATRON_COMENTARIO_CSS,
-    PATRON_CONTROL_Y_ESPACIO, PATRON_CUERPO_DE_REGLA, PATRON_ESCAPE_CSS, PATRON_ESQUEMA_URL, PATRON_URL_EXTERNA,
+    PATRON_CADENA_CSS, PATRON_CONTROL_Y_ESPACIO, PATRON_CUERPO_DE_REGLA, PATRON_IMAGE_SET, PATRON_ESCAPE_CSS, PATRON_ESQUEMA_URL, PATRON_URL_EXTERNA,
     PATRONES_URL_EN_CSS, PREFIJO_SIN_ESQUEMA, SEPARADOR_HOSTS, UXP_01, UXP_02, UXP_03, UXP_04, UXP_05, UXP_06,
 )
 from ux_validador.dominio.errores import error_ux
@@ -85,13 +85,16 @@ def _destino(carpeta_de_pagina: Path, url: str) -> Path:
     return Path(os.path.normpath(carpeta_de_pagina / ruta))
 
 
-def _enlaza_tokens(pagina: Pagina, carpeta: CarpetaUx) -> bool:
+def _es_enlace_a_tokens(recurso: Recurso, pagina: Pagina, carpeta: CarpetaUx) -> bool:
     esperado = Path(os.path.normpath(carpeta / ARCHIVO_TOKENS))
-    return any(
+    return (
         recurso.etiqueta == ETIQUETA_ENLACE_RECURSO and not _es_externa(_normalizar(recurso.url))
         and _destino(pagina.ruta.parent, recurso.url) == esperado
-        for recurso in pagina.recursos
     )
+
+
+def _enlaza_tokens(pagina: Pagina, carpeta: CarpetaUx) -> bool:
+    return any(_es_enlace_a_tokens(recurso, pagina, carpeta) for recurso in pagina.recursos)
 
 
 def _sin_tokens(pagina: Pagina, carpeta: CarpetaUx) -> Iterable[ErrorValidacion]:
@@ -122,12 +125,21 @@ def _colores_sueltos(pagina: Pagina) -> Iterable[ErrorValidacion]:
 
 # --- UXP-04 y UXP-05 ----------------------------------------------------------------------------
 
+def _urls_de_image_set(css: str) -> Tuple[str, ...]:
+    conjuntos = (conjunto.group(0) for conjunto in re.finditer(PATRON_IMAGE_SET, css, re.IGNORECASE))
+    return tuple(cadena for conjunto in conjuntos for cadena in re.findall(PATRON_CADENA_CSS, conjunto))
+
+
+def _urls_de_css(css: str) -> Tuple[str, ...]:
+    de_patrones = (url for patron in PATRONES_URL_EN_CSS for url in re.findall(patron, css, re.IGNORECASE))
+    return tuple(de_patrones) + _urls_de_image_set(css)
+
+
 def _recursos_de_css(pagina: Pagina) -> Tuple[Recurso, ...]:
     return tuple(
         Recurso(ETIQUETA_CSS, url.strip(), bloque.linea)
         for bloque in pagina.estilos
-        for patron in PATRONES_URL_EN_CSS
-        for url in re.findall(patron, _limpiar_css(bloque.texto), re.IGNORECASE)
+        for url in _urls_de_css(_limpiar_css(bloque.texto))
         if url.strip()
     )
 
@@ -194,9 +206,19 @@ class _Navegacion:
         return None if self.existe(destino) else MOTIVO_ENLACE_INEXISTENTE
 
 
+def _recursos_locales(pagina: Pagina, carpeta: CarpetaUx) -> Tuple[Recurso, ...]:
+    return tuple(
+        recurso for recurso in pagina.recursos
+        if recurso.etiqueta in ETIQUETAS_LOCALES_COMPROBADAS
+        and not _es_externa(_normalizar(recurso.url))
+        and not _es_enlace_a_tokens(recurso, pagina, carpeta)
+    )
+
+
 def _enlaces_rotos(pagina: Pagina, carpeta: CarpetaUx, existe: Existe) -> Iterable[ErrorValidacion]:
     navegacion = _Navegacion(pagina.ruta.parent, Path(os.path.normpath(carpeta)), existe)
-    motivos = ((enlace, navegacion.motivo(enlace.url)) for enlace in pagina.enlaces)
+    comprobables = pagina.enlaces + _recursos_locales(pagina, carpeta)
+    motivos = ((enlace, navegacion.motivo(enlace.url)) for enlace in comprobables)
     return (
         error_ux(UXP_06, enlace.linea, url=enlace.url, motivo=motivo, carpeta=carpeta)
         for enlace, motivo in motivos if motivo

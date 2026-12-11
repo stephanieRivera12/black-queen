@@ -203,6 +203,10 @@ ATRIBUTO_ESTILO = "style"
 ATRIBUTO_SRC = "src"
 ATRIBUTO_SRCSET = "srcset"
 ATRIBUTO_POSTER = "poster"
+ATRIBUTO_ACCION = "action"
+ATRIBUTO_ACCION_BOTON = "formaction"
+ATRIBUTO_HREF_XLINK = "xlink:href"
+ATRIBUTO_PING = "ping"
 ATRIBUTO_DATA = "data"
 ATRIBUTO_HTTP_EQUIV = "http-equiv"
 ETIQUETA_SCRIPT = "script"
@@ -223,6 +227,11 @@ ATRIBUTOS_URL_POR_ETIQUETA = {
     "object": (ATRIBUTO_DATA,),
     "embed": (ATRIBUTO_SRC,),
     "base": (ATRIBUTO_HREF,),
+    "form": (ATRIBUTO_ACCION,),
+    "button": (ATRIBUTO_ACCION_BOTON,),
+    "input": (ATRIBUTO_ACCION_BOTON,),
+    "use": (ATRIBUTO_HREF, ATRIBUTO_HREF_XLINK),
+    ETIQUETA_NAVEGACION: (ATRIBUTO_PING,),
 }
 PATRON_SEPARADOR_CUBRE = r"[\s,]+"
 
@@ -231,7 +240,9 @@ HOSTS_FUENTES_PERMITIDOS = ("fonts.googleapis.com", "fonts.gstatic.com", "fonts.
 SEPARADOR_HOSTS = ", "
 ESQUEMAS_NAVEGACION_PERMITIDOS = ("http", "https", "mailto", "tel")
 # Etiquetas que nunca cargan nada de fuera, ni siquiera de un host de fuentes.
-ETIQUETAS_SIN_EXTERNOS = ("iframe", "object", "embed", "base", ETIQUETA_META_REFRESH)
+ETIQUETAS_SIN_EXTERNOS = (
+    "iframe", "object", "embed", "base", "form", "button", "input", "use", ETIQUETA_NAVEGACION, ETIQUETA_META_REFRESH,
+)
 ETIQUETA_CSS = "css"
 PATRON_COLOR_SUELTO = (
     r"#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-f])|(?:rgba?|hsla?)\("
@@ -261,3 +272,7 @@ ARREGLO_SCRIPT_EN_LINEA = "Quita el <script> o el atributo on...= que lo carga"
 MOTIVO_ENLACE_INEXISTENTE = "no existe"
 MOTIVO_ENLACE_FUERA = "sale de la carpeta del prototipo"
 MOTIVO_ENLACE_ESQUEMA = "usa un esquema que el prototipo no permite"
+# Recursos locales cuya existencia se comprueba como la de un enlace.
+ETIQUETAS_LOCALES_COMPROBADAS = ("img", "link", "source")
+PATRON_IMAGE_SET = r"image-set\((?:[^()]|\([^()]*\))*\)"
+PATRON_CADENA_CSS = r"[\"']([^\"']+)[\"']"

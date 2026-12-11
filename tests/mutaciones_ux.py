@@ -85,7 +85,7 @@ CASOS_UXP: Mapping[str, CasoHtml] = {
     "UXP-02": CasoHtml(
         PAGINA_INICIO,
         Mutacion(ENLACE_TOKENS, '<link rel="stylesheet" href="tokens.css">'),
-        {"UXP-02": PRIMERA_LINEA},
+        {"UXP-02": PRIMERA_LINEA, "UXP-06": ('href="tokens.css"', 0)},
     ),
     "UXP-03:style": CasoHtml(
         PAGINA_INICIO,

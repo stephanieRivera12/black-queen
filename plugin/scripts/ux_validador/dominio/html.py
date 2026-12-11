@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from prd_validador.constantes import CADENA_VACIA
 from ux_validador.constantes import (
     ATRIBUTO_CONTENIDO, ATRIBUTO_CUBRE, ATRIBUTO_ESTILO, ATRIBUTO_HREF, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_NOMBRE,
-    ATRIBUTO_REL, ATRIBUTO_SRC, ATRIBUTO_SRCSET, ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO,
+    ATRIBUTO_PING, ATRIBUTO_REL, ATRIBUTO_SRC, ATRIBUTO_SRCSET, ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO,
     ETIQUETA_META, ETIQUETA_META_REFRESH, ETIQUETA_NAVEGACION, ETIQUETA_SCRIPT, META_ESTADO, META_REFRESH,
     META_VIEWPORT, PATRON_SEPARADOR_CUBRE, PATRON_URL_REFRESH, PREFIJO_EVENTO, SEPARADOR_CANDIDATOS,
 )
@@ -180,6 +180,8 @@ class _Lector(HTMLParser):
 
 
 def _urls_de(atributo: str, valor: str) -> Tuple[str, ...]:
+    if atributo == ATRIBUTO_PING:
+        return tuple(valor.split())
     if atributo != ATRIBUTO_SRCSET:
         return (valor.strip(),) if valor.strip() else ()
     return tuple(candidato.split()[0] for candidato in valor.split(SEPARADOR_CANDIDATOS) if candidato.strip())

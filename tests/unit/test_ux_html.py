@@ -259,7 +259,7 @@ class ViewportYTokensTest(unittest.TestCase):
         bien = '<meta name="viewport" content="x"><link rel="stylesheet" href="tokens.css">'
         mal = '<meta name="viewport" content="x"><link rel="stylesheet" href="../tokens.css">'
         self.assertEqual((), errores_del_texto(bien, catalogo))
-        self.assertEqual({"UXP-02"}, {e.codigo for e in errores_del_texto(mal, catalogo)})
+        self.assertIn("UXP-02", {e.codigo for e in errores_del_texto(mal, catalogo)})
 
     def test_enlazar_otro_tokens_css_no_cuenta(self):
         for href in ("otro/tokens.css", "https://fonts.googleapis.com/tokens.css", "../../tokens.css"):
@@ -287,7 +287,7 @@ class RecursosExternosTest(unittest.TestCase):
             '<img src="http://x.com/a.png">',
             '<img src="\\\\x.com/a.png">',
             '<img src="ht&#9;tps://x.com/a.png">',
-            '<img srcset="a.png 1x, https://x.com/b.png 2x">',
+            '<img srcset="https://x.com/b.png 2x">',
             '<link rel="icon" href="https://evil.com/x.ico">',
             '<link rel="preload" href="https://fonts.googleapis.com.evil.com/a">',
             '<link rel="stylesheet" href="https://fonts.googleapis.com@evil.com/a.css">',
@@ -316,7 +316,7 @@ class RecursosExternosTest(unittest.TestCase):
                 self.assertEqual(set(), codigos_de(caso))
 
     def test_recursos_locales_pasan(self):
-        casos = ('<img src="imagen.png">', '<style>a { background: url(fondo.png) }</style>',
+        casos = ('<style>a { background: url(fondo.png) }</style>',
                  '<iframe src="inicio.html"></iframe>', '<p style="color: var(--color-ink)">x</p>')
         for caso in casos:
             with self.subTest(caso):
@@ -333,6 +333,83 @@ class RecursosExternosTest(unittest.TestCase):
     def test_el_mensaje_nombra_el_recurso(self):
         (error,) = (e for e in errores_del_texto(CABECERA + '<img src="http://x.com/a.png">'))
         self.assertIn("http://x.com/a.png", error.mensaje)
+
+
+class CargasExternasRestantesTest(unittest.TestCase):
+    def test_lector_captura_los_atributos_que_cargan_o_envian(self):
+        texto = (
+            '<form action="https://x.com/a"></form><button formaction="//x.com/b"></button>'
+            '<input formaction="https://x.com/c"><svg><use href="https://x.com/d#i"></use>'
+            '<use xlink:href="https://x.com/e#i"></use></svg><a href="ok.html" ping="https://x.com/p https://y.com/q">x</a>'
+        )
+        urls = {(r.etiqueta, r.url) for r in pagina(texto).recursos}
+        self.assertEqual({
+            ("form", "https://x.com/a"), ("button", "//x.com/b"), ("input", "https://x.com/c"),
+            ("use", "https://x.com/d#i"), ("use", "https://x.com/e#i"),
+            ("a", "https://x.com/p"), ("a", "https://y.com/q"),
+        }, urls)
+
+    def test_esos_atributos_externos_son_uxp_04(self):
+        casos = (
+            '<form action="https://x.com/a"></form>',
+            '<button formaction="//x.com/b"></button>',
+            '<input formaction="https://x.com/c">',
+            '<svg><use href="https://x.com/d#i"></use></svg>',
+            '<svg><use xlink:href="https://x.com/e#i"></use></svg>',
+            '<a href="inicio.html" ping="https://x.com/p">x</a>',
+            '<form action="https://fonts.googleapis.com/x"></form>',
+        )
+        existentes = EXISTENTES | {PANTALLA.parent / "inicio.html"}
+        for caso in casos:
+            with self.subTest(caso):
+                errores = errores_del_texto(CABECERA + caso, existentes=existentes)
+                self.assertEqual({"UXP-04"}, {e.codigo for e in errores})
+
+    def test_form_y_use_locales_pasan(self):
+        casos = ('<form action=""></form>', '<form action="#"></form>', '<svg><use href="#icono"></use></svg>')
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(set(), codigos_de(caso))
+
+    def test_formaction_con_javascript_es_uxp_05(self):
+        self.assertEqual({"UXP-05"}, codigos_de('<button formaction="javascript:alert(1)"></button>'))
+
+    def test_image_set_con_cadenas_sueltas_es_uxp_04(self):
+        casos = (
+            '<style>a { background: image-set("https://x.com/a.png" 1x) }</style>',
+            "<style>a { background: image-set('//x.com/a.png' 1x, 'b.png' 2x) }</style>",
+            '<style>a { background: -webkit-image-set(url(a.png) 1x, "http://x.com/b.png" 2x) }</style>',
+            '<p style="background: image-set(\'https://x.com/a.png\' 1x)"></p>',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual({"UXP-04"}, codigos_de(caso))
+
+    def test_image_set_local_pasa(self):
+        self.assertEqual(set(), codigos_de('<style>a { background: image-set("a.png" 1x, "b.png" 2x) }</style>'))
+
+    def test_recurso_local_inexistente_o_fuera_es_uxp_06(self):
+        casos = (
+            '<img src="falta.png">', '<link rel="stylesheet" href="falta.css">', '<picture><source src="falta.webp"></picture>',
+            '<img src="../../fuera.png">', '<img src="/etc/passwd">', '<img srcset="falta.png 1x">',
+            '<link rel="icon" href="..%2f..%2ffuera.ico">',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual({"UXP-06"}, codigos_de(caso))
+
+    def test_recurso_local_existente_pasa(self):
+        existentes = EXISTENTES | {PANTALLA.parent / "foto.png"}
+        texto = CABECERA + '<img src="foto.png"><img src="foto.png?v=2"><img src="#"><a href="foto.png">x</a>'
+        self.assertEqual((), errores_del_texto(texto, existentes=existentes))
+
+    def test_el_enlace_a_tokens_no_se_comprueba_dos_veces(self):
+        sin_tokens = EXISTENTES - {CARPETA / "tokens.css"}
+        self.assertEqual((), errores_del_texto(CABECERA, existentes=sin_tokens))
+
+    def test_recurso_externo_no_duplica_con_uxp_06(self):
+        self.assertEqual({"UXP-04"}, codigos_de('<img src="data:image/png;base64,AAAA">'))
+        self.assertEqual({"UXP-04"}, codigos_de('<img src="blob:https://x.com/1">'))
 
 
 class EnlacesTest(unittest.TestCase):
