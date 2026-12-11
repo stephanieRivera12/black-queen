@@ -32,7 +32,7 @@ def _paso(segmento: str) -> int:
     return -PASO_PROFUNDIDAD if segmento == SEGMENTO_PADRE else PASO_PROFUNDIDAD
 
 
-def _sale_del_proyecto(fuente: str) -> bool:
+def sale_del_proyecto(fuente: str) -> bool:
     """Pliega los segmentos a mano: sin os.path, para que dé lo mismo en cualquier sistema."""
     unificada = fuente.replace(CARACTER_BARRA_INVERTIDA, BARRA)
     if unificada.startswith(BARRA) or re.match(PATRON_RUTA_CON_UNIDAD, unificada):
@@ -43,7 +43,7 @@ def _sale_del_proyecto(fuente: str) -> bool:
 
 
 def _errores_de_ruta(fuente: str, linea: int, existe: ExisteFuente) -> Tuple[ErrorValidacion, ...]:
-    if _sale_del_proyecto(fuente):
+    if sale_del_proyecto(fuente):
         return (error_ux(
             UXE_02, linea, motivo=MOTIVO_FUENTE_FUERA.format(fuente=fuente), arreglo=ARREGLO_FUENTE_FUERA,
         ),)

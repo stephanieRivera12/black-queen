@@ -1,6 +1,8 @@
 """Constantes del paquete ux_validador."""
 from __future__ import annotations
 
+from pathlib import Path
+
 TIPO_ENTRADA_PRD = "prd"
 TIPO_ENTRADA_SPEC = "spec"
 TIPO_ENTRADA_TAREA = "tarea"
@@ -136,6 +138,7 @@ UXD_03 = "UXD-03"
 UXD_04 = "UXD-04"
 UXD_05 = "UXD-05"
 UXD_06 = "UXD-06"
+UXD_07 = "UXD-07"
 UXP_01 = "UXP-01"
 UXP_02 = "UXP-02"
 UXP_03 = "UXP-03"
@@ -160,6 +163,8 @@ MENSAJES_UX = {
              "Define ese token en su tabla o usa uno que exista"),
     UXD_06: ("La familia tipográfica \"{familia}\" no tiene Substitute",
              "Añade \"- **Substitute:** <alternativa libre>\" bajo esa familia"),
+    UXD_07: ("tokens.css no existe o no coincide con DESIGN.md",
+             "No lo edites a mano: la puerta lo regenera desde DESIGN.md al terminar el diseñador"),
     UXP_01: ("Falta <meta name=\"viewport\"> en la página",
              "Añade <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> en el <head>"),
     UXP_02: ("La página no enlaza {archivo}", "Añade <link rel=\"stylesheet\" href=\"{href}\"> en el <head>"),
@@ -334,3 +339,28 @@ PATRON_ID_DE_ITEM = r"^- (\S+)"
 SEPARADOR_RUTA = "/"
 SEGMENTOS_NEUTROS = ("", ".")
 PASO_PROFUNDIDAD = 1
+
+# Carpeta de UX, éxito y lectura de archivos.
+SUFIJO_AGENTE_DISENADOR = "disenador-ux"
+RUTA_PUNTERO_UX = Path("docs/ux/.ux-activo.json")
+ARCHIVO_ENTRADA = "entrada.md"
+ARCHIVO_DESIGN = "DESIGN.md"
+ARCHIVO_CATALOGO = "sistema-de-diseno.html"
+CARPETA_PROTOTIPO = "prototipo"
+ARCHIVO_INDICE = "index.html"
+RUTA_ENTRADA = Path(ARCHIVO_ENTRADA)
+RUTA_DESIGN = Path(ARCHIVO_DESIGN)
+RUTA_TOKENS = Path(ARCHIVO_TOKENS)
+RUTA_CATALOGO = Path(ARCHIVO_CATALOGO)
+RUTA_INDICE = Path(CARPETA_PROTOTIPO) / ARCHIVO_INDICE
+PATRON_PAGINAS = "*.html"
+SIN_CONTEO = 0
+FORMATO_EXITO_UX = "OK: UX válida · {pantallas} pantallas · {cubiertos}/{obligatorios} cubiertos"
+MOTIVO_ARCHIVO_ILEGIBLE = "No se pudo leer {archivo}: {motivo}"
+ARREGLO_ARCHIVO_ILEGIBLE = "Escribe {archivo} como texto UTF-8 dentro de la carpeta de UX"
+MOTIVO_FUERA_DE_CARPETA = "queda fuera de la carpeta"
+
+# CLI y puerta del diseñador.
+ARGUMENTO_CARPETA = "carpeta"
+AYUDA_CARPETA = "Carpeta de UX dentro del proyecto, por ejemplo docs/ux/taller"
+MENSAJE_CARPETA_INVALIDA = "La carpeta \"{carpeta}\" no existe o está fuera del proyecto"

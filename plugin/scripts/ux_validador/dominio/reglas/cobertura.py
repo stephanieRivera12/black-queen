@@ -57,9 +57,13 @@ def _ids_desconocidos(pantallas: Sequence[Pagina], aceptados: FrozenSet[IdCobert
     return chain.from_iterable(_errores_de_ids(pantalla, aceptados) for pantalla in pantallas)
 
 
+def ids_cubiertos(pantallas: Sequence[Pagina], aceptados: FrozenSet[IdCobertura]) -> FrozenSet[str]:
+    """Solo un ID válido cuenta como cobertura: `us-001` no cubre US-001."""
+    return frozenset(chain.from_iterable(_ids_de(pantalla) for pantalla in pantallas)) & aceptados
+
+
 def _sin_pantalla(
     pantallas: Sequence[Pagina], aceptados: FrozenSet[IdCobertura], obligatorios: FrozenSet[IdCobertura]
 ) -> Iterable[ErrorValidacion]:
-    """Solo un ID válido cuenta como cobertura: `us-001` no cubre US-001."""
-    cubiertos = frozenset(chain.from_iterable(_ids_de(pantalla) for pantalla in pantallas)) & aceptados
+    cubiertos = ids_cubiertos(pantallas, aceptados)
     return (error_ux(UXP_07, PRIMERA_LINEA_ARCHIVO, id=identificador) for identificador in sorted(obligatorios - cubiertos))

@@ -7,7 +7,7 @@ from prd_validador.dominio.markdown import parsear
 from ux_validador.dominio.cobertura import Entrada, ids_disponibles, leer_entrada
 from ux_validador.dominio.html import leer_pagina
 from ux_validador.dominio.reglas.cobertura import reglas_cobertura
-from ux_validador.dominio.reglas.entrada import _sale_del_proyecto, reglas_entrada
+from ux_validador.dominio.reglas.entrada import sale_del_proyecto, reglas_entrada
 from ux_validador.dominio.tipos import TipoEntrada, TipoProyecto
 
 CABECERA = "---\ntipo: {tipo}\n{fuente}proyecto: nuevo\nfecha: 2026-12-09\n---\n"
@@ -104,12 +104,12 @@ class SaleDelProyectoTest(unittest.TestCase):
     def test_rutas_que_escapan(self):
         for ruta in ("../x", "/etc/x", "docs/../../x", "\\\\s\\x", "C:\\x", "..\\x", "", "."):
             with self.subTest(ruta=ruta):
-                self.assertTrue(_sale_del_proyecto(ruta))
+                self.assertTrue(sale_del_proyecto(ruta))
 
     def test_rutas_que_se_quedan(self):
         for ruta in ("docs/prd/prd.md", "./docs/a.md", "docs/../a.md"):
             with self.subTest(ruta=ruta):
-                self.assertFalse(_sale_del_proyecto(ruta))
+                self.assertFalse(sale_del_proyecto(ruta))
 
 
 class PedidoMalFormadoTest(unittest.TestCase):

@@ -1,0 +1,243 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests import contexto  # noqa: F401
+from tests.contexto import RUTA_EJEMPLOS_UX, leer_ejemplo, leer_ejemplo_ux
+from prd_validador.aplicacion.puertos import ArchivoIlegible
+from ux_validador.adaptadores.carpeta_ux import (
+    CarpetaUxEnDisco, LectorPrdDelProyecto, carpeta_del_proyecto,
+)
+from ux_validador.adaptadores.escritor_tokens import EscritorTokensEnCarpeta
+from ux_validador.aplicacion.informe import formatear_ux
+from ux_validador.aplicacion.validar import regenerar_y_validar, validar_carpeta
+from ux_validador.dominio.design import leer_diseno
+from ux_validador.dominio.tipos import CarpetaUx
+from ux_validador.dominio.tokens_css import generar_tokens_css
+
+CARPETA = CarpetaUx(Path("docs/ux/taller"))
+FUENTE = "docs/prd/taller/prd.md"
+PRD = leer_ejemplo()
+ARCHIVOS_EJEMPLO = {
+    ruta.relative_to(RUTA_EJEMPLOS_UX).as_posix(): ruta.read_text(encoding="utf-8")
+    for ruta in RUTA_EJEMPLOS_UX.rglob("*") if ruta.is_file()
+}
+
+
+class LectorFalso:
+    def __init__(self, archivos):
+        self.archivos = {Path(nombre): texto for nombre, texto in archivos.items()}
+
+    def texto(self, relativa):
+        if relativa not in self.archivos:
+            raise ArchivoIlegible("No such file or directory")
+        return self.archivos[relativa]
+
+    def existe(self, relativa):
+        return relativa in self.archivos
+
+    def paginas(self):
+        return tuple(sorted((r for r in self.archivos if r.parts[0] == "prototipo" and r.suffix == ".html"), key=str))
+
+
+class EscritorFalso:
+    def __init__(self):
+        self.escrito = []
+
+    def escribir(self, texto):
+        self.escrito.append(texto)
+
+
+def leer_prd_del_ejemplo(fuente):
+    return PRD if fuente == FUENTE else None
+
+
+def validar(archivos=None, leer_prd=leer_prd_del_ejemplo):
+    return validar_carpeta(CARPETA, LectorFalso(archivos or ARCHIVOS_EJEMPLO), leer_prd)
+
+
+def sin(*nombres):
+    return {k: v for k, v in ARCHIVOS_EJEMPLO.items() if k not in nombres}
+
+
+def codigos(resultado):
+    return [e.codigo for e in resultado.errores]
+
+
+class TestValidarCarpeta(unittest.TestCase):
+    def test_el_ejemplo_es_valido_y_cuenta_pantallas_y_cobertura(self):
+        resultado = validar()
+        self.assertEqual(codigos(resultado), [])
+        self.assertEqual((resultado.pantallas, resultado.cubiertos, resultado.obligatorios), (2, 5, 5))
+        self.assertEqual(formatear_ux(resultado), ("OK: UX válida · 2 pantallas · 5/5 cubiertos",))
+
+    def test_tokens_distintos_al_generado_es_uxd_07(self):
+        resultado = validar({**ARCHIVOS_EJEMPLO, "tokens.css": ":root {\n}\n"})
+        self.assertEqual(codigos(resultado), ["UXD-07"])
+
+    def test_tokens_ausente_es_uxd_07(self):
+        self.assertEqual(codigos(validar(sin("tokens.css"))), ["UXD-07"])
+
+    def test_design_ausente_no_compara_tokens(self):
+        resultado = validar(sin("DESIGN.md"))
+        self.assertEqual(codigos(resultado), ["UXD-02"])
+        self.assertIn("DESIGN.md", resultado.errores[0].mensaje)
+
+    def test_design_con_seccion_menos_es_uxd_01(self):
+        design = ARCHIVOS_EJEMPLO["DESIGN.md"].replace("## Do's and Don'ts", "## Dos and Donts")
+        archivos = {**ARCHIVOS_EJEMPLO, "DESIGN.md": design}
+        self.assertIn("UXD-01", codigos(validar(archivos)))
+
+    def test_entrada_ausente_es_uxe_01_y_no_hay_cobertura(self):
+        resultado = validar(sin("entrada.md"))
+        self.assertEqual(codigos(resultado), ["UXE-01"])
+        self.assertEqual((resultado.cubiertos, resultado.obligatorios), (0, 0))
+
+    def test_fuente_fuera_del_proyecto_no_se_lee(self):
+        pedidas = []
+        entrada = ARCHIVOS_EJEMPLO["entrada.md"].replace(FUENTE, "../../fuera/prd.md")
+        resultado = validar({**ARCHIVOS_EJEMPLO, "entrada.md": entrada}, lambda f: pedidas.append(f))
+        self.assertEqual(codigos(resultado), ["UXE-02"])
+        self.assertEqual(pedidas, [])
+
+    def test_fuente_inexistente_es_uxe_02(self):
+        resultado = validar(leer_prd=lambda fuente: None)
+        self.assertEqual(codigos(resultado), ["UXE-02"])
+
+    def test_pantalla_sin_viewport_es_uxp_01(self):
+        html = ARCHIVOS_EJEMPLO["prototipo/inicio.html"].replace('<meta name="viewport" content="width=device-width, initial-scale=1">', "")
+        resultado = validar({**ARCHIVOS_EJEMPLO, "prototipo/inicio.html": html})
+        self.assertEqual(codigos(resultado), ["UXP-01"])
+
+    def test_pagina_con_color_suelto_en_el_catalogo_es_uxp_03(self):
+        html = ARCHIVOS_EJEMPLO["sistema-de-diseno.html"].replace("<body>", '<body style="color:#fff">')
+        resultado = validar({**ARCHIVOS_EJEMPLO, "sistema-de-diseno.html": html})
+        self.assertIn("UXP-03", codigos(resultado))
+
+    def test_quitar_una_pantalla_deja_sus_historias_sin_cubrir(self):
+        resultado = validar(sin("prototipo/aviso.html"))
+        self.assertEqual(codigos(resultado).count("UXP-07"), 2)
+        self.assertEqual((resultado.pantallas, resultado.cubiertos, resultado.obligatorios), (1, 3, 5))
+
+    def test_catalogo_o_indice_ausente_es_un_error_por_archivo(self):
+        for nombre in ("sistema-de-diseno.html", "prototipo/index.html"):
+            with self.subTest(nombre=nombre):
+                resultado = validar(sin(nombre))
+                self.assertIn("UXP-08", codigos(resultado))
+                self.assertTrue(any(nombre in e.mensaje for e in resultado.errores if e.codigo == "UXP-08"))
+
+    def test_el_indice_no_cuenta_como_pantalla(self):
+        self.assertEqual(validar().pantallas, 2)
+
+    def test_pantalla_sin_data_cubre_es_uxp_08(self):
+        html = ARCHIVOS_EJEMPLO["prototipo/aviso.html"].replace(' data-cubre="US-002 US-003"', "")
+        resultado = validar({**ARCHIVOS_EJEMPLO, "prototipo/aviso.html": html})
+        self.assertIn("UXP-08", codigos(resultado))
+
+    def test_los_mensajes_no_traen_rutas_absolutas(self):
+        html = ARCHIVOS_EJEMPLO["prototipo/inicio.html"].replace("</body>", '<a href="no-existe.html">x</a></body>')
+        resultado = validar({**ARCHIVOS_EJEMPLO, "prototipo/inicio.html": html})
+        lineas = "\n".join(formatear_ux(resultado))
+        self.assertIn("UXP-06", lineas)
+        self.assertNotIn("/Users", lineas)
+        self.assertIn("docs/ux/taller", lineas)
+
+
+class TestFormatear(unittest.TestCase):
+    def test_con_errores_da_una_linea_por_error_con_el_formato_de_h0(self):
+        resultado = validar(sin("tokens.css"))
+        (linea,) = formatear_ux(resultado)
+        self.assertRegex(linea, r"^UXD-07 línea \d+: .+\. Arreglo: .+$")
+
+
+class TestRegenerarYValidar(unittest.TestCase):
+    def test_con_design_legible_regenera_tokens_y_valida(self):
+        escritor = EscritorFalso()
+        archivos = {**ARCHIVOS_EJEMPLO, "tokens.css": "obsoleto"}
+        resultado = regenerar_y_validar(CARPETA, LectorFalso(archivos), escritor, leer_prd_del_ejemplo)
+        self.assertEqual(escritor.escrito, [generar_tokens_css(leer_diseno(ARCHIVOS_EJEMPLO["DESIGN.md"]))])
+        # El escritor falso no toca el lector: el resultado sigue viendo el tokens.css viejo.
+        self.assertEqual(codigos(resultado), ["UXD-07"])
+
+    def test_sin_design_no_escribe_nada(self):
+        escritor = EscritorFalso()
+        regenerar_y_validar(CARPETA, LectorFalso(sin("DESIGN.md")), escritor, leer_prd_del_ejemplo)
+        self.assertEqual(escritor.escrito, [])
+
+
+class TestAdaptadoresEnDisco(unittest.TestCase):
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.proyecto = Path(self._dir.name).resolve()
+        self.carpeta = self.proyecto / "docs" / "ux" / "taller"
+        (self.carpeta / "prototipo").mkdir(parents=True)
+        self.relativa = CarpetaUx(Path("docs/ux/taller"))
+
+    def disco(self):
+        return CarpetaUxEnDisco(self.proyecto, self.relativa)
+
+    def test_lee_utf8_y_normaliza_crlf(self):
+        (self.carpeta / "DESIGN.md").write_bytes("á\r\nb".encode("utf-8"))
+        self.assertEqual(self.disco().texto(Path("DESIGN.md")), "á\nb")
+
+    def test_archivo_inexistente_o_no_utf8_es_archivo_ilegible(self):
+        (self.carpeta / "malo.md").write_bytes(b"\xff\xfe\x00")
+        for nombre in ("falta.md", "malo.md"):
+            with self.subTest(nombre=nombre), self.assertRaises(ArchivoIlegible):
+                self.disco().texto(Path(nombre))
+
+    def test_enlace_simbolico_hacia_fuera_no_existe_ni_se_lee(self):
+        fuera = self.proyecto.parent / "fuera-ux.txt"
+        fuera.write_text("secreto", encoding="utf-8")
+        self.addCleanup(fuera.unlink)
+        try:
+            (self.carpeta / "enlace.md").symlink_to(fuera)
+        except (OSError, NotImplementedError):
+            self.skipTest("no se pueden crear enlaces simbólicos")
+        self.assertFalse(self.disco().existe(Path("enlace.md")))
+        with self.assertRaises(ArchivoIlegible):
+            self.disco().texto(Path("enlace.md"))
+
+    def test_paginas_lista_los_html_del_prototipo_ordenados_y_relativos(self):
+        for nombre in ("b.html", "a.html", "nota.txt"):
+            (self.carpeta / "prototipo" / nombre).write_text("x", encoding="utf-8")
+        (self.carpeta / "fuera.html").write_text("x", encoding="utf-8")
+        self.assertEqual(self.disco().paginas(), (Path("prototipo/a.html"), Path("prototipo/b.html")))
+
+    def test_sin_prototipo_no_hay_paginas(self):
+        (self.carpeta / "prototipo").rmdir()
+        self.assertEqual(self.disco().paginas(), ())
+
+    def test_lector_prd_lee_dentro_del_proyecto_y_niega_fuera(self):
+        (self.proyecto / "docs" / "prd").mkdir(parents=True)
+        (self.proyecto / "docs" / "prd" / "prd.md").write_text("hola", encoding="utf-8")
+        lector = LectorPrdDelProyecto(self.proyecto)
+        self.assertEqual(lector("docs/prd/prd.md"), "hola")
+        self.assertIsNone(lector("docs/prd/no.md"))
+        self.assertIsNone(lector("../fuera.md"))
+
+    def test_carpeta_del_proyecto(self):
+        self.assertEqual(carpeta_del_proyecto(self.proyecto, "docs/ux/taller"), self.relativa)
+        self.assertEqual(carpeta_del_proyecto(self.proyecto, str(self.carpeta)), self.relativa)
+        for texto in ("../fuera", "docs/ux/no-existe", ".", "", "docs/ux/taller/DESIGN.md"):
+            with self.subTest(texto=texto):
+                self.assertIsNone(carpeta_del_proyecto(self.proyecto, texto))
+
+    def test_escritor_escribe_utf8_con_lf_y_respeta_el_enlace_hacia_fuera(self):
+        EscritorTokensEnCarpeta(self.proyecto, self.relativa).escribir(":root {\n  --a: á;\n}\n")
+        self.assertEqual((self.carpeta / "tokens.css").read_bytes(), ":root {\n  --a: á;\n}\n".encode("utf-8"))
+        fuera = self.proyecto.parent / "fuera-tokens.css"
+        fuera.write_text("original", encoding="utf-8")
+        self.addCleanup(fuera.unlink)
+        (self.carpeta / "tokens.css").unlink()
+        try:
+            (self.carpeta / "tokens.css").symlink_to(fuera)
+        except (OSError, NotImplementedError):
+            self.skipTest("no se pueden crear enlaces simbólicos")
+        EscritorTokensEnCarpeta(self.proyecto, self.relativa).escribir("nuevo")
+        self.assertEqual(fuera.read_text(encoding="utf-8"), "original")
+
+
+if __name__ == "__main__":
+    unittest.main()
