@@ -9,9 +9,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from prd_validador.constantes import CADENA_VACIA
 from ux_validador.constantes import (
-    ATRIBUTO_CONTENIDO, ATRIBUTO_CUBRE, ATRIBUTO_ESTILO, ATRIBUTO_HREF, ATRIBUTO_NOMBRE, ATRIBUTO_REL,
-    ATRIBUTO_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO, ETIQUETA_META,
-    ETIQUETA_NAVEGACION, META_ESTADO, META_VIEWPORT, PATRON_SEPARADOR_CUBRE,
+    ATRIBUTO_CONTENIDO, ATRIBUTO_CUBRE, ATRIBUTO_ESTILO, ATRIBUTO_HREF, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_NOMBRE,
+    ATRIBUTO_REL, ATRIBUTO_SRC, ATRIBUTO_SRCSET, ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO,
+    ETIQUETA_META, ETIQUETA_META_REFRESH, ETIQUETA_NAVEGACION, ETIQUETA_SCRIPT, META_ESTADO, META_REFRESH,
+    META_VIEWPORT, PATRON_SEPARADOR_CUBRE, PATRON_URL_REFRESH, PREFIJO_EVENTO, SEPARADOR_CANDIDATOS,
 )
 
 
@@ -45,6 +46,7 @@ class Pagina:
     recursos: Tuple[Recurso, ...]
     enlaces: Tuple[Enlace, ...]
     estilos: Tuple[BloqueEstilo, ...]
+    scripts_en_linea: Tuple[int, ...]
 
 
 def separar_cubre(valor: str) -> Tuple[str, ...]:
@@ -73,14 +75,19 @@ class _Lector(HTMLParser):
         self._recursos: List[Recurso] = []
         self._enlaces: List[Enlace] = []
         self._estilos: List[BloqueEstilo] = []
+        self._scripts: List[int] = []
         self._texto_estilo: Optional[List[str]] = None
         self._linea_estilo = 0
+        self._texto_script: Optional[List[str]] = None
+        self._linea_script = 0
+        self._script_con_src = False
 
     def a_pagina(self, ruta: Path) -> Pagina:
         self._cerrar_estilo()
+        self._cerrar_script()
         return Pagina(
             ruta, self._cubre, self._viewport, self._estado,
-            tuple(self._recursos), tuple(self._enlaces), tuple(self._estilos),
+            tuple(self._recursos), tuple(self._enlaces), tuple(self._estilos), tuple(sorted(self._scripts)),
         )
 
     def handle_starttag(self, tag: str, attrs: Sequence[Tuple[str, Optional[str]]]) -> None:
@@ -88,38 +95,58 @@ class _Lector(HTMLParser):
         linea = self.getpos()[0]
         self._leer_recurso(tag, atributos, linea)
         self._leer_enlace(tag, atributos, linea)
-        self._leer_meta(tag, atributos)
+        self._leer_meta(tag, atributos, linea)
+        self._leer_eventos(atributos, linea)
         self._leer_cuerpo(tag, atributos)
         self._leer_estilo_en_atributo(atributos, linea)
         self._abrir_estilo(tag, linea)
+        self._abrir_script(tag, atributos, linea)
 
     def handle_endtag(self, tag: str) -> None:
         if tag == ETIQUETA_ESTILO:
             self._cerrar_estilo()
+        if tag == ETIQUETA_SCRIPT:
+            self._cerrar_script()
 
     def handle_data(self, data: str) -> None:
         if self._texto_estilo is not None:
             self._texto_estilo.append(data)
+        if self._texto_script is not None:
+            self._texto_script.append(data)
 
     def _leer_recurso(self, tag: str, atributos: Dict[str, str], linea: int) -> None:
-        url = atributos.get(ATRIBUTO_URL_POR_ETIQUETA.get(tag, CADENA_VACIA), CADENA_VACIA).strip()
-        if url:
-            rel = atributos.get(ATRIBUTO_REL, CADENA_VACIA).strip().lower()
-            self._recursos.append(Recurso(tag, url, linea, rel))
+        if tag not in ATRIBUTOS_URL_POR_ETIQUETA:
+            return
+        rel = atributos.get(ATRIBUTO_REL, CADENA_VACIA).strip().lower()
+        for atributo in ATRIBUTOS_URL_POR_ETIQUETA[tag]:
+            urls = _urls_de(atributo, atributos.get(atributo, CADENA_VACIA))
+            self._recursos.extend(Recurso(tag, url, linea, rel) for url in urls)
 
     def _leer_enlace(self, tag: str, atributos: Dict[str, str], linea: int) -> None:
         if tag == ETIQUETA_NAVEGACION and ATRIBUTO_HREF in atributos:
             self._enlaces.append(Enlace(atributos[ATRIBUTO_HREF].strip(), linea))
 
-    def _leer_meta(self, tag: str, atributos: Dict[str, str]) -> None:
+    def _leer_meta(self, tag: str, atributos: Dict[str, str], linea: int) -> None:
         if tag != ETIQUETA_META:
             return
         nombre = atributos.get(ATRIBUTO_NOMBRE, CADENA_VACIA).strip().lower()
         self._viewport = self._viewport or nombre == META_VIEWPORT
         if nombre == META_ESTADO:
             self._estado = atributos.get(ATRIBUTO_CONTENIDO, CADENA_VACIA).strip()
+        self._leer_refresco(atributos, linea)
+
+    def _leer_refresco(self, atributos: Dict[str, str], linea: int) -> None:
+        if atributos.get(ATRIBUTO_HTTP_EQUIV, CADENA_VACIA).strip().lower() != META_REFRESH:
+            return
+        coincidencia = re.search(PATRON_URL_REFRESH, atributos.get(ATRIBUTO_CONTENIDO, CADENA_VACIA), re.IGNORECASE)
+        if coincidencia:
+            self._recursos.append(Recurso(ETIQUETA_META_REFRESH, coincidencia.group(1).strip(), linea))
+
+    def _leer_eventos(self, atributos: Dict[str, str], linea: int) -> None:
+        self._scripts.extend(linea for nombre in atributos if nombre.startswith(PREFIJO_EVENTO))
 
     def _leer_cuerpo(self, tag: str, atributos: Dict[str, str]) -> None:
+        # Con dos <body>, el último data-cubre es el que queda.
         if tag == ETIQUETA_BODY and ATRIBUTO_CUBRE in atributos:
             self._cubre = separar_cubre(atributos[ATRIBUTO_CUBRE])
 
@@ -137,3 +164,22 @@ class _Lector(HTMLParser):
             return
         self._estilos.append(BloqueEstilo(CADENA_VACIA.join(self._texto_estilo), False, self._linea_estilo))
         self._texto_estilo = None
+
+    def _abrir_script(self, tag: str, atributos: Dict[str, str], linea: int) -> None:
+        if tag == ETIQUETA_SCRIPT:
+            self._texto_script = []
+            self._linea_script = linea
+            self._script_con_src = ATRIBUTO_SRC in atributos
+
+    def _cerrar_script(self) -> None:
+        if self._texto_script is None:
+            return
+        if not self._script_con_src or CADENA_VACIA.join(self._texto_script).strip():
+            self._scripts.append(self._linea_script)
+        self._texto_script = None
+
+
+def _urls_de(atributo: str, valor: str) -> Tuple[str, ...]:
+    candidatos = valor.split(SEPARADOR_CANDIDATOS) if atributo == ATRIBUTO_SRCSET else (valor,)
+    urls = (candidato.split()[0] for candidato in candidatos if candidato.strip())
+    return tuple(urls)

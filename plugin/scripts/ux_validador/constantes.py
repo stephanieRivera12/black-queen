@@ -180,21 +180,35 @@ ARCHIVO_TOKENS = "tokens.css"
 ETIQUETA_BODY = "body"
 ETIQUETA_META = "meta"
 ETIQUETA_ESTILO = "style"
-ETIQUETA_ENLACE_RECURSO = "link"
 ETIQUETA_NAVEGACION = "a"
+ETIQUETA_ENLACE_RECURSO = "link"
 ATRIBUTO_NOMBRE = "name"
 ATRIBUTO_CONTENIDO = "content"
 ATRIBUTO_REL = "rel"
 ATRIBUTO_HREF = "href"
 ATRIBUTO_ESTILO = "style"
-# Etiqueta -> atributo que lleva la URL de su recurso.
-ATRIBUTO_URL_POR_ETIQUETA = {
-    "script": "src",
-    ETIQUETA_ENLACE_RECURSO: ATRIBUTO_HREF,
-    "img": "src",
-    "source": "src",
-    "iframe": "src",
-    "video": "src",
-    "audio": "src",
+ATRIBUTO_SRC = "src"
+ATRIBUTO_SRCSET = "srcset"
+ATRIBUTO_POSTER = "poster"
+ATRIBUTO_DATA = "data"
+ATRIBUTO_HTTP_EQUIV = "http-equiv"
+ETIQUETA_SCRIPT = "script"
+ETIQUETA_META_REFRESH = "meta-refresh"
+META_REFRESH = "refresh"
+PREFIJO_EVENTO = "on"
+SEPARADOR_CANDIDATOS = ","
+PATRON_URL_REFRESH = r"url\s*=\s*[\"']?([^\"']+)"
+# Etiqueta -> atributos que llevan la URL de un recurso.
+ATRIBUTOS_URL_POR_ETIQUETA = {
+    ETIQUETA_SCRIPT: (ATRIBUTO_SRC,),
+    ETIQUETA_ENLACE_RECURSO: (ATRIBUTO_HREF,),
+    "img": (ATRIBUTO_SRC, ATRIBUTO_SRCSET),
+    "source": (ATRIBUTO_SRC, ATRIBUTO_SRCSET),
+    "iframe": (ATRIBUTO_SRC,),
+    "video": (ATRIBUTO_SRC, ATRIBUTO_POSTER),
+    "audio": (ATRIBUTO_SRC,),
+    "object": (ATRIBUTO_DATA,),
+    "embed": (ATRIBUTO_SRC,),
+    "base": (ATRIBUTO_HREF,),
 }
 PATRON_SEPARADOR_CUBRE = r"[\s,]+"

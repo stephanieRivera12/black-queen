@@ -116,5 +116,53 @@ class HtmlMalFormadoTest(unittest.TestCase):
         self.assertEqual(BloqueEstilo("a{}", False, 1), pagina("<style>a{}</style>").estilos[0])
 
 
+class RecursosOcultosTest(unittest.TestCase):
+    def test_object_embed_poster_y_base(self):
+        texto = '<base href="//x.com/"><object data="a.swf"></object><embed src="b.swf"><video poster="c.png"></video>'
+        recursos = {(r.etiqueta, r.url) for r in pagina(texto).recursos}
+        self.assertEqual({("base", "//x.com/"), ("object", "a.swf"), ("embed", "b.swf"), ("video", "c.png")}, recursos)
+
+    def test_srcset_de_img_y_source_se_parte_por_candidato(self):
+        texto = '<img srcset="a.png 1x, //x.com/b.png 2x,c.png"><source srcset="d.webp 480w">'
+        urls = [(r.etiqueta, r.url) for r in pagina(texto).recursos]
+        self.assertEqual([("img", "a.png"), ("img", "//x.com/b.png"), ("img", "c.png"), ("source", "d.webp")], urls)
+
+    def test_meta_refresh_aporta_la_url_de_content(self):
+        for contenido in ("0;url=https://x.com/a", "5; URL = 'https://x.com/a'"):
+            with self.subTest(contenido):
+                recurso = pagina(f'<meta http-equiv="Refresh" content="{contenido}">').recursos[0]
+                self.assertEqual(("meta-refresh", "https://x.com/a"), (recurso.etiqueta, recurso.url))
+
+    def test_meta_refresh_sin_url_no_aporta_recurso(self):
+        self.assertEqual((), pagina('<meta http-equiv="refresh" content="30">').recursos)
+
+
+class ScriptsEnLineaTest(unittest.TestCase):
+    def test_script_sin_src_o_con_contenido(self):
+        texto = '<script>a()</script>\n<script src="a.js"></script>\n<script src="b.js">x()</script>\n<script></script>'
+        self.assertEqual((1, 3, 4), pagina(texto).scripts_en_linea)
+
+    def test_atributos_on_en_cualquier_etiqueta(self):
+        texto = '<body onload="a()">\n<a href="x" OnClick="b()">y</a>\n<p onmouseover=c()>z</p>'
+        self.assertEqual((1, 2, 3), pagina(texto).scripts_en_linea)
+
+    def test_pagina_limpia_no_tiene_scripts_en_linea(self):
+        self.assertEqual((), pagina('<script src="a.js"></script><p class="one">x</p>').scripts_en_linea)
+
+    def test_script_sin_cerrar_cuenta(self):
+        self.assertEqual((1,), pagina("<script>alert(1)").scripts_en_linea)
+
+
+class MenoresTest(unittest.TestCase):
+    def test_linea_de_etiqueta_en_varias_lineas(self):
+        self.assertEqual(2, pagina('<p>\n<img\n  alt="x"\n  src="a.png">').recursos[0].linea)
+
+    def test_atributo_style_en_mayusculas(self):
+        self.assertEqual("color:red", pagina('<P STYLE="color:red">').estilos[0].texto)
+
+    def test_body_duplicado_conserva_el_ultimo_data_cubre(self):
+        self.assertEqual(("US-002",), pagina('<body data-cubre="US-001"><body data-cubre="US-002">').cubre)
+
+
 if __name__ == "__main__":
     unittest.main()
