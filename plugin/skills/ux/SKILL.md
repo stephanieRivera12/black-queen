@@ -18,6 +18,7 @@ Si falta alguna, no sigues. Le dices cuál falta y le das el comando exacto, con
 /plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
 /plugin marketplace add pbakaus/impeccable
 /plugin marketplace add Leonxlnx/taste-skill
+/plugin marketplace add stephanieRivera12/black-queen
 /plugin install black-queen@black-queen
 ```
 
@@ -107,7 +108,7 @@ Si dice que **sí**:
 2. Agrega la fila en `## Historial de cambios` del PRD, con `Origen` = `ux`. `Quién` sale de `git config user.name`, confirmado una vez por sesión (si no hay nombre, preguntas); `Qué cambió` va como "de … a …" con las palabras de la usuaria; `Reaprobado` queda vacío hasta que la usuaria reapruebe el PRD.
 3. Después relanza al diseñador con el pedido para ajustar el prototipo.
 
-Si dice que **no**, el prototipo vuelve a lo que dice el PRD: relanza al diseñador con ese pedido.
+Si dice que **no**, `prd.md` no se toca en absoluto y queda exactamente igual: sin cambio de `version`, de `estado` ni de historial. El prototipo vuelve a lo que dice el PRD: relanza al diseñador con ese pedido.
 
 Con spec o tarea el cambio se hace sobre `entrada.md`, sin historial del PRD.
 

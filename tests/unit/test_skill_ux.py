@@ -28,6 +28,7 @@ DEPENDENCIAS = (
     "/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill",
     "/plugin marketplace add pbakaus/impeccable",
     "/plugin marketplace add Leonxlnx/taste-skill",
+    "/plugin marketplace add stephanieRivera12/black-queen",
 )
 FIGMA = (
     "claude mcp add --scope user --transport http figma https://mcp.figma.com/mcp",
@@ -42,6 +43,7 @@ FRASES_FIJADAS = (
     "en-revision", "estado: aprobado", f'<meta name="{META_ESTADO}" content="aprobado">',
     f"`{RUTA_PUNTERO_UX.as_posix()}`", '"activo": true', '"activo": false', "errores_restantes",
     "proyecto: existente", "T-001", "black-queen:disenador-ux", "black-queen:revisor-ux",
+    "`prd.md` no se toca en absoluto y queda exactamente igual",
     "fase **sistema**", "fase **prototipo**", "/black-queen:prd", ARCHIVO_DESIGN,
 )
 TITULOS = (
