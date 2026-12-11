@@ -9,6 +9,7 @@ from typing import Sequence
 from prd_validador.constantes import CODIFICACION, SALIDA_ERRORES, SALIDA_OK, SEPARADOR_LINEAS
 from ux_validador.adaptadores.carpeta_ux import CarpetaUxEnDisco, LectorPrdDelProyecto, carpeta_del_proyecto
 from ux_validador.aplicacion.informe import formatear_ux
+from ux_validador.aplicacion.puertos import LecturaUx
 from ux_validador.aplicacion.validar import validar_carpeta
 from ux_validador.constantes import ARGUMENTO_CARPETA, AYUDA_CARPETA, MENSAJE_CARPETA_INVALIDA
 
@@ -26,7 +27,7 @@ def main(argv: Sequence[str]) -> int:
     if carpeta is None:
         print(MENSAJE_CARPETA_INVALIDA.format(carpeta=texto))
         return SALIDA_ERRORES
-    resultado = validar_carpeta(carpeta, CarpetaUxEnDisco(proyecto, carpeta), LectorPrdDelProyecto(proyecto))
+    resultado = validar_carpeta(carpeta, LecturaUx(CarpetaUxEnDisco(proyecto, carpeta), LectorPrdDelProyecto(proyecto)))
     print(SEPARADOR_LINEAS.join(formatear_ux(resultado)))
     return SALIDA_OK if resultado.valido else SALIDA_ERRORES
 

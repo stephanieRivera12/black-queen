@@ -6,7 +6,7 @@ from tests.contexto import RUTA_EJEMPLOS_UX, leer_ejemplo, leer_ejemplo_ux
 from prd_validador.dominio.markdown import parsear
 from ux_validador.dominio.cobertura import Entrada, ids_disponibles, leer_entrada
 from ux_validador.dominio.html import leer_pagina
-from ux_validador.dominio.reglas.cobertura import reglas_cobertura
+from ux_validador.dominio.reglas.cobertura import ids_cubiertos, reglas_cobertura
 from ux_validador.dominio.reglas.entrada import sale_del_proyecto, reglas_entrada
 from ux_validador.dominio.tipos import TipoEntrada, TipoProyecto
 
@@ -274,3 +274,9 @@ class ReglasCoberturaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IdsCubiertosTest(unittest.TestCase):
+    def test_excluye_minusculas_y_desconocidos(self):
+        pantallas = [pagina("a.html", "US-001 us-002 US-099")]
+        self.assertEqual(ids_cubiertos(pantallas, frozenset({"US-001", "US-002"})), frozenset({"US-001"}))

@@ -9,8 +9,9 @@ from typing import Callable, Optional, Tuple
 from prd_validador.aplicacion.puertos import ArchivoIlegible
 from prd_validador.constantes import SIN_MARCAS
 from prd_validador.dominio.markdown import parsear
+from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Resultado
-from ux_validador.aplicacion.puertos import EscritorTokens, LectorCarpetaUx
+from ux_validador.aplicacion.puertos import EscritorTokens, LectorCarpetaUx, LecturaUx
 from ux_validador.constantes import (
     ARREGLO_ARCHIVO_ILEGIBLE, LINEA_ARCHIVO, MOTIVO_ARCHIVO_ILEGIBLE, RUTA_CATALOGO, RUTA_DESIGN,
     RUTA_ENTRADA, RUTA_INDICE, RUTA_TOKENS, SIN_CONTEO, UXD_02, UXD_07, UXE_01, UXP_08,
@@ -53,8 +54,9 @@ class _Cobertura:
     obligatorios: int = SIN_CONTEO
 
 
-def validar_carpeta(carpeta: CarpetaUx, lector: LectorCarpetaUx, leer_prd: LeerPrd) -> ResultadoUx:
-    lectura = _leer_entrada(lector, leer_prd)
+def validar_carpeta(carpeta: CarpetaUx, lectura_ux: LecturaUx) -> ResultadoUx:
+    lector = lectura_ux.lector
+    lectura = _leer_entrada(lector, lectura_ux.leer_prd)
     paginas, errores_de_lectura = _leer_paginas(carpeta, lector)
     pantallas = tuple(pagina for pagina in paginas if _es_pantalla(carpeta, pagina))
     cobertura = _cobertura(lectura, pantallas)
@@ -68,14 +70,12 @@ def validar_carpeta(carpeta: CarpetaUx, lector: LectorCarpetaUx, leer_prd: LeerP
     return ResultadoUx(errores, SIN_MARCAS, len(pantallas), cobertura.cubiertos, cobertura.obligatorios)
 
 
-def regenerar_y_validar(
-    carpeta: CarpetaUx, lector: LectorCarpetaUx, escritor: EscritorTokens, leer_prd: LeerPrd
-) -> ResultadoUx:
+def regenerar_y_validar(carpeta: CarpetaUx, lectura: LecturaUx, escritor: EscritorTokens) -> ResultadoUx:
     """Escribe tokens.css solo si DESIGN.md se puede leer; después valida."""
-    texto, _ = _leer(lector, RUTA_DESIGN, UXD_02)
+    texto, _ = _leer(lectura.lector, RUTA_DESIGN, UXD_02)
     if texto is not None:
         escritor.escribir(generar_tokens_css(leer_diseno(texto)))
-    return validar_carpeta(carpeta, lector, leer_prd)
+    return validar_carpeta(carpeta, lectura)
 
 
 def _leer(lector: LectorCarpetaUx, relativa: Path, codigo: str) -> Lectura:
@@ -155,8 +155,18 @@ def _errores_de_paginas(carpeta: CarpetaUx, lector: LectorCarpetaUx, paginas: Tu
     return tuple(chain.from_iterable(reglas_pagina(pagina, carpeta, existe) for pagina in paginas))
 
 
+def _hay_ids(lectura: _LecturaEntrada) -> bool:
+    """Sin un conjunto de IDs calculable, la cobertura solo daría ruido."""
+    entrada = lectura.entrada
+    if entrada is None:
+        return False
+    if entrada.tipo is not TipoEntrada.PRD:
+        return bool(entrada.pedido)
+    return lectura.prd is not None and bool(historias_definidas(lectura.prd))
+
+
 def _cobertura(lectura: _LecturaEntrada, pantallas: Tuple[Pagina, ...]) -> _Cobertura:
-    if lectura.entrada is None or lectura.errores:
+    if not _hay_ids(lectura):
         return _Cobertura(())
     aceptados, obligatorios = ids_disponibles(lectura.entrada, lectura.prd)
     cubiertos = ids_cubiertos(pantallas, aceptados) & obligatorios

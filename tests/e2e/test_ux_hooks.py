@@ -160,6 +160,25 @@ class TestPuertaDisenador(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stderr)
         self.assertEqual(fuera.read_text(encoding="utf-8"), "original")
 
+    def test_valor_inyectado_nunca_llega_a_tokens_css(self):
+        self.editar("DESIGN.md", "#5B6B2F", "red;} @import url(https://evil.example/x.css);:root{a:b")
+        r = self.ejecutar()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertTrue(any(linea.startswith("UXD-02") for linea in r.stderr.splitlines()))
+        tokens = (self.carpeta / "tokens.css").read_text(encoding="utf-8")
+        self.assertNotIn("evil.example", tokens)
+        self.assertNotIn("@import", tokens)
+
+    def test_carpeta_que_no_es_hija_directa_de_docs_ux_deja_terminar(self):
+        self.design_invalido()
+        otra = self.proyecto / "docs" / "otra"
+        shutil.copytree(self.carpeta, otra)
+        for carpeta in ("docs/otra", "docs/ux", "docs/ux/taller/prototipo"):
+            with self.subTest(carpeta=carpeta):
+                self.puntero(carpeta=carpeta)
+                r = self.ejecutar()
+                self.assertEqual((r.returncode, r.stderr), (0, ""))
+
     def test_el_hook_esta_registrado_como_tercero_de_subagent_stop(self):
         hooks = json.loads((SCRIPTS.parent / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         comandos = [h["command"] for h in hooks["hooks"]["SubagentStop"][0]["hooks"]]

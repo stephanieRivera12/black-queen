@@ -36,12 +36,12 @@ def leer_entrada(texto: str) -> Tuple[Optional[Entrada], Tuple[ErrorValidacion, 
     documento = parsear(texto.replace(SEPARADOR_CRLF, SEPARADOR_LF))
     if documento.encabezado is None:
         return None, (_sin_frontmatter(),)
-    errores = _errores_de_campos(documento)
-    if errores:
-        return None, errores
+    campos = _errores_de_campos(documento)
+    if not _se_puede_armar(documento):
+        return None, campos
     entrada = _armar_entrada(documento)
     malformados = _errores_de_items_mal_formados(documento)
-    return entrada, (*_errores_de_fuente(entrada), *malformados, *_errores_de_pedido(entrada))
+    return entrada, (*campos, *_errores_de_fuente(entrada), *malformados, *_errores_de_pedido(entrada))
 
 
 def ids_disponibles(
@@ -89,6 +89,15 @@ def _errores_de_campos(documento: Documento) -> Tuple[ErrorValidacion, ...]:
         (CAMPO_FECHA, es_fecha_valida(encabezado.get(CAMPO_FECHA, CADENA_VACIA)), ARREGLO_ENTRADA_FECHA),
     )
     return tuple(_campo_invalido(documento, campo, arreglo) for campo, valido, arreglo in revisiones if not valido)
+
+
+def _se_puede_armar(documento: Documento) -> bool:
+    """Sin tipo y proyecto válidos no hay entrada; una fecha mala no impide leer el resto."""
+    encabezado = documento.encabezado or {}
+    return (
+        encabezado.get(CAMPO_TIPO) in tuple(tipo.value for tipo in TipoEntrada)
+        and encabezado.get(CAMPO_PROYECTO) in tuple(proyecto.value for proyecto in TipoProyecto)
+    )
 
 
 def _armar_entrada(documento: Documento) -> Entrada:

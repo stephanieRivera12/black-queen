@@ -124,3 +124,29 @@ class TokensCssTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+VALOR_INYECTADO = "red;} @import url(https://evil.example/x.css);:root{a:b"
+
+
+class TokensPeligrososTest(unittest.TestCase):
+    def test_el_generador_omite_los_valores_que_no_caben_en_css(self):
+        texto = leer_ejemplo_ux(NOMBRE_EJEMPLO).replace("#5B6B2F", VALOR_INYECTADO)
+        generado = generar_tokens_css(leer_diseno(texto))
+        self.assertNotIn("evil.example", generado)
+        self.assertNotIn("--color-primary:", generado)
+        self.assertIn("--color-ink:", generado)
+        self.assertIn("UXD-02", [e.codigo for e in errores_de(texto, TipoProyecto.NUEVO)])
+
+    def test_el_generador_omite_la_fila_de_escala_con_valor_peligroso(self):
+        texto = leer_ejemplo_ux(NOMBRE_EJEMPLO)
+        base = generar_tokens_css(leer_diseno(texto))
+        self.assertIn("-size:", base)
+        fila = next(l for l in texto.split("\n") if l.startswith("|") and "--type-" in l)
+        peligrosa = fila.replace(fila.split("|")[2].strip(), "1rem; } a {", 1)
+        generado = generar_tokens_css(leer_diseno(texto.replace(fila, peligrosa)))
+        self.assertNotIn("a {", generado)
+
+    def test_el_ejemplo_sigue_igual_a_su_tokens_css(self):
+        generado = generar_tokens_css(leer_diseno(leer_ejemplo_ux(NOMBRE_EJEMPLO)))
+        self.assertEqual(generado, leer_ejemplo_ux("tokens.css"))

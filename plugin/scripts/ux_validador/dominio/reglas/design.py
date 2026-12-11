@@ -10,7 +10,7 @@ from prd_validador.constantes import PREFIJO_SUBSECCION
 from prd_validador.dominio.tipos import ErrorValidacion
 from ux_validador.constantes import (
     ARREGLO_COMPONENTE_FALTA, ARREGLO_ESTADO_FALTA, ARREGLO_TABLA_COLUMNAS, ARREGLO_TABLA_SIN_GRUPO,
-    ARREGLO_TOKEN_INVALIDO, ARREGLO_TOKEN_REPETIDO, ARREGLO_VALOR_PELIGROSO, CARACTERES_PELIGROSOS_EN_VALOR,
+    ARREGLO_TOKEN_INVALIDO, ARREGLO_TOKEN_REPETIDO, ARREGLO_VALOR_PELIGROSO, 
     CELDA_COMPONENTE, CELDA_ESTADO, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_TOKEN, COMPONENTES_OBLIGATORIOS,
     ESTADOS_POR_COMPONENTE, FORMATO_SUBSECCION, FORMATO_REFERENCIA, GRUPO_ELEVATION, GRUPO_TYPOGRAPHY, GUION, LINEA_ARCHIVO,
     MINIMO_TOKENS_ELEVACION, MOTIVO_COMPONENTE_FALTA, NOMBRE_ALGUN_TOKEN, SEPARADOR_VALORES_ESCALA, MOTIVO_ESTADO_FALTA, MOTIVO_TABLA_COLUMNAS,
@@ -21,6 +21,7 @@ from ux_validador.constantes import (
 from ux_validador.dominio.design import referencias_de
 from ux_validador.dominio.errores import error_ux
 from ux_validador.dominio.tipos import Componente, Diseno, TipoProyecto, Token
+from ux_validador.dominio.tokens_css import es_valor_peligroso
 
 Regla = Callable[[Diseno], Iterable[ErrorValidacion]]
 
@@ -104,10 +105,6 @@ def _variables_repetidas(diseno: Diseno) -> Iterable[ErrorValidacion]:
                            arreglo=ARREGLO_TOKEN_REPETIDO)
 
 
-def _es_peligroso(valor: str) -> bool:
-    return any(caracter in valor for caracter in CARACTERES_PELIGROSOS_EN_VALOR)
-
-
 def _valores_peligrosos(diseno: Diseno) -> Iterable[ErrorValidacion]:
     valores = tuple((t.variable, t.valor, t.linea) for tokens in diseno.tokens.values() for t in tokens)
     valores += tuple(
@@ -115,7 +112,7 @@ def _valores_peligrosos(diseno: Diseno) -> Iterable[ErrorValidacion]:
         for fila in diseno.escala
     )
     for variable, valor, linea in valores:
-        if _es_peligroso(valor):
+        if es_valor_peligroso(valor):
             yield error_ux(UXD_02, linea, motivo=MOTIVO_VALOR_PELIGROSO.format(variable=variable),
                            arreglo=ARREGLO_VALOR_PELIGROSO)
 

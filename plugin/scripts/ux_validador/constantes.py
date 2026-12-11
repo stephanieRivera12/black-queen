@@ -364,3 +364,5 @@ MOTIVO_FUERA_DE_CARPETA = "queda fuera de la carpeta"
 ARGUMENTO_CARPETA = "carpeta"
 AYUDA_CARPETA = "Carpeta de UX dentro del proyecto, por ejemplo docs/ux/taller"
 MENSAJE_CARPETA_INVALIDA = "La carpeta \"{carpeta}\" no existe o está fuera del proyecto"
+RAIZ_UX = Path("docs/ux")
+MOTIVO_ARCHIVO_AUSENTE = "no existe o no es un archivo"

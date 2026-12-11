@@ -10,6 +10,7 @@ from ux_validador.adaptadores.carpeta_ux import (
 )
 from ux_validador.adaptadores.escritor_tokens import EscritorTokensEnCarpeta
 from ux_validador.aplicacion.informe import formatear_ux
+from ux_validador.aplicacion.puertos import LecturaUx
 from ux_validador.aplicacion.validar import regenerar_y_validar, validar_carpeta
 from ux_validador.dominio.design import leer_diseno
 from ux_validador.dominio.tipos import CarpetaUx
@@ -53,7 +54,7 @@ def leer_prd_del_ejemplo(fuente):
 
 
 def validar(archivos=None, leer_prd=leer_prd_del_ejemplo):
-    return validar_carpeta(CARPETA, LectorFalso(archivos or ARCHIVOS_EJEMPLO), leer_prd)
+    return validar_carpeta(CARPETA, LecturaUx(LectorFalso(archivos or ARCHIVOS_EJEMPLO), leer_prd))
 
 
 def sin(*nombres):
@@ -103,6 +104,16 @@ class TestValidarCarpeta(unittest.TestCase):
     def test_fuente_inexistente_es_uxe_02(self):
         resultado = validar(leer_prd=lambda fuente: None)
         self.assertEqual(codigos(resultado), ["UXE-02"])
+
+    def test_un_campo_malo_de_entrada_no_oculta_la_cobertura(self):
+        entrada = ARCHIVOS_EJEMPLO["entrada.md"].replace("fecha: 2026-12-09", "fecha: 2026-02-30")
+        resultado = validar({**sin("prototipo/aviso.html"), "entrada.md": entrada})
+        self.assertIn("UXE-01", codigos(resultado))
+        self.assertEqual(codigos(resultado).count("UXP-07"), 2)
+
+    def test_sin_prd_no_hay_cobertura(self):
+        resultado = validar(leer_prd=lambda fuente: None)
+        self.assertEqual((codigos(resultado), resultado.obligatorios), (["UXE-02"], 0))
 
     def test_pantalla_sin_viewport_es_uxp_01(self):
         html = ARCHIVOS_EJEMPLO["prototipo/inicio.html"].replace('<meta name="viewport" content="width=device-width, initial-scale=1">', "")
@@ -154,14 +165,14 @@ class TestRegenerarYValidar(unittest.TestCase):
     def test_con_design_legible_regenera_tokens_y_valida(self):
         escritor = EscritorFalso()
         archivos = {**ARCHIVOS_EJEMPLO, "tokens.css": "obsoleto"}
-        resultado = regenerar_y_validar(CARPETA, LectorFalso(archivos), escritor, leer_prd_del_ejemplo)
+        resultado = regenerar_y_validar(CARPETA, LecturaUx(LectorFalso(archivos), leer_prd_del_ejemplo), escritor)
         self.assertEqual(escritor.escrito, [generar_tokens_css(leer_diseno(ARCHIVOS_EJEMPLO["DESIGN.md"]))])
         # El escritor falso no toca el lector: el resultado sigue viendo el tokens.css viejo.
         self.assertEqual(codigos(resultado), ["UXD-07"])
 
     def test_sin_design_no_escribe_nada(self):
         escritor = EscritorFalso()
-        regenerar_y_validar(CARPETA, LectorFalso(sin("DESIGN.md")), escritor, leer_prd_del_ejemplo)
+        regenerar_y_validar(CARPETA, LecturaUx(LectorFalso(sin("DESIGN.md")), leer_prd_del_ejemplo), escritor)
         self.assertEqual(escritor.escrito, [])
 
 
@@ -173,6 +184,7 @@ class TestAdaptadoresEnDisco(unittest.TestCase):
         self.carpeta = self.proyecto / "docs" / "ux" / "taller"
         (self.carpeta / "prototipo").mkdir(parents=True)
         self.relativa = CarpetaUx(Path("docs/ux/taller"))
+        (self.proyecto / "docs" / "otra").mkdir()
 
     def disco(self):
         return CarpetaUxEnDisco(self.proyecto, self.relativa)
@@ -209,6 +221,11 @@ class TestAdaptadoresEnDisco(unittest.TestCase):
         (self.carpeta / "prototipo").rmdir()
         self.assertEqual(self.disco().paginas(), ())
 
+    def test_archivo_ausente_da_un_motivo_en_espanol(self):
+        with self.assertRaises(ArchivoIlegible) as contexto:
+            self.disco().texto(Path("falta.md"))
+        self.assertEqual(contexto.exception.motivo, "no existe o no es un archivo")
+
     def test_lector_prd_lee_dentro_del_proyecto_y_niega_fuera(self):
         (self.proyecto / "docs" / "prd").mkdir(parents=True)
         (self.proyecto / "docs" / "prd" / "prd.md").write_text("hola", encoding="utf-8")
@@ -220,7 +237,7 @@ class TestAdaptadoresEnDisco(unittest.TestCase):
     def test_carpeta_del_proyecto(self):
         self.assertEqual(carpeta_del_proyecto(self.proyecto, "docs/ux/taller"), self.relativa)
         self.assertEqual(carpeta_del_proyecto(self.proyecto, str(self.carpeta)), self.relativa)
-        for texto in ("../fuera", "docs/ux/no-existe", ".", "", "docs/ux/taller/DESIGN.md"):
+        for texto in ("../fuera", "docs/ux/no-existe", ".", "", "docs/ux/taller/DESIGN.md", "docs/ux", "docs/ux/taller/prototipo", "docs/otra"):
             with self.subTest(texto=texto):
                 self.assertIsNone(carpeta_del_proyecto(self.proyecto, texto))
 

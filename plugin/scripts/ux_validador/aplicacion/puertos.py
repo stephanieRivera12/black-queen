@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol, Tuple
+from typing import Callable, Optional, Protocol, Tuple
 
 
 class LectorCarpetaUx(Protocol):
@@ -20,3 +21,10 @@ class LectorCarpetaUx(Protocol):
 class EscritorTokens(Protocol):
     def escribir(self, texto: str) -> None:
         """Escribe tokens.css en la carpeta de UX."""
+
+
+@dataclass(frozen=True)
+class LecturaUx:
+    """Lo que hace falta para leer una carpeta de UX y el PRD que nombra su entrada."""
+    lector: LectorCarpetaUx
+    leer_prd: Callable[[str], Optional[str]]

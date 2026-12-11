@@ -13,6 +13,7 @@ from prd_validador.constantes import CODIFICACION, FORMATO_AVISO_PUERTA, SALIDA_
 from ux_validador.adaptadores.carpeta_ux import CarpetaUxEnDisco, LectorPrdDelProyecto
 from ux_validador.adaptadores.escritor_tokens import EscritorTokensEnCarpeta
 from ux_validador.adaptadores.puntero_json import AlmacenPunteroUx
+from ux_validador.aplicacion.puertos import LecturaUx
 from ux_validador.aplicacion.puerta import EstadoUx, decidir_disenador, es_disenador
 from ux_validador.aplicacion.validar import ResultadoUx, regenerar_y_validar
 
@@ -25,10 +26,8 @@ def _estado_activo(proyecto: Path, tipo_agente: Optional[str]) -> Optional[Estad
 
 
 def _validar(proyecto: Path, estado: EstadoUx) -> ResultadoUx:
-    return regenerar_y_validar(
-        estado.carpeta, CarpetaUxEnDisco(proyecto, estado.carpeta),
-        EscritorTokensEnCarpeta(proyecto, estado.carpeta), LectorPrdDelProyecto(proyecto),
-    )
+    lectura = LecturaUx(CarpetaUxEnDisco(proyecto, estado.carpeta), LectorPrdDelProyecto(proyecto))
+    return regenerar_y_validar(estado.carpeta, lectura, EscritorTokensEnCarpeta(proyecto, estado.carpeta))
 
 
 def _responder(intento: Intento) -> int:

@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import FrozenSet, Tuple
 
 from ux_validador.constantes import (
-    CIERRE_BLOQUE_CSS, FORMATO_APERTURA_BLOQUE, FORMATO_VARIABLE_CSS, GRUPO_COLORS, INDENTACION_CSS, SELECTOR_RAIZ, SEPARADOR_LF, SUFIJO_ESPACIADO,
+    CARACTERES_PELIGROSOS_EN_VALOR, CIERRE_BLOQUE_CSS, FORMATO_APERTURA_BLOQUE, FORMATO_VARIABLE_CSS, GRUPO_COLORS, INDENTACION_CSS, SELECTOR_RAIZ, SEPARADOR_LF, SUFIJO_ESPACIADO,
     SUFIJO_INTERLINEADO, SUFIJO_TAMANO,
 )
 from ux_validador.dominio.tipos import Diseno, EscalaTipografica, Token
@@ -12,8 +12,14 @@ from ux_validador.dominio.tipos import Diseno, EscalaTipografica, Token
 Declaracion = Tuple[int, str, str]
 
 
+def es_valor_peligroso(valor: str) -> bool:
+    """Un valor con estos caracteres podría salirse de su declaración CSS."""
+    return any(caracter in valor for caracter in CARACTERES_PELIGROSOS_EN_VALOR)
+
+
 def generar_tokens_css(diseno: Diseno) -> str:
-    declaraciones = sorted(_declaraciones(diseno), key=lambda declaracion: declaracion[0])
+    seguras = (d for d in _declaraciones(diseno) if not es_valor_peligroso(d[2]))
+    declaraciones = sorted(seguras, key=lambda declaracion: declaracion[0])
     lineas = [
         FORMATO_VARIABLE_CSS.format(sangria=INDENTACION_CSS, variable=variable, valor=valor)
         for _, variable, valor in declaraciones

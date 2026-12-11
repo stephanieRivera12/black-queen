@@ -7,7 +7,9 @@ from typing import Optional, Tuple, Union
 from prd_validador.adaptadores.archivo import FuenteArchivoUtf8
 from prd_validador.aplicacion.puertos import ArchivoIlegible
 from prd_validador.dominio.tipos import RutaPrd
-from ux_validador.constantes import CARPETA_PROTOTIPO, MOTIVO_FUERA_DE_CARPETA, PATRON_PAGINAS
+from ux_validador.constantes import (
+    CARPETA_PROTOTIPO, MOTIVO_ARCHIVO_AUSENTE, MOTIVO_FUERA_DE_CARPETA, PATRON_PAGINAS, RAIZ_UX,
+)
 from ux_validador.dominio.tipos import CarpetaUx
 
 Relativa = Union[str, Path]
@@ -23,12 +25,13 @@ def confinar(raiz: Path, relativa: Relativa) -> Optional[Path]:
 
 
 def carpeta_del_proyecto(proyecto: Path, texto: str) -> Optional[CarpetaUx]:
-    """La carpeta de UX relativa al proyecto, o None si no existe, es el proyecto o queda fuera."""
+    """La carpeta de UX relativa al proyecto: un hijo directo de docs/ux que exista; si no, None."""
     raiz = proyecto.resolve()
     destino = confinar(raiz, texto)
-    if destino is None or destino == raiz or not destino.is_dir():
+    if destino is None or not destino.is_dir():
         return None
-    return CarpetaUx(destino.relative_to(raiz))
+    relativa = destino.relative_to(raiz)
+    return CarpetaUx(relativa) if relativa.parent == RAIZ_UX else None
 
 
 class CarpetaUxEnDisco:
@@ -42,6 +45,8 @@ class CarpetaUxEnDisco:
         ruta = confinar(self._raiz, relativa)
         if ruta is None:
             raise ArchivoIlegible(MOTIVO_FUERA_DE_CARPETA)
+        if not ruta.is_file():
+            raise ArchivoIlegible(MOTIVO_ARCHIVO_AUSENTE)
         return self._fuente.leer(RutaPrd(ruta))
 
     def existe(self, relativa: Path) -> bool:

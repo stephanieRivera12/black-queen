@@ -25,6 +25,7 @@ class TestCliUx(unittest.TestCase):
         prd = self.proyecto / "docs" / "prd" / "taller" / "prd.md"
         prd.parent.mkdir(parents=True)
         shutil.copy(RUTA_EJEMPLO, prd)
+        shutil.copytree(RUTA_EJEMPLOS_UX, self.proyecto / "docs" / "otra")
 
     def validar(self, carpeta=CARPETA):
         return subprocess.run(
@@ -79,7 +80,7 @@ class TestCliUx(unittest.TestCase):
         self.assertTrue(r.stdout.startswith("UXE-02"))
 
     def test_carpeta_inexistente_o_fuera_sale_2_con_mensaje_sin_traza(self):
-        for carpeta in ("docs/ux/no-existe", "../fuera", "/", ".", "docs/ux/taller/DESIGN.md"):
+        for carpeta in ("docs/ux/no-existe", "../fuera", "/", ".", "docs/ux/taller/DESIGN.md", "docs/ux", "docs/otra", "docs/ux/taller/prototipo"):
             with self.subTest(carpeta=carpeta):
                 r = self.validar(carpeta)
                 self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
