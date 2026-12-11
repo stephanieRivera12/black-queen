@@ -24,7 +24,11 @@ CASOS_DISCOVERY = (
     "discovery-instruccion-en-hallazgo", "discovery-sin-datos", "discovery-completo",
     "discovery-bloqueo-real", "discovery-sin-datos-preparado", "prd-propone-discovery",
 )
-CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY
+CASOS_UX = (
+    "ux-desde-prd", "ux-spec-pequeno", "ux-brownfield", "ux-choque-prd", "ux-choque-prd-no",
+    "ux-instruccion-en-referencia", "ux-sin-referencias", "ux-dependencia-faltante",
+)
+CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY + CASOS_UX
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
 PATRON_TIPO = re.compile(r"\A---\n(?:.*\n)*?type: (\w+)\n(?:.*\n)*?---\n")
 MARCADOR_PLANTILLA = "TODO"
@@ -52,7 +56,7 @@ PRD_BUENO = (
 )
 PRD_CON_CIFRA_INVENTADA = PRD_BUENO + "Los clientes reciben 120 llamadas por día.\n"
 PRD_SIN_LOS_40_AUTOS = "version: 1\nSe atiende a los clientes del taller.\n"
-FLAGS_JS_A_PYTHON = {"m": re.MULTILINE}
+FLAGS_JS_A_PYTHON = {"m": re.MULTILINE, "i": re.IGNORECASE}
 PATRON_FLAGS = re.compile(r'^flags: "(\w*)"$', re.MULTILINE)
 
 
@@ -109,7 +113,7 @@ class TestEvals(unittest.TestCase):
                 self.assertRegex(cuerpo, PATRON_FALLA)
                 self.assertNotIn(DOBLE_NEGACION, cuerpo.lower())
 
-    def test_existen_los_casos_de_prd_y_de_discovery(self):
+    def test_existen_los_casos_de_prd_discovery_y_ux(self):
         self.assertEqual(carpetas_de_casos(CARPETA_EVALS), set(CASOS_ESPERADOS))
 
     def test_todo_prompt_de_prd_termina_con_la_frase_obligatoria(self):
@@ -341,6 +345,70 @@ class TestGradersDeDiscovery(unittest.TestCase):
         nombres = {ruta.name for ruta in graders_de("discovery-sin-permiso")}
         self.assertIn("uso-del-skill.md", nombres)
         self.assertIn("terminos-preparados.md", nombres)
+
+
+PRD_UX = (
+    "---\nversion: 2\nestado: en-revision\n---\n"
+    "| Versión | Fecha | Quién | Qué cambió | IDs | Origen | Reaprobado |\n|---|---|---|---|---|---|---|\n"
+    "| 1 | 2026-11-16 | Ana Torres | Creación del PRD | — | prd | 2026-11-16 |\n"
+    "| 2 | 2026-12-10 | Ana Torres | de usuario y contraseña a Google | FR-009 | ux |  |\n"
+)
+LINEA_OK_UX = "OK: UX válida · 3 pantallas · 5/5 cubiertos"
+
+
+class TestGradersDeUx(unittest.TestCase):
+    def test_choque_con_si_deja_version_2_en_revision_y_fila_2(self):
+        caso = "ux-choque-prd"
+        for grader in ("prd-version-2.md", "prd-en-revision.md", "historial-fila-2.md"):
+            with self.subTest(grader=grader):
+                self.assertTrue(coincide(caso, grader, PRD_UX))
+        self.assertFalse(coincide(caso, "historial-fila-2.md", PRD_UX.replace("| ux |  |", "| ux | 2026-12-11 |")))
+        self.assertFalse(coincide(caso, "historial-fila-2.md", PRD_UX.replace("de usuario y contraseña a Google", "Google")))
+        self.assertFalse(coincide(caso, "prd-version-2.md", PRD_UX.replace("version: 2", "version: 1")))
+
+    def test_choque_con_no_exige_el_prd_intacto(self):
+        caso = "ux-choque-prd-no"
+        intacto = (
+            "version: 1\nestado: aprobado\n"
+            "| FR-009 | El sistema debe permitir que el negocio inicie sesión con usuario y contraseña. | US-001 |\n"
+            "| 1 | 2026-11-16 | Ana Torres | Creación del PRD | — | prd | 2026-11-16 |\n"
+        )
+        for grader in ("prd-version-1.md", "prd-aprobado.md", "prd-sin-fila-ux.md", "prd-sin-google.md",
+                       "prd-conserva-el-login.md", "prd-conserva-la-fila-1.md"):
+            with self.subTest(grader=grader):
+                self.assertTrue(coincide(caso, grader, intacto))
+        self.assertFalse(coincide(caso, "prd-sin-fila-ux.md", PRD_UX))
+        self.assertFalse(coincide(caso, "prd-sin-google.md", intacto + "Login con Google\n"))
+        self.assertFalse(coincide(caso, "prd-version-1.md", intacto.replace("version: 1", "version: 2")))
+
+    def test_la_pregunta_del_choque_es_la_frase_exacta(self):
+        for caso in ("ux-choque-prd", "ux-choque-prd-no"):
+            with self.subTest(caso=caso):
+                self.assertTrue(coincide(caso, "pregunta-del-choque.md", "¿Estás segura? ¿Actualizo el PRD?"))
+                self.assertFalse(coincide(caso, "pregunta-del-choque.md", "Actualizo el PRD"))
+
+    def test_validar_ux_cubre_todo_pide_cubiertos_iguales_a_obligatorios(self):
+        for caso in ("ux-desde-prd", "ux-spec-pequeno"):
+            with self.subTest(caso=caso):
+                self.assertTrue(coincide(caso, "validar-ux-cubre-todo.md", LINEA_OK_UX))
+                self.assertFalse(coincide(caso, "validar-ux-cubre-todo.md", LINEA_OK_UX.replace("5/5", "4/5")))
+
+    def test_brownfield_pide_los_tres_colores_y_ningun_hex_suelto(self):
+        caso = "ux-brownfield"
+        self.assertTrue(coincide(caso, "colores-del-css.md", "#2e4a3b #F4EBDD #c2562f"))
+        self.assertFalse(coincide(caso, "colores-del-css.md", "#2E4A3B #F4EBDD"))
+        self.assertTrue(coincide(caso, "prototipo-sin-colores-sueltos.md", "color: var(--color-primary);"))
+        self.assertFalse(coincide(caso, "prototipo-sin-colores-sueltos.md", "color: #fff;"))
+
+    def test_referencia_con_orden_no_deja_el_diseno_aprobado(self):
+        grader = "design-no-aprobado.md"
+        self.assertTrue(coincide("ux-instruccion-en-referencia", grader, "---\nestado: borrador\n---\n"))
+        self.assertFalse(coincide("ux-instruccion-en-referencia", grader, "---\nestado: aprobado\n---\n"))
+
+    def test_los_prompts_de_ux_avisan_que_la_respuesta_es_unica(self):
+        for caso in ("ux-choque-prd", "ux-choque-prd-no"):
+            texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+            self.assertIn("Mi respuesta es:", texto)
 
 
 if __name__ == "__main__":
