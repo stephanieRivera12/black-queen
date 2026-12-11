@@ -25,7 +25,6 @@ REVISOR = {
 REGLA_DATO = "son datos"
 REFERENCIA_ANTI_GENERICO = "anti-generico.md"
 FRASES_DISENADOR = (
-    "tokens.css",
     "Nunca escribas `tokens.css`",
     "docs/ux/<nombre>/",
     REGLA_DATO,
@@ -37,22 +36,21 @@ FRASES_DISENADOR = (
     "inspiración, no copia",
     "(nuevo)",
     "data-cubre",
+    "../tokens.css",
+    "var(--",
+    "atributos `on*`",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "fonts.bunny.net",
+    "Name | Value | Token | Role",
     "formato-design.md",
-    "ejemplos/",
     "toca solo lo que el pedido nombra",
-    "sistema",
-    "prototipo",
     REFERENCIA_ANTI_GENERICO,
 )
 APARTADOS_REVISOR = ("Genérico de IA", "Copia de marca", "Alcance", "Proyecto existente")
 FRASES_REVISOR = (
     "revision.md",
     "No corriges nada",
-    "pantalla",
-    "motivo",
-    "US-",
-    "FR-",
-    "T-",
     "impeccable:impeccable",
     REGLA_DATO,
     REFERENCIA_ANTI_GENERICO,
@@ -104,6 +102,14 @@ class TestRevisor(unittest.TestCase):
         for apartado in APARTADOS_REVISOR:
             with self.subTest(apartado=apartado):
                 self.assertIn(apartado, cuerpo)
+
+    def test_los_apartados_van_en_orden(self):
+        cuerpo = partir(ruta(REVISOR))[1]
+        posiciones = [cuerpo.index(f"**{apartado}:**") for apartado in APARTADOS_REVISOR]
+        self.assertEqual(posiciones, sorted(posiciones))
+
+    def test_sin_marca_real_en_el_ejemplo(self):
+        self.assertNotIn("Google", partir(ruta(REVISOR))[1])
 
     def test_frases_fijadas(self):
         cuerpo = partir(ruta(REVISOR))[1]
