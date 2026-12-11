@@ -142,6 +142,12 @@ UXP_03 = "UXP-03"
 UXP_04 = "UXP-04"
 UXP_05 = "UXP-05"
 UXP_06 = "UXP-06"
+UXP_07 = "UXP-07"
+UXP_08 = "UXP-08"
+UXE_01 = "UXE-01"
+UXE_02 = "UXE-02"
+UXE_03 = "UXE-03"
+UXE_04 = "UXE-04"
 
 MENSAJES_UX = {
     UXD_01: ("Falta la sección \"{seccion}\" de DESIGN.md",
@@ -161,6 +167,14 @@ MENSAJES_UX = {
     UXP_04: ("{motivo}", "{arreglo}"),
     UXP_05: ("Hay un javascript: en \"{url}\"", "Quita ese enlace o apunta a otra pantalla del prototipo"),
     UXP_06: ("El enlace \"{url}\" {motivo}", "Apunta a una pantalla que exista dentro de {carpeta}"),
+    UXP_07: ("La historia o tarea {id} no tiene ninguna pantalla que la cubra",
+             "Añade {id} al data-cubre de la pantalla que la resuelve, o crea esa pantalla"),
+    UXP_08: ("{motivo}", "{arreglo}"),
+    UXE_01: ("{motivo}", "{arreglo}"),
+    UXE_02: ("{motivo}", "{arreglo}"),
+    UXE_03: ("{motivo}", "{arreglo}"),
+    UXE_04: ("El PRD fuente {fuente} no tiene historias US-NNN",
+             "Completa la sección 6 del PRD antes de diseñar, o usa otra fuente"),
 }
 
 MOTIVO_TABLA_SIN_GRUPO = "Una tabla de tokens no está bajo ninguna subsección de su grupo"
@@ -276,3 +290,40 @@ MOTIVO_ENLACE_ESQUEMA = "usa un esquema que el prototipo no permite"
 ETIQUETAS_LOCALES_COMPROBADAS = ("img", "link", "source")
 PATRON_IMAGE_SET = r"image-set\((?:[^()]|\([^()]*\))*\)"
 PATRON_CADENA_CSS = r"[\"']([^\"']+)[\"']"
+
+# Entrada (entrada.md) y cobertura.
+PREFIJOS_CUBRE_PRD = ("US", "FR")
+PREFIJO_OBLIGATORIO_PRD = "US"
+PREFIJO_TAREA = "T"
+PATRON_ITEM_PEDIDO = r"^- (T-\d{3}) — .+$"
+FORMATO_ID_TAREA = "{prefijo}-{numero:03d}"
+PRIMER_NUMERO_TAREA = 1
+CAMPO_TIPO = "tipo"
+CAMPO_FUENTE = "fuente"
+CAMPO_PROYECTO = "proyecto"
+CAMPO_FECHA = "fecha"
+TITULO_PEDIDO = "## Pedido"
+PREFIJO_TITULO = "## "
+PRIMERA_LINEA_ARCHIVO = 1
+ARREGLO_ENTRADA_SIN_FRONTMATTER = "Empieza entrada.md con un frontmatter entre líneas ---"
+MOTIVO_ENTRADA_SIN_FRONTMATTER = "entrada.md no tiene frontmatter"
+MOTIVO_ENTRADA_CAMPO_INVALIDO = "El campo \"{campo}\" de entrada.md tiene el valor \"{valor}\", que no es válido"
+ARREGLO_ENTRADA_CAMPO = "Usa uno de: {permitidos}"
+ARREGLO_ENTRADA_FECHA = "Escribe la fecha como AAAA-MM-DD, y que exista"
+SEPARADOR_PERMITIDOS = ", "
+MOTIVO_ENTRADA_SIN_FUENTE = "entrada.md es de tipo prd pero no tiene \"fuente\""
+ARREGLO_ENTRADA_SIN_FUENTE = "Añade \"fuente: docs/prd/<nombre>/prd.md\" al frontmatter"
+MOTIVO_FUENTE_FUERA = "La fuente \"{fuente}\" sale de la carpeta del proyecto"
+ARREGLO_FUENTE_FUERA = "Usa una ruta relativa al proyecto, sin .. ni rutas absolutas"
+MOTIVO_FUENTE_INEXISTENTE = "La fuente \"{fuente}\" no existe"
+ARREGLO_FUENTE_INEXISTENTE = "Apunta al prd.md aprobado dentro de docs/prd/"
+MOTIVO_PEDIDO_VACIO = "El pedido de entrada.md no tiene ningún T-NNN"
+ARREGLO_PEDIDO_VACIO = "Lista cada cosa que pide el documento como \"- T-001 — <qué pide>\""
+MOTIVO_PEDIDO_SALTO = "Los IDs del pedido no son correlativos: se esperaba {esperado} y está {encontrado}"
+ARREGLO_PEDIDO_SALTO = "Numera el pedido T-001, T-002, ... sin saltos ni repetidos"
+PATRON_RUTA_CON_UNIDAD = r"^[A-Za-z]:"
+SEGMENTO_PADRE = ".."
+MOTIVO_CUBRE_DESCONOCIDO = "{pantalla} cubre \"{id}\", que no existe o no está en mayúsculas"
+ARREGLO_CUBRE_DESCONOCIDO = "Usa un ID que exista, escrito en mayúsculas, como US-001"
+MOTIVO_PANTALLA_SIN_CUBRE = "La pantalla {pantalla} no tiene data-cubre"
+ARREGLO_PANTALLA_SIN_CUBRE = "Añade data-cubre=\"US-001 ...\" al <body> con lo que resuelve esa pantalla"
