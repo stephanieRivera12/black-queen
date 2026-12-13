@@ -55,7 +55,7 @@ class _Cobertura:
 
 
 def validar_carpeta(carpeta: CarpetaUx, lectura_ux: LecturaUx) -> ResultadoUx:
-    lector = _lector_de_la_fase(lectura_ux)
+    lector = lectura_ux.lector
     lectura = _leer_entrada(lector, lectura_ux.leer_prd)
     paginas, errores_de_lectura = _leer_paginas(carpeta, lector, lectura_ux.fase)
     pantallas = tuple(pagina for pagina in paginas if _es_pantalla(carpeta, pagina))
@@ -64,30 +64,10 @@ def validar_carpeta(carpeta: CarpetaUx, lectura_ux: LecturaUx) -> ResultadoUx:
         *lectura.errores,
         *_errores_de_diseno(lector, _tipo_de_proyecto(lectura.entrada)),
         *errores_de_lectura,
-        *_errores_de_paginas(carpeta, lector, paginas),
+        *_errores_de_paginas(carpeta, lectura_ux, paginas),
         *cobertura.errores,
     )
     return ResultadoUx(errores, SIN_MARCAS, len(pantallas), cobertura.cubiertos, cobertura.obligatorios)
-
-
-class _LectorDeSistema:
-    """En la fase sistema el prototipo aún no se pide: los enlaces del catálogo hacia él no se rompen."""
-
-    def __init__(self, lector: LectorCarpetaUx) -> None:
-        self._lector = lector
-
-    def texto(self, relativa: Path) -> str:
-        return self._lector.texto(relativa)
-
-    def existe(self, relativa: Path) -> bool:
-        return relativa.parts[:1] == (CARPETA_PROTOTIPO,) or self._lector.existe(relativa)
-
-    def paginas(self) -> Tuple[Path, ...]:
-        return ()
-
-
-def _lector_de_la_fase(lectura_ux: LecturaUx) -> LectorCarpetaUx:
-    return _LectorDeSistema(lectura_ux.lector) if lectura_ux.fase is FaseUx.SISTEMA else lectura_ux.lector
 
 
 def regenerar_y_validar(carpeta: CarpetaUx, lectura: LecturaUx, escritor: EscritorTokens) -> ResultadoUx:
@@ -173,12 +153,22 @@ def _es_pantalla(carpeta: CarpetaUx, pagina: Pagina) -> bool:
     return pagina.ruta.relative_to(carpeta) not in (RUTA_CATALOGO, RUTA_INDICE)
 
 
-def _existe_en_carpeta(carpeta: CarpetaUx, lector: LectorCarpetaUx) -> Callable[[Path], bool]:
-    return lambda ruta: ruta.is_relative_to(carpeta) and lector.existe(ruta.relative_to(carpeta))
+def _existe_en_carpeta(carpeta: CarpetaUx, lectura_ux: LecturaUx) -> Callable[[Path], bool]:
+    """En la fase sistema el prototipo aún no se pide: los enlaces del catálogo hacia él no se rompen."""
+    def existe(ruta: Path) -> bool:
+        if not ruta.is_relative_to(carpeta):
+            return False
+        relativa = ruta.relative_to(carpeta)
+        return _prototipo_pendiente(relativa, lectura_ux.fase) or lectura_ux.lector.existe(relativa)
+    return existe
 
 
-def _errores_de_paginas(carpeta: CarpetaUx, lector: LectorCarpetaUx, paginas: Tuple[Pagina, ...]) -> Errores:
-    existe = _existe_en_carpeta(carpeta, lector)
+def _prototipo_pendiente(relativa: Path, fase: FaseUx) -> bool:
+    return fase is FaseUx.SISTEMA and relativa.parts[:1] == (CARPETA_PROTOTIPO,)
+
+
+def _errores_de_paginas(carpeta: CarpetaUx, lectura_ux: LecturaUx, paginas: Tuple[Pagina, ...]) -> Errores:
+    existe = _existe_en_carpeta(carpeta, lectura_ux)
     return tuple(chain.from_iterable(reglas_pagina(pagina, carpeta, existe) for pagina in paginas))
 
 

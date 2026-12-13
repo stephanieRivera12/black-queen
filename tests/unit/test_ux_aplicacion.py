@@ -183,6 +183,17 @@ class TestFaseSistema(unittest.TestCase):
         sin_catalogo = {k: v for k, v in SIN_PROTOTIPO.items() if k != "sistema-de-diseno.html"}
         self.assertIn("UXP-08", codigos(validar_en(FaseUx.SISTEMA, sin_catalogo)))
 
+    def test_el_catalogo_puede_enlazar_el_prototipo_aun_inexistente(self):
+        catalogo = SIN_PROTOTIPO["sistema-de-diseno.html"]
+        self.assertIn('href="prototipo/index.html"', catalogo)
+        self.assertNotIn("UXP-06", codigos(validar_en(FaseUx.SISTEMA, SIN_PROTOTIPO)))
+        self.assertIn("UXP-06", codigos(validar_en(FaseUx.PROTOTIPO, SIN_PROTOTIPO)))
+
+    def test_un_enlace_roto_fuera_del_prototipo_sigue_fallando(self):
+        catalogo = SIN_PROTOTIPO["sistema-de-diseno.html"].replace(
+            '<nav>', '<nav><a href="img/x.png">roto</a>', 1)
+        self.assertIn("UXP-06", codigos(validar_en(FaseUx.SISTEMA, {**SIN_PROTOTIPO, "sistema-de-diseno.html": catalogo})))
+
     def test_regenerar_en_fase_sistema_escribe_tokens(self):
         escritor = EscritorFalso()
         regenerar_y_validar(CARPETA, LecturaUx(LectorFalso(SIN_PROTOTIPO), leer_prd_del_ejemplo, FaseUx.SISTEMA), escritor)

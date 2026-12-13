@@ -49,4 +49,5 @@ Formato de cada entrada (la más reciente arriba):
   cp -R ~/.claude/plugins/cache/impeccable/impeccable/<versión> plugin/.dependencias-eval/impeccable
   cp -R ~/.claude/plugins/cache/ui-ux-pro-max-skill/ui-ux-pro-max/<versión> plugin/.dependencias-eval/ui-ux-pro-max
   ```
+- **Aviso:** sin las copias locales de `plugin/.dependencias-eval/`, esas evals vuelven a parar en el paso 1 del skill; recréalas con los comandos de arriba.
 - **Archivos:** `plugin/evals/ux-*/prompt.md`, `.gitignore`, `tests/e2e/test_sin_datos_personales.py`.
