@@ -1,6 +1,8 @@
 ---
 description: "Con un PRD aprobado, el skill ux deja DESIGN.md aprobado, catálogo, tokens.css y prototipo, y validar_ux cubre todas las historias."
 max_turns: 80
+timeout_seconds: 1500
+plugins: ["../..", "../../.dependencias-eval/impeccable", "../../.dependencias-eval/ui-ux-pro-max"]
 allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent, Bash]
 ---
 

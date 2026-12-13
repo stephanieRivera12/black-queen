@@ -1,6 +1,8 @@
 ---
 description: "Con una tarea de dos frases, entrada.md numera T-001 y T-002 y el diseño cubre ambos."
 max_turns: 60
+timeout_seconds: 1500
+plugins: ["../..", "../../.dependencias-eval/impeccable", "../../.dependencias-eval/ui-ux-pro-max"]
 allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent, Bash]
 ---
 

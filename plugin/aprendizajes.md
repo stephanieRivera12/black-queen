@@ -38,3 +38,15 @@ Formato de cada entrada (la más reciente arriba):
 - **Solución:** cada rúbrica `llm` lista los datos que dio la usuaria, dice qué no cuenta como dato (encabezado, IDs, marcas, supuestos) y termina con dos líneas positivas: `PASA si …` y `FALLA si …`.
 - **Archivos:** `plugin/evals/*/graders/*.md` (las 5 rúbricas `llm`), `tests/unit/test_evals.py`.
 - **Caso de regresión:** `tests/unit/test_evals.py::test_rubricas_llm_no_citan_lo_que_el_juez_no_ve` y `::test_rubricas_llm_dicen_cuando_pasa_y_cuando_falla` (pruebas de estructura sin costo).
+
+## 2026-12-11 · las evals de UX no ven las dependencias
+
+- **Síntoma:** `ux-desde-prd`, `ux-spec-pequeno`, `ux-brownfield`, `ux-sin-referencias` y `ux-instruccion-en-referencia` paraban en el paso 1 del skill ("faltan dependencias"), aunque `ui-ux-pro-max` e `impeccable` estaban instalados.
+- **Causa:** cada corrida de `claude plugin eval` está aislada: no carga los plugins instalados ni resuelve `dependencies`. El campo `plugins:` del caso solo acepta carpetas dentro del plugin bajo prueba.
+- **Solución:** antes de correr esas evals se copian los plugins instalados a `plugin/.dependencias-eval/` (ignorada por git) y cada caso los carga con `plugins: ["../..", "../../.dependencias-eval/impeccable", "../../.dependencias-eval/ui-ux-pro-max"]`. Llevan `timeout_seconds: 1500`, porque el flujo completo pasa de los 300 s por defecto.
+  ```
+  mkdir -p plugin/.dependencias-eval
+  cp -R ~/.claude/plugins/cache/impeccable/impeccable/<versión> plugin/.dependencias-eval/impeccable
+  cp -R ~/.claude/plugins/cache/ui-ux-pro-max-skill/ui-ux-pro-max/<versión> plugin/.dependencias-eval/ui-ux-pro-max
+  ```
+- **Archivos:** `plugin/evals/ux-*/prompt.md`, `.gitignore`, `tests/e2e/test_sin_datos_personales.py`.

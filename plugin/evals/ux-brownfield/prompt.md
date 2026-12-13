@@ -1,6 +1,8 @@
 ---
 description: "En un repo con estilos.css propio, entrada.md dice proyecto: existente, DESIGN.md sale de esos colores y el prototipo no trae colores nuevos."
 max_turns: 80
+timeout_seconds: 1500
+plugins: ["../..", "../../.dependencias-eval/impeccable", "../../.dependencias-eval/ui-ux-pro-max"]
 allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent, Bash]
 ---
 

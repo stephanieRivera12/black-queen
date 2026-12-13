@@ -1,6 +1,8 @@
 ---
 description: "Sin referencias, el skill nombra design.ricoui.com y el flujo sigue hasta escribir DESIGN.md."
 max_turns: 60
+timeout_seconds: 1500
+plugins: ["../..", "../../.dependencias-eval/impeccable", "../../.dependencias-eval/ui-ux-pro-max"]
 allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent, Bash]
 ---
 
