@@ -68,6 +68,20 @@ class TestPuertaDisenador(unittest.TestCase):
             self.assertRegex(linea, LINEA_DE_ERROR)
         self.assertEqual(self.leer_puntero()["fallos"], 1)
 
+    def test_fase_sistema_sin_prototipo_deja_terminar(self):
+        shutil.rmtree(self.carpeta / "prototipo")
+        self.puntero(fase="sistema")
+        resultado = self.ejecutar()
+        self.assertEqual((resultado.returncode, resultado.stderr), (0, ""))
+        self.assertEqual(self.leer_puntero()["fallos"], 0)
+
+    def test_misma_carpeta_en_fase_prototipo_bloquea(self):
+        shutil.rmtree(self.carpeta / "prototipo")
+        self.puntero(fase="prototipo")
+        resultado = self.ejecutar()
+        self.assertEqual(resultado.returncode, 2)
+        self.assertIn("UXP-0", resultado.stderr)
+
     def test_design_editado_regenera_tokens_y_deja_terminar(self):
         self.editar("DESIGN.md", "#5B6B2F", "#5B6B30")
         r = self.ejecutar()

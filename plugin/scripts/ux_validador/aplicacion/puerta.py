@@ -8,7 +8,7 @@ from prd_validador.aplicacion.informe import formatear
 from prd_validador.aplicacion.intentos import Intento, contar_intento
 from prd_validador.dominio.tipos import Resultado
 from ux_validador.constantes import SUFIJO_AGENTE_DISENADOR
-from ux_validador.dominio.tipos import CarpetaUx
+from ux_validador.dominio.tipos import CarpetaUx, FaseUx
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,7 @@ class EstadoUx:
     activo: bool
     fallos: int
     errores_restantes: Tuple[str, ...]
+    fase: FaseUx = FaseUx.PROTOTIPO
 
 
 def es_disenador(tipo_agente: str) -> bool:

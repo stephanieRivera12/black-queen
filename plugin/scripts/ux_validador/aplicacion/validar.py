@@ -13,7 +13,7 @@ from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Resultado
 from ux_validador.aplicacion.puertos import EscritorTokens, LectorCarpetaUx, LecturaUx
 from ux_validador.constantes import (
-    ARREGLO_ARCHIVO_ILEGIBLE, LINEA_ARCHIVO, MOTIVO_ARCHIVO_ILEGIBLE, RUTA_CATALOGO, RUTA_DESIGN,
+    ARREGLO_ARCHIVO_ILEGIBLE, CARPETA_PROTOTIPO, LINEA_ARCHIVO, MOTIVO_ARCHIVO_ILEGIBLE, RUTA_CATALOGO, RUTA_DESIGN,
     RUTA_ENTRADA, RUTA_INDICE, RUTA_TOKENS, SIN_CONTEO, UXD_02, UXD_07, UXE_01, UXP_08,
 )
 from ux_validador.dominio.cobertura import Entrada, ids_disponibles, leer_entrada
@@ -24,7 +24,7 @@ from ux_validador.dominio.reglas.cobertura import ids_cubiertos, reglas_cobertur
 from ux_validador.dominio.reglas.design import reglas_design
 from ux_validador.dominio.reglas.entrada import reglas_entrada, sale_del_proyecto
 from ux_validador.dominio.reglas.html import reglas_pagina
-from ux_validador.dominio.tipos import CarpetaUx, TipoEntrada, TipoProyecto
+from ux_validador.dominio.tipos import CarpetaUx, FaseUx, TipoEntrada, TipoProyecto
 from ux_validador.dominio.tokens_css import generar_tokens_css
 
 LeerPrd = Callable[[str], Optional[str]]
@@ -55,11 +55,11 @@ class _Cobertura:
 
 
 def validar_carpeta(carpeta: CarpetaUx, lectura_ux: LecturaUx) -> ResultadoUx:
-    lector = lectura_ux.lector
+    lector = _lector_de_la_fase(lectura_ux)
     lectura = _leer_entrada(lector, lectura_ux.leer_prd)
-    paginas, errores_de_lectura = _leer_paginas(carpeta, lector)
+    paginas, errores_de_lectura = _leer_paginas(carpeta, lector, lectura_ux.fase)
     pantallas = tuple(pagina for pagina in paginas if _es_pantalla(carpeta, pagina))
-    cobertura = _cobertura(lectura, pantallas)
+    cobertura = _Cobertura(()) if lectura_ux.fase is FaseUx.SISTEMA else _cobertura(lectura, pantallas)
     errores = (
         *lectura.errores,
         *_errores_de_diseno(lector, _tipo_de_proyecto(lectura.entrada)),
@@ -68,6 +68,26 @@ def validar_carpeta(carpeta: CarpetaUx, lectura_ux: LecturaUx) -> ResultadoUx:
         *cobertura.errores,
     )
     return ResultadoUx(errores, SIN_MARCAS, len(pantallas), cobertura.cubiertos, cobertura.obligatorios)
+
+
+class _LectorDeSistema:
+    """En la fase sistema el prototipo aún no se pide: los enlaces del catálogo hacia él no se rompen."""
+
+    def __init__(self, lector: LectorCarpetaUx) -> None:
+        self._lector = lector
+
+    def texto(self, relativa: Path) -> str:
+        return self._lector.texto(relativa)
+
+    def existe(self, relativa: Path) -> bool:
+        return relativa.parts[:1] == (CARPETA_PROTOTIPO,) or self._lector.existe(relativa)
+
+    def paginas(self) -> Tuple[Path, ...]:
+        return ()
+
+
+def _lector_de_la_fase(lectura_ux: LecturaUx) -> LectorCarpetaUx:
+    return _LectorDeSistema(lectura_ux.lector) if lectura_ux.fase is FaseUx.SISTEMA else lectura_ux.lector
 
 
 def regenerar_y_validar(carpeta: CarpetaUx, lectura: LecturaUx, escritor: EscritorTokens) -> ResultadoUx:
@@ -135,8 +155,15 @@ def _errores_de_tokens(lector: LectorCarpetaUx, esperado: str) -> Errores:
 
 # --- HTML y cobertura ---------------------------------------------------------------------------
 
-def _leer_paginas(carpeta: CarpetaUx, lector: LectorCarpetaUx) -> Tuple[Tuple[Pagina, ...], Errores]:
-    rutas = tuple(dict.fromkeys((RUTA_CATALOGO, RUTA_INDICE, *lector.paginas())))
+def _rutas_de_paginas(lector: LectorCarpetaUx, fase: FaseUx) -> Tuple[Path, ...]:
+    """En la fase sistema solo existe el catálogo: el prototipo aún no se pide."""
+    if fase is FaseUx.SISTEMA:
+        return (RUTA_CATALOGO,)
+    return tuple(dict.fromkeys((RUTA_CATALOGO, RUTA_INDICE, *lector.paginas())))
+
+
+def _leer_paginas(carpeta: CarpetaUx, lector: LectorCarpetaUx, fase: FaseUx) -> Tuple[Tuple[Pagina, ...], Errores]:
+    rutas = _rutas_de_paginas(lector, fase)
     lecturas = tuple((ruta, _leer(lector, ruta, UXP_08)) for ruta in rutas)
     paginas = tuple(leer_pagina(carpeta / ruta, texto) for ruta, (texto, _) in lecturas if texto is not None)
     return paginas, tuple(chain.from_iterable(fallo for _, (_, fallo) in lecturas))

@@ -9,7 +9,7 @@ from prd_validador.constantes import MAX_INTENTOS_PUERTA
 from prd_validador.dominio.tipos import ErrorValidacion, Resultado
 from ux_validador.adaptadores.puntero_json import AlmacenPunteroUx
 from ux_validador.aplicacion.puerta import EstadoUx, decidir_disenador, es_disenador
-from ux_validador.dominio.tipos import CarpetaUx
+from ux_validador.dominio.tipos import CarpetaUx, FaseUx
 
 CARPETA = CarpetaUx(Path("docs/ux/taller"))
 FALLO = ErrorValidacion("UXD-07", 1, "mensaje", "arreglo")
@@ -65,7 +65,8 @@ class TestAlmacenPunteroUx(unittest.TestCase):
         self.puntero.write_text(datos if isinstance(datos, str) else json.dumps(datos), encoding="utf-8")
 
     def base(self, **cambios):
-        return {"carpeta": "docs/ux/taller", "activo": True, "fallos": 0, "errores_restantes": [], **cambios}
+        return {"carpeta": "docs/ux/taller", "activo": True, "fallos": 0, "errores_restantes": [],
+                "fase": "prototipo", **cambios}
 
     def test_lee_y_guarda_el_estado(self):
         self.escribir(self.base(fallos=1, errores_restantes=["a"]))
@@ -74,6 +75,26 @@ class TestAlmacenPunteroUx(unittest.TestCase):
         self.assertEqual(estado, EstadoUx(CARPETA, True, 1, ("a",)))
         almacen.guardar(EstadoUx(CARPETA, True, 2, ("b", "ñ")))
         self.assertEqual(json.loads(self.puntero.read_text(encoding="utf-8")), self.base(fallos=2, errores_restantes=["b", "ñ"]))
+
+    def test_lee_y_guarda_la_fase(self):
+        self.escribir(self.base(fase="sistema"))
+        almacen = AlmacenPunteroUx(self.proyecto)
+        estado = almacen.leer()
+        self.assertEqual(estado.fase, FaseUx.SISTEMA)
+        almacen.guardar(estado)
+        self.assertEqual(json.loads(self.puntero.read_text(encoding="utf-8"))["fase"], "sistema")
+
+    def test_sin_fase_es_prototipo(self):
+        datos = self.base()
+        del datos["fase"]
+        self.escribir(datos)
+        self.assertEqual(AlmacenPunteroUx(self.proyecto).leer().fase, FaseUx.PROTOTIPO)
+
+    def test_fase_desconocida_da_none(self):
+        for fase in ("diseno", 3, None, ""):
+            with self.subTest(fase=fase):
+                self.escribir(self.base(fase=fase))
+                self.assertIsNone(AlmacenPunteroUx(self.proyecto).leer())
 
     def test_punteros_inutilizables_dan_none(self):
         casos = ("{no es json", "[1]", self.base(carpeta="../fuera"), self.base(carpeta="/etc"),

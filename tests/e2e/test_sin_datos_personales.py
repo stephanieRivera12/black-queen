@@ -7,7 +7,7 @@ from tests.contexto import RAIZ
 
 PLUGIN = RAIZ / "plugin"
 CODIFICACION = "utf-8"
-CARPETAS_AJENAS = frozenset({"__pycache__", "results"})  # results: salida local, ignorada por git
+CARPETAS_AJENAS = frozenset({"__pycache__", "results", ".dependencias-eval"})  # salida y copias locales, ignoradas por git
 CORREO_DOCUMENTADO = "161377081+stephanieRivera12@users.noreply.github.com"
 PATRON_CORREO = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 PATRON_SECRETO = re.compile(

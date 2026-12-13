@@ -101,6 +101,13 @@ class TestSkillUx(unittest.TestCase):
         paso = self.cuerpo[self.cuerpo.index(TITULOS[5]):self.cuerpo.index(TITULOS[6])]
         self.assertLess(paso.index('"activo": true'), paso.index("black-queen:disenador-ux"))
 
+    def test_el_puntero_lleva_la_fase_de_cada_paso(self):
+        sistema = self.cuerpo[self.cuerpo.index(TITULOS[5]):self.cuerpo.index(TITULOS[6])]
+        prototipo = self.cuerpo[self.cuerpo.index(TITULOS[6]):self.cuerpo.index(TITULOS[7])]
+        self.assertIn('"fase": "sistema"', sistema)
+        self.assertIn('"fase": "prototipo"', prototipo)
+        self.assertIn('"fallos": 0', prototipo)
+
     def test_el_sistema_se_aprueba_antes_del_prototipo(self):
         paso = self.cuerpo[self.cuerpo.index(TITULOS[5]):self.cuerpo.index(TITULOS[6])]
         self.assertIn("antes del prototipo", paso)

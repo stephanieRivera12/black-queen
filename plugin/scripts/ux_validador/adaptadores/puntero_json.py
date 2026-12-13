@@ -9,8 +9,13 @@ from prd_validador.adaptadores.json_proyecto import ArchivoJsonDelProyecto
 from prd_validador.constantes import CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS
 from ux_validador.adaptadores.carpeta_ux import carpeta_del_proyecto
 from ux_validador.aplicacion.puerta import EstadoUx
-from ux_validador.constantes import RUTA_PUNTERO_UX
+from ux_validador.constantes import CAMPO_FASE, FASE_PROTOTIPO, RUTA_PUNTERO_UX
 from ux_validador.dominio.reglas.entrada import sale_del_proyecto
+from ux_validador.dominio.tipos import FaseUx
+
+
+def _leer_fase(valor: object) -> Optional[FaseUx]:
+    return next((fase for fase in FaseUx if fase.value == valor), None)
 
 
 class AlmacenPunteroUx:
@@ -30,8 +35,9 @@ class AlmacenPunteroUx:
             return None
         if not son_fallos_validos(fallos) or not es_lista_de_textos(errores):
             return None
-        ruta = None if sale_del_proyecto(carpeta) else carpeta_del_proyecto(self._proyecto, carpeta)
-        return None if ruta is None else EstadoUx(ruta, activo, fallos, tuple(errores))
+        fase = _leer_fase(datos.get(CAMPO_FASE, FASE_PROTOTIPO))
+        ruta = None if fase is None or sale_del_proyecto(carpeta) else carpeta_del_proyecto(self._proyecto, carpeta)
+        return None if ruta is None else EstadoUx(ruta, activo, fallos, tuple(errores), fase)
 
     def guardar(self, estado: EstadoUx) -> None:
         self._archivo.guardar({
@@ -39,4 +45,5 @@ class AlmacenPunteroUx:
             CAMPO_ACTIVO: estado.activo,
             CAMPO_FALLOS: estado.fallos,
             CAMPO_ERRORES_RESTANTES: list(estado.errores_restantes),
+            CAMPO_FASE: estado.fase.value,
         })

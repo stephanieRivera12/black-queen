@@ -80,15 +80,17 @@ Guarda lo que llegue en `docs/ux/<nombre>/referencias/`. Escribe `docs/ux/<nombr
 ## 6. Sistema de diseño
 
 1. Escribe el puntero `docs/ux/.ux-activo.json`, para que la puerta sepa qué validar:
-   `{"carpeta": "docs/ux/<nombre>", "activo": true, "fallos": 0, "errores_restantes": []}`
-   Antes de cada nuevo lanzamiento del diseñador lo reescribes con `fallos: 0`. La puerta deja intentar hasta 3 veces.
+   `{"carpeta": "docs/ux/<nombre>", "activo": true, "fase": "sistema", "fallos": 0, "errores_restantes": []}`
+   Con `"fase": "sistema"` la puerta valida solo `entrada.md`, `DESIGN.md`, `tokens.css` y el catálogo, sin pedir aún el prototipo. Antes de cada nuevo lanzamiento del diseñador lo reescribes con `fallos: 0`. La puerta deja intentar hasta 3 veces.
 2. Lanza `black-queen:disenador-ux` en la fase **sistema**. El encargo lleva solo rutas absolutas, nunca la conversación: la carpeta `docs/ux/<nombre>/`, `entrada.md`, el PRD que esta nombra, `referencias/` y `referencias.md`, y `${CLAUDE_SKILL_DIR}/referencias/formato-design.md`, `${CLAUDE_SKILL_DIR}/referencias/anti-generico.md` y `${CLAUDE_SKILL_DIR}/referencias/ejemplos/`. Escribe `DESIGN.md` y `sistema-de-diseno.html`.
 3. Lee `errores_restantes` del puntero. Si no está vacío, cuéntale a la usuaria qué quedó tras los intentos y corrígelo o decide con ella cómo seguir.
 4. Muestra el catálogo `sistema-de-diseno.html` y un resumen de `DESIGN.md`: colores, tipografía, componentes y las piezas `(nuevo)`. La usuaria aprueba el sistema antes del prototipo: cambiar un color después cuesta poco, pero cambiar la dirección (tipografía, densidad, formas) obliga a rehacer todas las pantallas. Un cambio que pida lo aplicas relanzando al diseñador en esta misma fase.
 
 ## 7. Prototipo y revisión
 
-1. Lanza `black-queen:disenador-ux` en la fase **prototipo**, con las mismas rutas del paso 6 y `DESIGN.md` ya aprobado. Escribe `prototipo/index.html` y una página por pantalla.
+1. Reescribe el puntero con la fase del prototipo, para que la puerta valide también las pantallas y la cobertura:
+   `{"carpeta": "docs/ux/<nombre>", "activo": true, "fase": "prototipo", "fallos": 0, "errores_restantes": []}`
+   Después lanza `black-queen:disenador-ux` en la fase **prototipo**, con las mismas rutas del paso 6 y `DESIGN.md` ya aprobado. Escribe `prototipo/index.html` y una página por pantalla.
 2. Lee `errores_restantes` como en el paso 6.
 3. Lanza `black-queen:revisor-ux` con rutas absolutas: `DESIGN.md`, `sistema-de-diseno.html`, `prototipo/`, `entrada.md`, el PRD, `referencias/`, `referencias.md`, `${CLAUDE_SKILL_DIR}/referencias/anti-generico.md` y, desde la ronda 2, el `revision.md` anterior. Escribe `docs/ux/<nombre>/revision.md`, con cuatro apartados: Genérico de IA, Copia de marca, Alcance y Proyecto existente.
 4. **Genérico de IA** y **Copia de marca** vuelven al diseñador con el `revision.md` y el puntero reescrito. Máximo 2 rondas (una ronda = corrección + nueva revisión). Tras la 2.ª no relanzas aunque quede algo: se lo muestras tal como quedó.

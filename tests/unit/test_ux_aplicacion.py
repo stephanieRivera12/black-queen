@@ -13,7 +13,7 @@ from ux_validador.aplicacion.informe import formatear_ux
 from ux_validador.aplicacion.puertos import LecturaUx
 from ux_validador.aplicacion.validar import regenerar_y_validar, validar_carpeta
 from ux_validador.dominio.design import leer_diseno
-from ux_validador.dominio.tipos import CarpetaUx
+from ux_validador.dominio.tipos import CarpetaUx, FaseUx
 from ux_validador.dominio.tokens_css import generar_tokens_css
 
 CARPETA = CarpetaUx(Path("docs/ux/taller"))
@@ -152,6 +152,41 @@ class TestValidarCarpeta(unittest.TestCase):
         self.assertIn("UXP-06", lineas)
         self.assertNotIn("/Users", lineas)
         self.assertIn("docs/ux/taller", lineas)
+
+
+SIN_PROTOTIPO = {k: v for k, v in ARCHIVOS_EJEMPLO.items() if not k.startswith("prototipo/")}
+
+
+def validar_en(fase, archivos):
+    return validar_carpeta(CARPETA, LecturaUx(LectorFalso(archivos), leer_prd_del_ejemplo, fase))
+
+
+class TestFaseSistema(unittest.TestCase):
+    def test_sin_prototipo_no_pide_indice_ni_cobertura(self):
+        resultado = validar_en(FaseUx.SISTEMA, SIN_PROTOTIPO)
+        self.assertEqual(codigos(resultado), [])
+
+    def test_sin_prototipo_en_fase_prototipo_sigue_fallando(self):
+        resultado = validar_en(FaseUx.PROTOTIPO, SIN_PROTOTIPO)
+        self.assertTrue({"UXP-07", "UXP-08"} <= set(codigos(resultado)))
+
+    def test_no_lee_las_paginas_del_prototipo(self):
+        rota = {**ARCHIVOS_EJEMPLO, "prototipo/rota.html": "<html>"}
+        self.assertEqual(codigos(validar_en(FaseUx.SISTEMA, rota)), [])
+        self.assertNotEqual(codigos(validar_en(FaseUx.PROTOTIPO, rota)), [])
+
+    def test_sigue_validando_entrada_diseno_y_catalogo(self):
+        sin_design = {k: v for k, v in SIN_PROTOTIPO.items() if k != "DESIGN.md"}
+        self.assertIn("UXD-02", codigos(validar_en(FaseUx.SISTEMA, sin_design)))
+        sin_entrada = {k: v for k, v in SIN_PROTOTIPO.items() if k != "entrada.md"}
+        self.assertIn("UXE-01", codigos(validar_en(FaseUx.SISTEMA, sin_entrada)))
+        sin_catalogo = {k: v for k, v in SIN_PROTOTIPO.items() if k != "sistema-de-diseno.html"}
+        self.assertIn("UXP-08", codigos(validar_en(FaseUx.SISTEMA, sin_catalogo)))
+
+    def test_regenerar_en_fase_sistema_escribe_tokens(self):
+        escritor = EscritorFalso()
+        regenerar_y_validar(CARPETA, LecturaUx(LectorFalso(SIN_PROTOTIPO), leer_prd_del_ejemplo, FaseUx.SISTEMA), escritor)
+        self.assertEqual(len(escritor.escrito), 1)
 
 
 class TestFormatear(unittest.TestCase):

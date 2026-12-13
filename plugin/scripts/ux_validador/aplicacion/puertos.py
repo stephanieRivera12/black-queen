@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional, Protocol, Tuple
 
+from ux_validador.dominio.tipos import FaseUx
+
 
 class LectorCarpetaUx(Protocol):
     """Lee la carpeta de UX; todas las rutas son relativas a ella."""
@@ -28,3 +30,4 @@ class LecturaUx:
     """Lo que hace falta para leer una carpeta de UX y el PRD que nombra su entrada."""
     lector: LectorCarpetaUx
     leer_prd: Callable[[str], Optional[str]]
+    fase: FaseUx = FaseUx.PROTOTIPO

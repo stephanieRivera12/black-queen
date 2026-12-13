@@ -7,6 +7,10 @@ TIPO_ENTRADA_PRD = "prd"
 TIPO_ENTRADA_SPEC = "spec"
 TIPO_ENTRADA_TAREA = "tarea"
 
+FASE_SISTEMA = "sistema"
+FASE_PROTOTIPO = "prototipo"
+CAMPO_FASE = "fase"
+
 PROYECTO_NUEVO = "nuevo"
 PROYECTO_EXISTENTE = "existente"
 

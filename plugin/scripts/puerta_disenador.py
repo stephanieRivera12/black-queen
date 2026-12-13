@@ -26,7 +26,7 @@ def _estado_activo(proyecto: Path, tipo_agente: Optional[str]) -> Optional[Estad
 
 
 def _validar(proyecto: Path, estado: EstadoUx) -> ResultadoUx:
-    lectura = LecturaUx(CarpetaUxEnDisco(proyecto, estado.carpeta), LectorPrdDelProyecto(proyecto))
+    lectura = LecturaUx(CarpetaUxEnDisco(proyecto, estado.carpeta), LectorPrdDelProyecto(proyecto), estado.fase)
     return regenerar_y_validar(estado.carpeta, lectura, EscritorTokensEnCarpeta(proyecto, estado.carpeta))
 
 

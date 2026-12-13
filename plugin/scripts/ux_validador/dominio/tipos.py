@@ -9,7 +9,7 @@ from typing import Mapping, NewType, Tuple
 from prd_validador.dominio.markdown import FilaTabla
 from prd_validador.dominio.tipos import Linea
 from ux_validador.constantes import (
-    PROYECTO_EXISTENTE, PROYECTO_NUEVO, TIPO_ENTRADA_PRD, TIPO_ENTRADA_SPEC, TIPO_ENTRADA_TAREA,
+    FASE_PROTOTIPO, FASE_SISTEMA, PROYECTO_EXISTENTE, PROYECTO_NUEVO, TIPO_ENTRADA_PRD, TIPO_ENTRADA_SPEC, TIPO_ENTRADA_TAREA,
 )
 
 IdCobertura = NewType("IdCobertura", str)
@@ -20,6 +20,12 @@ class TipoEntrada(Enum):
     PRD = TIPO_ENTRADA_PRD
     SPEC = TIPO_ENTRADA_SPEC
     TAREA = TIPO_ENTRADA_TAREA
+
+
+class FaseUx(Enum):
+    """Qué parte de la carpeta ya debe existir: solo el sistema o también el prototipo."""
+    SISTEMA = FASE_SISTEMA
+    PROTOTIPO = FASE_PROTOTIPO
 
 
 class TipoProyecto(Enum):
