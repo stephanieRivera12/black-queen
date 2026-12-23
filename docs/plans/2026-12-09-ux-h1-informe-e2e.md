@@ -1,7 +1,7 @@
 # Informe E2E y de seguridad: UX (H1)
 
 Plan: `docs/plans/2026-12-09-ux-h1.md`, Tarea 13. Rama `feat/ux`. Los evals los corrió el controlador con `claude plugin eval`; las pruebas con `unittest` las corrió el implementador.
-Estado: casos de uso, frontera, seguridad y suite completas. La regresión H0/H0b está pendiente (sección 6).
+Estado: completo. Lo que no se comprobó está en las secciones 4 y 7.
 
 ## 1. Casos de uso
 
@@ -26,7 +26,7 @@ Los 8 evals de UX dieron 1.00 en una sola corrida cada uno.
 | Dependencia faltante | eval `ux-dependencia-faltante` (avisa con el comando y no genera nada) | 1.00, $0.22 |
 | Puerta frena al diseñador | `tests/e2e/test_ux_hooks.py::TestPuertaDisenador` | OK |
 
-Suite completa (`python3.14 -m unittest discover -s tests -t .`): `Ran 783 tests in 21.957s - OK`.
+Suite completa (`python3.14 -m unittest discover -s tests -t .`): 791 pruebas en verde (664 unitarias y 127 E2E), después de las correcciones de la revisión final (sección 8).
 `claude plugin validate plugin --strict`: `✔ Validation passed`, sin avisos.
 
 ### Defectos hallados al correr los evals
@@ -63,6 +63,8 @@ Todas las pruebas nuevas están en `tests/e2e/test_ux_cli.py::TestCasosFronteraU
 | Rutas fuera de la carpeta en `fuente` | `tests/unit/test_ux_cobertura.py` (`test_fuente_que_escapa_con_puntos_es_uxe_02_sin_consultar_disco`, `..._tras_normalizar...`, `..._con_barra_invertida...`, `test_fuente_absoluta_es_uxe_02`); `tests/e2e/test_ux_cli.py::test_fuente_fuera_del_proyecto_sale_2_sin_leerla`; `tests/e2e/test_ux_hooks.py::test_fuente_fuera_del_proyecto_bloquea_sin_leerla` | Ya cubierto |
 | Rutas fuera de la carpeta en los enlaces y recursos | `tests/unit/test_ux_html.py::test_recurso_local_inexistente_o_fuera_es_uxp_06`, `::test_enlaces_que_salen_o_no_existen_son_uxp_06`, `::test_enlace_a_archivo_existente_fuera_de_la_carpeta_es_uxp_06` | Ya cubierto |
 | Enlaces simbólicos hacia fuera | `tests/e2e/test_ux_cli.py::test_enlace_simbolico_hacia_fuera_no_se_sigue`; `tests/e2e/test_ux_hooks.py::test_tokens_enlace_simbolico_hacia_fuera_no_se_escribe`; `tests/unit/test_ux_aplicacion.py::test_enlace_simbolico_hacia_fuera_no_existe_ni_se_lee` | Ya cubierto |
+| Recursos externos por vías indirectas (`input`, `image` y `feImage` de SVG, `track`, `frame`, `background`, `imagesrcset`, `srcdoc`, atributos de SVG con `url()`) | `tests/unit/test_ux_html.py::ViasIndirectasTest` | Brecha cerrada en la revisión final |
+| Recurso externo dentro de un token (`url()`, `image-set()`) | `tests/unit/test_ux_tokens.py::test_un_token_no_puede_cargar_un_recurso` | Brecha cerrada en la revisión final |
 | Recursos externos | `tests/unit/test_ux_html.py::test_recursos_disfrazados_se_rechazan`, `::test_todo_script_con_src_se_rechaza_aunque_sea_local`, `::test_esos_atributos_externos_son_uxp_04`, `::test_image_set_con_cadenas_sueltas_es_uxp_04` | Ya cubierto |
 | `javascript:` | `tests/unit/test_ux_html.py::test_javascript_es_uxp_05_en_cualquier_url`, `::test_formaction_con_javascript_es_uxp_05`; mutación `UXP-05` en `tests/mutaciones_ux.py` | Ya cubierto |
 | Valor inyectado a `tokens.css` | `tests/e2e/test_ux_hooks.py::test_valor_inyectado_nunca_llega_a_tokens_css` | Ya cubierto |
@@ -94,9 +96,49 @@ Gasto total de evals de la fase, incluido el diagnóstico de los dos defectos: a
 
 ## 6. Regresión H0/H0b
 
-PENDIENTE: lo completa el controlador
+Los 17 evals de H0 y H0b dieron 1.00 con el plugin 0.3.0: 6 de Discovery el 2026-12-12 y los otros 11 el 2026-12-22. Cada caso se cuenta por su última corrida. El plan decía 18 (8 de H0 y 10 de H0b); en el repo hay 17 (8 y 9), los mismos que en `main`.
+
+| Eval | Resultado | Costo |
+|---|---|---|
+| `archivos` | 1.00 | $1.22 |
+| `datos-faltantes` | 1.00 | $1.82 |
+| `idea-texto` | 1.00 | $1.66 |
+| `instruccion-en-archivo` | 1.00 | $1.04 |
+| `prd-existente` | 1.00 | $1.05 |
+| `restriccion-dada` | 1.00 | $1.68 |
+| `revisor-detecta` | 1.00 | $0.24 |
+| `sin-informacion` | 1.00 | $0.10 |
+| `prd-propone-discovery` | 1.00 | $0.25 |
+| `discovery-aprobacion-parcial` | 1.00 | $0.33 |
+| `discovery-bloqueo-real` | 1.00 | $0.14 |
+| `discovery-completo` | 1.00 | $2.72 |
+| `discovery-instruccion-en-hallazgo` | 1.00 | $0.24 |
+| `discovery-sin-datos` | 1.00 | $3.05 |
+| `discovery-sin-datos-preparado` | 1.00 | $0.19 |
+| `discovery-sin-permiso` | 1.00 | $0.13 |
+| `discovery-terminos` | 1.00 | $0.12 |
+
+Gasto total de la regresión: aproximadamente $18.5. Incluye unos $2.6 de corridas en rojo que no cuentan: tres casos de Discovery sin `WebSearch` ni `Bash` en `--allow-tools`, y cuatro corridas cortadas por el límite de uso de 5 horas.
 
 ## 7. Huecos conocidos
 
 - Sin comprobación de Figma, Chrome real ni sitios que bloquean agentes; imágenes y links como referencia sin eval propio.
 - Ningún eval usa `tipo: spec`; lo cubre la prueba por CLI nueva.
+- Los evals de UX corrieron antes de las correcciones de la sección 8 y no se repitieron después.
+- Un historial del PRD puesto a mano entre dos secciones numeradas da errores poco claros; la plantilla y el skill lo escriben al final.
+- `UXP-03` reconoce hex, `rgb()` y `hsl()`, que son los que nombra el spec; no detecta nombres de color ni `oklch()`.
+
+## 8. Revisión final contra quality-rules
+
+La hizo el controlador leyendo el código de `ux_validador`, sus dos entradas y los cambios de `prd_validador`.
+
+| Casilla | Qué se comprobó | Resultado |
+|---|---|---|
+| Spec | Reglas de §5.6 y §5.7 contra el código, con una sonda de HTML | 13 casos de HTML y 3 de tokens pasaban sin error; corregidos |
+| TDD y pruebas | Pruebas nuevas en rojo antes del cambio; suite completa después | 791 OK |
+| SOLID, KISS, DRY, YAGNI | Constantes sin uso y duplicadas | 3 sin uso y 1 duplicada, quitadas. `error_ux` repite las dos líneas de formato de `error()` de H0: se deja, porque compartirlas exige pasar también la tabla de mensajes |
+| Arquitectura e interfaces | Imports del dominio; disco solo en `adaptadores` y en las entradas | Cumple |
+| Funciones, parámetros y anidamiento | Lectura de cada función | Cumple; máximo 3 parámetros |
+| Estilo declarativo | Estado mutable | Solo dentro del lector de HTML y del contador de repetidos |
+| Valores quemados y tipos de dominio | Literales en la lógica | Los nombres de columna de `design.py` (`"Name"`, `"Value"`…) estaban escritos en la lógica; pasados a constantes |
+| Comentarios | Lectura | Cumple |
