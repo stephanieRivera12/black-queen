@@ -1,6 +1,6 @@
 # black-queen
 
-Plugin de Claude Code para redactar un PRD y validarlo.
+Plugin de Claude Code para llevar un producto por fases: PRD, Discovery, UX y arquitectura.
 
 ## Requisitos
 
@@ -53,9 +53,22 @@ El puntero vive en `docs/prd/.discovery-activo.json` y se desactiva al terminar:
 
 Cada investigador tiene un contador, `docs/prd/.discovery-activo-<agente>.json`, con `{"fallos": 0, "errores_restantes": []}`.
 
+## Arquitectura
+
+`/black-queen:arquitectura` define cómo se construye el producto, a partir de un PRD y una UX aprobados, un spec o una tarea.
+Pregunta una decisión a la vez, con opciones y una recomendación; un arquitecto escribe los documentos, un revisor los revisa y la usuaria aprueba.
+Deja en `docs/arquitectura/<nombre>/` un `README.md`, el RFC, los ADR, el modelo de datos, la seguridad, los contratos y una ficha con diagramas por funcionalidad.
+También sirve para retomar la fase o cambiar algo ya decidido: antes de tocar nada, muestra qué documentos hay que repasar.
+
+El puntero vive en `docs/arquitectura/.arquitectura-activo.json` y se desactiva al terminar:
+
+```
+{"carpeta": "docs/arquitectura/<nombre>", "activo": false, "fase": "general", "fallos": 0, "errores_restantes": []}
+```
+
 ## Tiempo límite
 
-El hook de la puerta tiene un tiempo límite de 30 segundos (`timeout` en `hooks/hooks.json`).
+El hook de cada puerta tiene un tiempo límite de 30 segundos (`timeout` en `hooks/hooks.json`).
 
 ## Estado
 
@@ -77,4 +90,10 @@ claude plugin eval plugin --runs 1 --ablation none --threshold 0.8 --max-cost-us
 ```
 
 `Write` y `Edit` son herramientas protegidas y hay que concederlas con `--allow-tools`; `Agent` no está en esa lista, así que no necesita permiso.
+Los casos `arq-*` necesitan además `--scaffold`, que corre el `preparar.sh` de cada caso (fuera del sandbox) para dejar listos sus archivos, y `Bash` y `Skill` en `--allow-tools`:
+
+```
+claude plugin eval plugin --case <nombre> --scaffold --runs 1 --ablation none --max-cost-usd 4 --allow-tools Write Edit Bash Skill --judge-model sonnet
+```
+
 Los graders de contenido leen el archivo exacto que el prompt pide escribir (`source: file`).

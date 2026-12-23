@@ -1,7 +1,7 @@
 {
   "name": "black-queen",
-  "version": "0.3.0",
-  "description": "Flujo de desarrollo por fases; la primera fase redacta y valida un PRD.",
+  "version": "0.4.0",
+  "description": "Flujo de desarrollo por fases: PRD, Discovery, UX y arquitectura.",
   "author": {
     "name": "Steph",
     "email": "161377081+stephanieRivera12@users.noreply.github.com"
