@@ -53,7 +53,9 @@ APARTADOS_REVISOR = (
     "Tecnología sin motivo",
     "Seguridad y cimientos",
 )
-FRASES_REVISOR = (REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md")
+FRASES_REVISOR = (
+    REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md", "revisa solo esos", "conserva el resto",
+)
 
 ENTRADA = "entrada.md"
 COLUMNAS_LISTA = ("F", "Título", "Cubre", "Pantallas")

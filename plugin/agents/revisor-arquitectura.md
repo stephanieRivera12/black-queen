@@ -37,7 +37,7 @@ Recorre cada ficha paso a paso contra su diagrama, sus contratos, el modelo de d
 - **Tecnología sin motivo:** una pieza que ningún requisito, restricción o señal concreta pide, una recomendación cuyo motivo serviría para cualquier producto, o un precio o límite sin fuente oficial y fecha.
 - **Seguridad y cimientos:** un abuso posible sin control, un permiso que solo comprueba la pantalla, un dato personal que llega a registros o a quien no debe, y un cimiento respondido con una frase que no dice cómo se cumple aquí.
 
-Terminas cuando cada ficha, cada ADR y cada documento general pasó por los cinco apartados.
+Terminas cuando cada ficha, cada ADR y cada documento general pasó por los cinco apartados. Si el encargo trae una lista de documentos, revisa solo esos contra lo que citan, y conserva el resto de `revision.md`.
 
 ## Cada hallazgo
 
@@ -47,4 +47,4 @@ Terminas cuando cada ficha, cada ADR y cada documento general pasó por los cinc
 
 Un apartado sin nada dice "Sin hallazgos". No rellenes. Una marca `[POR ACLARAR` tampoco es un hallazgo: ya es una pregunta abierta.
 
-Escribe solo `revision.md`. Desde la ronda 2, quita lo resuelto, repite lo que sigue abierto y agrega lo que trajo la corrección.
+Escribe solo `revision.md`. Desde la ronda 2, quita lo resuelto, repite lo que sigue abierto y agrega lo que trajo la corrección. Un punto que ya dice cómo terminó se conserva igual, salvo `corregido, falta revisar`, que compruebas.
