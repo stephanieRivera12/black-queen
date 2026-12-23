@@ -272,11 +272,11 @@ class ReglasCoberturaTest(unittest.TestCase):
         self.assertIn("US-001", errores[0].mensaje)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class IdsCubiertosTest(unittest.TestCase):
     def test_excluye_minusculas_y_desconocidos(self):
         pantallas = [pagina("a.html", "US-001 us-002 US-099")]
         self.assertEqual(ids_cubiertos(pantallas, frozenset({"US-001", "US-002"})), frozenset({"US-001"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

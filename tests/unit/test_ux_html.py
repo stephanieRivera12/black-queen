@@ -529,5 +529,50 @@ class PaginaVaciaTest(unittest.TestCase):
         self.assertIsInstance(errores_del_texto(CABECERA + "<a href=<<>"), tuple)
 
 
+class ViasIndirectasTest(unittest.TestCase):
+    """El spec 5.6 prohíbe todo recurso de otro dominio, lo cargue la etiqueta que lo cargue."""
+
+    def test_toda_etiqueta_que_carga_de_fuera_es_uxp_04(self):
+        casos = (
+            '<input type="image" src="https://x.com/a.png">',
+            '<svg><image href="https://x.com/a.png"/></svg>',
+            '<svg><image xlink:href="https://x.com/a.png"/></svg>',
+            '<svg><feImage href="https://x.com/a.png"/></svg>',
+            '<video><track src="https://x.com/a.vtt"></video>',
+            '<frame src="https://x.com/a.html">',
+            '<body background="https://x.com/a.png">',
+            '<link rel="preload" as="image" imagesrcset="https://x.com/a.png 1x">',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual({"UXP-04"}, codigos_de(caso))
+
+    def test_un_documento_incrustado_en_srcdoc_es_uxp_04(self):
+        self.assertEqual({"UXP-04"}, codigos_de('<iframe srcdoc="&lt;script&gt;1&lt;/script&gt;"></iframe>'))
+
+    def test_javascript_en_enlaces_de_svg_y_de_mapa_es_uxp_05(self):
+        for caso in ('<svg><a xlink:href="javascript:x()">a</a></svg>', '<area href="javascript:x()">'):
+            with self.subTest(caso):
+                self.assertEqual({"UXP-05"}, codigos_de(caso))
+
+    def test_enlace_roto_de_un_mapa_es_uxp_06(self):
+        self.assertEqual({"UXP-06"}, codigos_de('<area href="no-existe.html">'))
+
+    def test_url_externa_en_un_atributo_de_svg_es_uxp_04(self):
+        self.assertEqual({"UXP-04"}, codigos_de('<svg><rect fill="url(https://x.com/a.svg#b)"/></svg>'))
+
+    def test_color_suelto_en_un_atributo_de_svg_es_uxp_03(self):
+        self.assertEqual({"UXP-03"}, codigos_de('<svg><rect fill="#ff0000"/></svg>'))
+
+    def test_svg_con_tokens_y_referencias_propias_pasa(self):
+        casos = (
+            '<svg><rect fill="var(--color-ink)" stroke="currentColor"/></svg>',
+            '<svg><rect fill="url(#trama)" mask="url(#recorte)"/></svg>',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(set(), codigos_de(caso))
+
+
 if __name__ == "__main__":
     unittest.main()

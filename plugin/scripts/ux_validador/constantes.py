@@ -35,8 +35,15 @@ SUBTITULO_BORDER_RADIUS = "Border Radius"
 SUBTITULO_ELEVATION = "Elevation"
 SUBTITULO_MOTION = "Motion"
 
-COLUMNAS_TOKEN = ("Name", "Value", "Token", "Role")
-COLUMNAS_ESCALA_TIPOGRAFICA = ("Role", "Size", "Line Height", "Letter Spacing", "Token")
+COLUMNA_NOMBRE = "Name"
+COLUMNA_VALOR = "Value"
+COLUMNA_TOKEN = "Token"
+COLUMNA_ROL = "Role"
+COLUMNA_TAMANO = "Size"
+COLUMNA_INTERLINEADO = "Line Height"
+COLUMNA_ESPACIADO = "Letter Spacing"
+COLUMNAS_TOKEN = (COLUMNA_NOMBRE, COLUMNA_VALOR, COLUMNA_TOKEN, COLUMNA_ROL)
+COLUMNAS_ESCALA_TIPOGRAFICA = (COLUMNA_ROL, COLUMNA_TAMANO, COLUMNA_INTERLINEADO, COLUMNA_ESPACIADO, COLUMNA_TOKEN)
 COLUMNAS_ESTADOS = ("Component", "State", "Changes")
 
 GRUPO_COLORS = "colors"
@@ -104,7 +111,6 @@ TOKENS_OBLIGATORIOS = {
 }
 MINIMO_TOKENS_ELEVACION = 1
 
-COMPONENTE_BOTON = "button"
 COMPONENTES_BOTON = (
     "button primary", "button secondary", "button tertiary", "button success", "button danger",
 )
@@ -125,10 +131,9 @@ CELDA_ESTADO = "State"
 PROPIEDAD_SUBSTITUTE = "Substitute"
 SEPARADOR_NOMBRE_COMPONENTE = " "
 GUION = "-"
-SEPARADOR_REFERENCIA = "."
 LINEA_ARCHIVO = 1
-# Caracteres que sacarían un valor de su declaración CSS.
-CARACTERES_PELIGROSOS_EN_VALOR = (";", "{", "}", "<", ">", "\\", "@", "/*")
+# Lo que sacaría un valor de su declaración CSS o cargaría un recurso desde ella.
+FRAGMENTOS_PELIGROSOS_EN_VALOR = (";", "{", "}", "<", ">", "\\", "@", "/*", "url(", "image-set(")
 INDENTACION_CSS = "  "
 SELECTOR_RAIZ = ":root"
 FORMATO_VARIABLE_CSS = "{sangria}{variable}: {valor};"
@@ -196,7 +201,7 @@ ARREGLO_TOKEN_INVALIDO = "Escríbelo como --grupo-nombre, en minúsculas y con g
 MOTIVO_TOKEN_REPETIDO = "El token \"{variable}\" está repetido"
 ARREGLO_TOKEN_REPETIDO = "Cada fila necesita su propia variable"
 MOTIVO_VALOR_PELIGROSO = "El valor de \"{variable}\" lleva caracteres que no caben en un valor CSS"
-ARREGLO_VALOR_PELIGROSO = "Quita ; { } < > \\ @ y comentarios del valor"
+ARREGLO_VALOR_PELIGROSO = "Quita ; { } < > \\ @, comentarios, url() e image-set() del valor"
 MOTIVO_COMPONENTE_FALTA = "Falta el componente \"{componente}\""
 ARREGLO_COMPONENTE_FALTA = "Añade \"### {componente}\" en Components"
 MOTIVO_ESTADO_FALTA = "Falta el estado \"{estado}\" de \"{componente}\" en States"
@@ -217,6 +222,8 @@ ETIQUETA_BODY = "body"
 ETIQUETA_META = "meta"
 ETIQUETA_ESTILO = "style"
 ETIQUETA_NAVEGACION = "a"
+ETIQUETA_AREA = "area"
+ETIQUETAS_NAVEGACION = (ETIQUETA_NAVEGACION, ETIQUETA_AREA)
 ETIQUETA_ENLACE_RECURSO = "link"
 ATRIBUTO_NOMBRE = "name"
 ATRIBUTO_CONTENIDO = "content"
@@ -225,11 +232,20 @@ ATRIBUTO_HREF = "href"
 ATRIBUTO_ESTILO = "style"
 ATRIBUTO_SRC = "src"
 ATRIBUTO_SRCSET = "srcset"
+ATRIBUTO_IMAGESRCSET = "imagesrcset"
+ATRIBUTOS_CON_CANDIDATOS = (ATRIBUTO_SRCSET, ATRIBUTO_IMAGESRCSET)
+ATRIBUTO_SRCDOC = "srcdoc"
+ATRIBUTO_FONDO = "background"
 ATRIBUTO_POSTER = "poster"
 ATRIBUTO_ACCION = "action"
 ATRIBUTO_ACCION_BOTON = "formaction"
 ATRIBUTO_HREF_XLINK = "xlink:href"
 ATRIBUTO_PING = "ping"
+ATRIBUTOS_DE_ENLACE = (ATRIBUTO_HREF, ATRIBUTO_HREF_XLINK)
+# Atributos cuyo valor es CSS: style y los de presentación de SVG que aceptan url() o un color.
+ATRIBUTOS_CON_CSS = (
+    ATRIBUTO_ESTILO, "fill", "stroke", "filter", "mask", "clip-path", "marker-start", "marker-mid", "marker-end", "cursor",
+)
 ATRIBUTO_DATA = "data"
 ATRIBUTO_HTTP_EQUIV = "http-equiv"
 ETIQUETA_SCRIPT = "script"
@@ -241,10 +257,13 @@ PATRON_URL_REFRESH = r"url\s*=\s*[\"']?([^\"']+)"
 # Etiqueta -> atributos que llevan la URL de un recurso.
 ATRIBUTOS_URL_POR_ETIQUETA = {
     ETIQUETA_SCRIPT: (ATRIBUTO_SRC,),
-    ETIQUETA_ENLACE_RECURSO: (ATRIBUTO_HREF,),
+    ETIQUETA_ENLACE_RECURSO: (ATRIBUTO_HREF, ATRIBUTO_IMAGESRCSET),
     "img": (ATRIBUTO_SRC, ATRIBUTO_SRCSET),
     "source": (ATRIBUTO_SRC, ATRIBUTO_SRCSET),
     "iframe": (ATRIBUTO_SRC,),
+    "frame": (ATRIBUTO_SRC,),
+    "track": (ATRIBUTO_SRC,),
+    ETIQUETA_BODY: (ATRIBUTO_FONDO,),
     "video": (ATRIBUTO_SRC, ATRIBUTO_POSTER),
     "audio": (ATRIBUTO_SRC,),
     "object": (ATRIBUTO_DATA,),
@@ -252,9 +271,12 @@ ATRIBUTOS_URL_POR_ETIQUETA = {
     "base": (ATRIBUTO_HREF,),
     "form": (ATRIBUTO_ACCION,),
     "button": (ATRIBUTO_ACCION_BOTON,),
-    "input": (ATRIBUTO_ACCION_BOTON,),
-    "use": (ATRIBUTO_HREF, ATRIBUTO_HREF_XLINK),
+    "input": (ATRIBUTO_SRC, ATRIBUTO_ACCION_BOTON),
+    "use": ATRIBUTOS_DE_ENLACE,
+    "image": ATRIBUTOS_DE_ENLACE,
+    "feimage": ATRIBUTOS_DE_ENLACE,
     ETIQUETA_NAVEGACION: (ATRIBUTO_PING,),
+    ETIQUETA_AREA: (ATRIBUTO_PING,),
 }
 PATRON_SEPARADOR_CUBRE = r"[\s,]+"
 
@@ -264,7 +286,8 @@ SEPARADOR_HOSTS = ", "
 ESQUEMAS_NAVEGACION_PERMITIDOS = ("http", "https", "mailto", "tel")
 # Etiquetas que nunca cargan nada de fuera, ni siquiera de un host de fuentes.
 ETIQUETAS_SIN_EXTERNOS = (
-    "iframe", "object", "embed", "base", "form", "button", "input", "use", ETIQUETA_NAVEGACION, ETIQUETA_META_REFRESH,
+    "iframe", "frame", "object", "embed", "base", "form", "button", "input", "use", *ETIQUETAS_NAVEGACION,
+    ETIQUETA_META_REFRESH,
 )
 ETIQUETA_CSS = "css"
 PATRON_COLOR_SUELTO = (
@@ -290,8 +313,8 @@ BARRA = "/"
 MOTIVO_SCRIPT_CON_SRC = "El script \"{url}\" no está permitido: el prototipo no lleva scripts"
 MOTIVO_RECURSO_EXTERNO = "El recurso externo \"{url}\" ({etiqueta}) no está permitido"
 ARREGLO_RECURSO_EXTERNO = "Usa solo archivos de la carpeta; las fuentes, solo de {hosts}"
-MOTIVO_SCRIPT_EN_LINEA = "Hay un script en la página; el prototipo no lleva scripts"
-ARREGLO_SCRIPT_EN_LINEA = "Quita el <script> o el atributo on...= que lo carga"
+MOTIVO_SCRIPT_EN_LINEA = "Hay un script o un srcdoc en la página; el prototipo no los lleva"
+ARREGLO_SCRIPT_EN_LINEA = "Quita el <script>, el srcdoc o el atributo on...= que lo carga"
 MOTIVO_ENLACE_INEXISTENTE = "no existe"
 MOTIVO_ENLACE_FUERA = "sale de la carpeta del prototipo"
 MOTIVO_ENLACE_ESQUEMA = "usa un esquema que el prototipo no permite"
@@ -302,7 +325,6 @@ PATRON_CADENA_CSS = r"[\"']([^\"']+)[\"']"
 
 # Entrada (entrada.md) y cobertura.
 PREFIJOS_CUBRE_PRD = ("US", "FR")
-PREFIJO_OBLIGATORIO_PRD = "US"
 PREFIJO_TAREA = "T"
 PATRON_ITEM_PEDIDO = r"^- (T-\d{3}) — .+$"
 FORMATO_ID_TAREA = "{prefijo}-{numero:03d}"
@@ -340,7 +362,6 @@ MOTIVO_ITEM_MAL_FORMADO = "El item \"{id}\" del pedido no tiene el formato \"- T
 ARREGLO_ITEM_MAL_FORMADO = "Escribe el ID con tres dígitos, como T-001, seguido de \" — \" y el texto"
 PREFIJO_ITEM_PEDIDO = "- T-"
 PATRON_ID_DE_ITEM = r"^- (\S+)"
-SEPARADOR_RUTA = "/"
 SEGMENTOS_NEUTROS = ("", ".")
 PASO_PROFUNDIDAD = 1
 

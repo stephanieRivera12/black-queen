@@ -122,10 +122,6 @@ class TokensCssTest(unittest.TestCase):
         self.assertNotIn("16px", colores)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 VALOR_INYECTADO = "red;} @import url(https://evil.example/x.css);:root{a:b"
 
 
@@ -150,3 +146,14 @@ class TokensPeligrososTest(unittest.TestCase):
     def test_el_ejemplo_sigue_igual_a_su_tokens_css(self):
         generado = generar_tokens_css(leer_diseno(leer_ejemplo_ux(NOMBRE_EJEMPLO)))
         self.assertEqual(generado, leer_ejemplo_ux("tokens.css"))
+
+    def test_un_token_no_puede_cargar_un_recurso(self):
+        for valor in ("url(https://evil.example/a)", "URL(//evil.example/a)", "image-set('https://evil.example/a' 1x)"):
+            with self.subTest(valor):
+                texto = leer_ejemplo_ux(NOMBRE_EJEMPLO).replace("#5B6B2F", valor)
+                self.assertNotIn("evil.example", generar_tokens_css(leer_diseno(texto)))
+                self.assertIn("UXD-02", [e.codigo for e in errores_de(texto, TipoProyecto.NUEVO)])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -10,7 +10,8 @@ from prd_validador.dominio.markdown import (
 )
 from prd_validador.dominio.tipos import Linea, Seccion
 from ux_validador.constantes import (
-    CABECERA_TABLA_INICIO, CLAVE_ESTADO, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_ESTADOS, COLUMNAS_TOKEN,
+    CABECERA_TABLA_INICIO, CLAVE_ESTADO, COLUMNA_ESPACIADO, COLUMNA_INTERLINEADO, COLUMNA_NOMBRE, COLUMNA_ROL,
+    COLUMNA_TAMANO, COLUMNA_TOKEN, COLUMNA_VALOR, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_ESTADOS, COLUMNAS_TOKEN,
     COLUMNAS_POR_GRUPO, DESPLAZAMIENTO_CABECERA, GRUPO_TYPOGRAPHY, MARCA_NUEVO, MARCA_VALOR, NUMERO_SIN_SECCION,
     PATRON_PROPIEDAD, PATRON_REFERENCIA, SEPARADOR_CRLF, SEPARADOR_LF, TABLAS_POR_GRUPO,
     PROPIEDAD_SUBSTITUTE, SUBTITULO_TYPE_SCALE, TITULO_COMPONENTS, TITULO_STATES, TITULO_TYPOGRAPHY,
@@ -105,13 +106,14 @@ def _tokens(segmentos: Sequence[_Segmento]) -> Mapping[str, Tuple[Token, ...]]:
 
 def _token(fila: FilaTabla) -> Token:
     celdas = fila.celdas
-    return Token(celdas["Name"], celdas["Value"], celdas["Token"], fila.linea)
+    return Token(celdas[COLUMNA_NOMBRE], celdas[COLUMNA_VALOR], celdas[COLUMNA_TOKEN], fila.linea)
 
 
 def _escala(segmentos: Sequence[_Segmento]) -> Tuple[EscalaTipografica, ...]:
     return tuple(
         EscalaTipografica(
-            c["Role"], c["Size"], c["Line Height"], c["Letter Spacing"], c["Token"], fila.linea
+            c[COLUMNA_ROL], c[COLUMNA_TAMANO], c[COLUMNA_INTERLINEADO], c[COLUMNA_ESPACIADO], c[COLUMNA_TOKEN],
+            fila.linea,
         )
         for tabla in _tablas_con_columnas(segmentos, COLUMNAS_ESCALA_TIPOGRAFICA, GRUPO_TYPOGRAPHY)
         for fila in tabla.filas

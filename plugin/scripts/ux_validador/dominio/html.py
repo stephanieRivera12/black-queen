@@ -9,10 +9,11 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from prd_validador.constantes import CADENA_VACIA
 from ux_validador.constantes import (
-    ATRIBUTO_CONTENIDO, ATRIBUTO_CUBRE, ATRIBUTO_ESTILO, ATRIBUTO_HREF, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_NOMBRE,
-    ATRIBUTO_PING, ATRIBUTO_REL, ATRIBUTO_SRC, ATRIBUTO_SRCSET, ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO,
-    ETIQUETA_META, ETIQUETA_META_REFRESH, ETIQUETA_NAVEGACION, ETIQUETA_SCRIPT, META_ESTADO, META_REFRESH,
-    META_VIEWPORT, PATRON_SEPARADOR_CUBRE, PATRON_URL_REFRESH, PREFIJO_EVENTO, SEPARADOR_CANDIDATOS,
+    ATRIBUTO_CONTENIDO, ATRIBUTO_CUBRE, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_NOMBRE, ATRIBUTO_PING, ATRIBUTO_REL,
+    ATRIBUTO_SRC, ATRIBUTO_SRCDOC, ATRIBUTOS_CON_CANDIDATOS, ATRIBUTOS_CON_CSS, ATRIBUTOS_DE_ENLACE,
+    ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO, ETIQUETA_META, ETIQUETA_META_REFRESH, ETIQUETA_SCRIPT,
+    ETIQUETAS_NAVEGACION, META_ESTADO, META_REFRESH, META_VIEWPORT, PATRON_SEPARADOR_CUBRE, PATRON_URL_REFRESH,
+    PREFIJO_EVENTO, SEPARADOR_CANDIDATOS,
 )
 
 
@@ -96,7 +97,7 @@ class _Lector(HTMLParser):
         self._leer_recurso(tag, atributos, linea)
         self._leer_enlace(tag, atributos, linea)
         self._leer_meta(tag, atributos, linea)
-        self._leer_eventos(atributos, linea)
+        self._leer_codigo_en_atributo(atributos, linea)
         self._leer_cuerpo(tag, atributos)
         self._leer_estilo_en_atributo(atributos, linea)
         self._abrir_estilo(tag, linea)
@@ -123,8 +124,9 @@ class _Lector(HTMLParser):
             self._recursos.extend(Recurso(tag, url, linea, rel) for url in urls)
 
     def _leer_enlace(self, tag: str, atributos: Dict[str, str], linea: int) -> None:
-        if tag == ETIQUETA_NAVEGACION and ATRIBUTO_HREF in atributos:
-            self._enlaces.append(Enlace(atributos[ATRIBUTO_HREF].strip(), linea))
+        if tag in ETIQUETAS_NAVEGACION:
+            destinos = (atributos[nombre].strip() for nombre in ATRIBUTOS_DE_ENLACE if nombre in atributos)
+            self._enlaces.extend(Enlace(destino, linea) for destino in destinos)
 
     def _leer_meta(self, tag: str, atributos: Dict[str, str], linea: int) -> None:
         if tag != ETIQUETA_META:
@@ -142,8 +144,8 @@ class _Lector(HTMLParser):
         if coincidencia:
             self._recursos.append(Recurso(ETIQUETA_META_REFRESH, coincidencia.group(1).strip(), linea))
 
-    def _leer_eventos(self, atributos: Dict[str, str], linea: int) -> None:
-        self._scripts.extend(linea for nombre in atributos if nombre.startswith(PREFIJO_EVENTO))
+    def _leer_codigo_en_atributo(self, atributos: Dict[str, str], linea: int) -> None:
+        self._scripts.extend(linea for nombre in atributos if _lleva_codigo(nombre))
 
     def _leer_cuerpo(self, tag: str, atributos: Dict[str, str]) -> None:
         # Con dos <body>, el último data-cubre es el que queda.
@@ -151,8 +153,8 @@ class _Lector(HTMLParser):
             self._cubre = separar_cubre(atributos[ATRIBUTO_CUBRE])
 
     def _leer_estilo_en_atributo(self, atributos: Dict[str, str], linea: int) -> None:
-        if ATRIBUTO_ESTILO in atributos:
-            self._estilos.append(BloqueEstilo(atributos[ATRIBUTO_ESTILO], True, linea))
+        valores = (atributos[nombre] for nombre in ATRIBUTOS_CON_CSS if nombre in atributos)
+        self._estilos.extend(BloqueEstilo(valor, True, linea) for valor in valores)
 
     def _abrir_estilo(self, tag: str, linea: int) -> None:
         if tag == ETIQUETA_ESTILO:
@@ -179,9 +181,13 @@ class _Lector(HTMLParser):
         self._texto_script = None
 
 
+def _lleva_codigo(atributo: str) -> bool:
+    return atributo == ATRIBUTO_SRCDOC or atributo.startswith(PREFIJO_EVENTO)
+
+
 def _urls_de(atributo: str, valor: str) -> Tuple[str, ...]:
     if atributo == ATRIBUTO_PING:
         return tuple(valor.split())
-    if atributo != ATRIBUTO_SRCSET:
+    if atributo not in ATRIBUTOS_CON_CANDIDATOS:
         return (valor.strip(),) if valor.strip() else ()
     return tuple(candidato.split()[0] for candidato in valor.split(SEPARADOR_CANDIDATOS) if candidato.strip())

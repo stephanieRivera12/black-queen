@@ -9,7 +9,8 @@ from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.tipos import Documento, ErrorValidacion
 from ux_validador.constantes import (
     ARREGLO_FUENTE_FUERA, ARREGLO_FUENTE_INEXISTENTE, BARRA, CARACTER_BARRA_INVERTIDA, MOTIVO_FUENTE_FUERA,
-    MOTIVO_FUENTE_INEXISTENTE, PASO_PROFUNDIDAD, PRIMERA_LINEA_ARCHIVO, PATRON_RUTA_CON_UNIDAD, SEGMENTO_PADRE, SEGMENTOS_NEUTROS, SEPARADOR_RUTA, UXE_02, UXE_04,
+    MOTIVO_FUENTE_INEXISTENTE, PASO_PROFUNDIDAD, PRIMERA_LINEA_ARCHIVO, PATRON_RUTA_CON_UNIDAD, SEGMENTO_PADRE,
+    SEGMENTOS_NEUTROS, UXE_02, UXE_04,
 )
 from ux_validador.dominio.cobertura import Entrada
 from ux_validador.dominio.errores import error_ux
@@ -37,7 +38,7 @@ def sale_del_proyecto(fuente: str) -> bool:
     unificada = fuente.replace(CARACTER_BARRA_INVERTIDA, BARRA)
     if unificada.startswith(BARRA) or re.match(PATRON_RUTA_CON_UNIDAD, unificada):
         return True
-    segmentos = tuple(s for s in unificada.split(SEPARADOR_RUTA) if s not in SEGMENTOS_NEUTROS)
+    segmentos = tuple(s for s in unificada.split(BARRA) if s not in SEGMENTOS_NEUTROS)
     profundidades = tuple(accumulate(map(_paso, segmentos)))
     return not segmentos or min(profundidades) < 0
 

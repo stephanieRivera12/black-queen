@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import FrozenSet, Tuple
 
 from ux_validador.constantes import (
-    CARACTERES_PELIGROSOS_EN_VALOR, CIERRE_BLOQUE_CSS, FORMATO_APERTURA_BLOQUE, FORMATO_VARIABLE_CSS, GRUPO_COLORS, INDENTACION_CSS, SELECTOR_RAIZ, SEPARADOR_LF, SUFIJO_ESPACIADO,
-    SUFIJO_INTERLINEADO, SUFIJO_TAMANO,
+    CIERRE_BLOQUE_CSS, FORMATO_APERTURA_BLOQUE, FORMATO_VARIABLE_CSS, FRAGMENTOS_PELIGROSOS_EN_VALOR, GRUPO_COLORS,
+    INDENTACION_CSS, SELECTOR_RAIZ, SEPARADOR_LF, SUFIJO_ESPACIADO, SUFIJO_INTERLINEADO, SUFIJO_TAMANO,
 )
 from ux_validador.dominio.tipos import Diseno, EscalaTipografica, Token
 
@@ -13,8 +13,9 @@ Declaracion = Tuple[int, str, str]
 
 
 def es_valor_peligroso(valor: str) -> bool:
-    """Un valor con estos caracteres podría salirse de su declaración CSS."""
-    return any(caracter in valor for caracter in CARACTERES_PELIGROSOS_EN_VALOR)
+    """Un valor con estos fragmentos podría salirse de su declaración CSS o cargar un recurso."""
+    en_minusculas = valor.lower()
+    return any(fragmento in en_minusculas for fragmento in FRAGMENTOS_PELIGROSOS_EN_VALOR)
 
 
 def generar_tokens_css(diseno: Diseno) -> str:
@@ -24,7 +25,8 @@ def generar_tokens_css(diseno: Diseno) -> str:
         FORMATO_VARIABLE_CSS.format(sangria=INDENTACION_CSS, variable=variable, valor=valor)
         for _, variable, valor in declaraciones
     ]
-    return SEPARADOR_LF.join([FORMATO_APERTURA_BLOQUE.format(selector=SELECTOR_RAIZ), *lineas, CIERRE_BLOQUE_CSS]) + SEPARADOR_LF
+    apertura = FORMATO_APERTURA_BLOQUE.format(selector=SELECTOR_RAIZ)
+    return SEPARADOR_LF.join((apertura, *lineas, CIERRE_BLOQUE_CSS)) + SEPARADOR_LF
 
 
 def colores_de_tokens(diseno: Diseno) -> FrozenSet[str]:
