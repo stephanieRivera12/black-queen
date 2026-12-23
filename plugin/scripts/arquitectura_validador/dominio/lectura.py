@@ -8,10 +8,11 @@ from typing import Callable, FrozenSet, Iterator, Mapping, Match, Optional, Sequ
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, ARREGLO_SECCION_VACIA, ARREGLO_SIN_SECCION, CAMPO_ID, LENGUAJE_MERMAID, MARCA_CITA,
     MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_COMENTARIO_O_CODIGO, PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
+    PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
 )
 from arquitectura_validador.dominio.errores import Hallazgo
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq, IdPieza
+from arquitectura_validador.dominio.tramos import sin_tramos_de_texto
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SEPARADOR_LISTA
 from prd_validador.dominio.markdown import Tabla, normalizar_comparacion, parsear, secciones_tituladas, tablas
 from prd_validador.dominio.tipos import Linea, Seccion
@@ -77,33 +78,18 @@ def sin_enfasis(texto: str) -> str:
 
 def _sin_comentarios(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     """Los comentarios HTML cerrados en blanco, sin mover ninguna línea."""
-    return _reemplazar_tramos(lineas, _en_blanco_si_es_comentario)
-
-
-def _reemplazar_tramos(lineas: Sequence[Linea], reemplazo: Callable[[Match[str]], str]) -> Tuple[Linea, ...]:
-    """Aplica `reemplazo` a cada comentario o código en línea; este no debe quitar saltos."""
-    texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
-    limpio = re.sub(PATRON_COMENTARIO_O_CODIGO, reemplazo, texto)
-    return tuple(Linea(linea.numero, resto) for linea, resto in zip(lineas, limpio.split(SEPARADOR_LINEAS)))
+    return _en_blanco(lineas, de_codigo=False)
 
 
 def sin_codigo_en_linea(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     """Las líneas sin los tramos entre `, sin mover ninguna."""
-    return _reemplazar_tramos(lineas, _en_blanco_si_es_codigo)
+    return _en_blanco(lineas, de_codigo=True)
 
 
-def _en_blanco_si_es_codigo(hallado: Match[str]) -> str:
-    return _solo_saltos(hallado) if hallado.group("marca") else hallado.group()
-
-
-def _solo_saltos(hallado: Match[str]) -> str:
-    return SEPARADOR_LINEAS * hallado.group().count(SEPARADOR_LINEAS)
-
-
-def _en_blanco_si_es_comentario(hallado: Match[str]) -> str:
-    if hallado.group("marca"):
-        return hallado.group()
-    return _solo_saltos(hallado)
+def _en_blanco(lineas: Sequence[Linea], de_codigo: bool) -> Tuple[Linea, ...]:
+    texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
+    limpio = sin_tramos_de_texto(texto, de_codigo)
+    return tuple(Linea(linea.numero, resto) for linea, resto in zip(lineas, limpio.split(SEPARADOR_LINEAS)))
 
 
 def _escritas(lineas: Sequence[Linea], visibles: Sequence[Linea]) -> FrozenSet[int]:

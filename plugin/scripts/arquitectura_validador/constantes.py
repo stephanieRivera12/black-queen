@@ -36,9 +36,12 @@ PATRON_ETIQUETA_PRE = r"(?i)<pre(?=[\s/>]|$)"
 PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
 MARCA_CITA = ">"
 
-# Primero el código en línea, que no pasa de su párrafo: un `<!--` ahí dentro no abre un comentario.
-_CODIGO_EN_LINEA = r"(?<!`)(?P<marca>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=marca)(?!`)"
-PATRON_COMENTARIO_O_CODIGO = rf"(?s){_CODIGO_EN_LINEA}|<!--.*?-->"
+# Lo que abre o cierra un comentario HTML o un código en línea; `parrafo` es un salto antes de una línea en blanco.
+# Se emparejan en `dominio/tramos.py`: un solo patrón que buscara cada cierre costaría tiempo cuadrático.
+# `abre` consume solo el `<`: el `-->` que cierra puede empezar dentro de otro `<!--`.
+PATRON_MARCA_DE_TRAMO = r"(?P<abre><(?=!--))|(?P<cierra>-->)|(?P<comillas>`+)|(?P<parrafo>\n(?=[ \t]*\n))"
+# `<!-->` no es un comentario: el cierre va después de la apertura entera.
+LARGO_APERTURA_COMENTARIO = len("<!--")
 PATRON_TITULO = r"^\s*#{1,6}(?:\s|$)"
 # Rachas de `*` o `_` que abren o cierran: las de en medio de una palabra no se tocan.
 PATRON_ENFASIS = r"(?<![\w*])[*_]+|[*_]+(?![\w*])"

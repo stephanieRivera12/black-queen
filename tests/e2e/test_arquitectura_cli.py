@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from tests.contexto import RUTA_EJEMPLO, RUTA_EJEMPLO_ARQUITECTURA, RUTA_EJEMPLOS_UX, SCRIPTS
+from prd_validador.constantes import TAMANO_MAXIMO_BYTES
 
 SH = shutil.which("sh")
 LANZADOR = SCRIPTS / "lanzador"
@@ -19,6 +20,8 @@ ADR_1 = "adr/ADR-001-monolito-modular.md"
 F_001 = "funcionalidades/F-001-programar-recordatorio/ficha.md"
 F_002 = "funcionalidades/F-002-enviar-recordatorio/ficha.md"
 AVISO_TRAZA = "Traceback"
+# La puerta dispone de 30 s: con este margen queda holgura en una máquina lenta.
+SEGUNDOS_DE_SOBRA = 10
 
 
 class ProyectoArq(unittest.TestCase):
@@ -33,10 +36,10 @@ class ProyectoArq(unittest.TestCase):
         self.prd.parent.mkdir(parents=True)
         shutil.copy(RUTA_EJEMPLO, self.prd)
 
-    def ejecutar(self, script, *argumentos):
+    def ejecutar(self, script, *argumentos, limite=None):
         return subprocess.run(
             [SH, str(LANZADOR), str(script), *map(str, argumentos)],
-            capture_output=True, encoding="utf-8", cwd=self.proyecto,
+            capture_output=True, encoding="utf-8", cwd=self.proyecto, timeout=limite,
         )
 
     def editar(self, ruta, buscar, reemplazar):
@@ -147,6 +150,23 @@ class TestCliArquitectura(ProyectoArq):
         r = self.validar()
         self.assertIn("cambios.md: AQG-02", r.stdout)
         self.assertIn("decisiones.md: AQR-05", r.stdout)
+
+
+class TestCosteDeLaLectura(ProyectoArq):
+    def test_un_archivo_hostil_cercano_al_limite_valida_en_pocos_segundos(self):
+        hostiles = {
+            "comentarios sin cerrar": "<!-- x\n",
+            "comentarios en una línea": "<!--",
+            "codigo sin cerrar": "` `` ",
+        }
+        ruta = self.carpeta / "seguridad.md"
+        for nombre, trozo in hostiles.items():
+            with self.subTest(caso=nombre):
+                texto = trozo * (TAMANO_MAXIMO_BYTES * 9 // 10 // len(trozo))
+                ruta.write_text(f"Reglas.\n\n{texto}", encoding="utf-8")
+                r = self.ejecutar(CLI, CARPETA, limite=SEGUNDOS_DE_SOBRA)
+                self.assertNotIn(AVISO_TRAZA, r.stdout + r.stderr)
+                self.assertIn(r.returncode, (0, 2))
 
 
 class TestCliImpacto(ProyectoArq):
