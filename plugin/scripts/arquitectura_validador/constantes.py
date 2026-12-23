@@ -326,7 +326,9 @@ ARCHIVO_SEGURIDAD = "seguridad.md"
 ARCHIVO_CONTRATOS = "contratos.md"
 # En el orden de `Generales`.
 ARCHIVOS_GENERALES = (ARCHIVO_README, ARCHIVO_RFC, ARCHIVO_MODELO, ARCHIVO_SEGURIDAD, ARCHIVO_CONTRATOS)
-ARCHIVOS_DE_BITACORA = (ARCHIVO_DECISIONES, "cambios.md", "revision.md")
+# Cuentan lo que pasó: pueden nombrar IDs que ya no existen o marcas ya resueltas.
+ARCHIVOS_DE_HISTORIA = ("cambios.md", "revision.md")
+ARCHIVOS_DE_BITACORA = (ARCHIVO_DECISIONES, *ARCHIVOS_DE_HISTORIA)
 RUTA_PUNTERO_ARQUITECTURA = RAIZ_ARQUITECTURA / ".arquitectura-activo.json"
 SUFIJO_AGENTE_ARQUITECTO = "arquitecto"
 CARPETA_ADR = "adr"

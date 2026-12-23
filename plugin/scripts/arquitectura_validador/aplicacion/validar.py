@@ -9,7 +9,8 @@ from typing import Callable, Iterator, Sequence, Tuple
 from arquitectura_validador.aplicacion.leer import Carpeta, Requisitos, leer_carpeta, leer_requisitos
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.constantes import (
-    ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVOS_GENERALES, CAMPO_CUBRE, CARPETA_FICHAS, PREFIJO_FUNCIONALIDAD,
+    ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVOS_DE_HISTORIA, ARCHIVOS_GENERALES, CAMPO_CUBRE, CARPETA_FICHAS,
+    PREFIJO_FUNCIONALIDAD,
 )
 from arquitectura_validador.dominio.citas import citas, reglas_citas
 from arquitectura_validador.dominio.enlaces import reglas_enlaces
@@ -137,7 +138,9 @@ def _existe_pantalla(revision: _Revision) -> Callable[[str], bool]:
 
 def _errores_de_referencias(revision: _Revision) -> Errores:
     """IDs y enlaces que no llevan a nada."""
-    documentos = tuple(revision.carpeta.documentos.values())
+    documentos = tuple(
+        d for d in revision.carpeta.documentos.values() if d.ruta.as_posix() not in ARCHIVOS_DE_HISTORIA
+    )
     enlaces_rotos = reglas_enlaces(documentos, _existe_enlazado(revision))
     if not revision.requisitos.conocidos:
         return enlaces_rotos

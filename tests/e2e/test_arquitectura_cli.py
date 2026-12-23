@@ -126,6 +126,28 @@ class TestCliArquitectura(ProyectoArq):
                 self.assertIn(esperado, r.stdout)
                 self.assertNotIn(AVISO_TRAZA, r.stdout + r.stderr)
 
+    def test_las_bitacoras_de_historia_pueden_contar_lo_que_ya_no_existe(self):
+        self.editar(self.prd, "| FR-004 |", "| FR-009 |")
+        for ficha in self.carpeta.rglob("*.md"):
+            ficha.write_text(ficha.read_text(encoding="utf-8").replace("FR-004", "FR-009"), encoding="utf-8")
+        (self.carpeta / "cambios.md").write_text("Se eliminó FR-004. [ficha](borrada.md)\n", encoding="utf-8")
+        r = self.validar()
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+
+    def test_una_marca_en_revision_no_impide_aprobar(self):
+        self.aprobar_prd()
+        for bitacora in ("revision.md", "cambios.md"):
+            (self.carpeta / bitacora).write_text("Había una marca [POR ACLARAR: x].\n", encoding="utf-8")
+        r = self.validar(CARPETA, "--estricto")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+
+    def test_mermaid_en_las_bitacoras_y_citas_en_decisiones_se_siguen_revisando(self):
+        (self.carpeta / "cambios.md").write_text("```mermaid\nflowchart TD\n  click a\n```\n", encoding="utf-8")
+        self.editar("decisiones.md", "(FR-003)", "(FR-099)")
+        r = self.validar()
+        self.assertIn("cambios.md: AQG-02", r.stdout)
+        self.assertIn("decisiones.md: AQR-05", r.stdout)
+
 
 class TestCliImpacto(ProyectoArq):
     def impacto(self, *argumentos):

@@ -4,7 +4,8 @@ from __future__ import annotations
 from typing import Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    AQX_01, ARCHIVO_DECISIONES, ARREGLO_ADR_SIN_CERRAR, ARREGLO_DECISION_PENDIENTE, ARREGLO_MARCA,
+    AQX_01, ARCHIVO_DECISIONES, ARCHIVOS_DE_HISTORIA, ARREGLO_ADR_SIN_CERRAR, ARREGLO_DECISION_PENDIENTE,
+    ARREGLO_MARCA,
     ARREGLO_PRD_SIN_APROBAR, CAMPO_ESTADO_ADR, CARPETA_ADR, COLUMNA_ESTADO_DECISION, COLUMNAS_DECISIONES,
     MOTIVO_ADR_SIN_CERRAR, MOTIVO_DECISION_PENDIENTE, MOTIVO_MARCA, MOTIVO_PRD_SIN_APROBAR,
 )
@@ -50,6 +51,8 @@ def _decisiones_pendientes(documento: DocumentoArq) -> Iterator[ErrorArq]:
 
 
 def _marcas(documento: DocumentoArq) -> Iterator[ErrorArq]:
+    if documento.ruta.as_posix() in ARCHIVOS_DE_HISTORIA:
+        return iter(())
     return (
         _abierto(documento, (linea.numero, MOTIVO_MARCA, ARREGLO_MARCA))
         for linea in documento.lineas
