@@ -5,7 +5,7 @@ revisado: 2026-12-22
 ---
 
 ## En una frase
-Se sigue la organización que trae el framework (modelo, vista y controlador), con las reglas aparte: no dependen de la base de datos ni del framework.
+Se sigue la organización que trae el framework (modelo, vista y controlador). Los cimientos del proyecto piden además las reglas aparte, sin depender de la base de datos ni del framework.
 
 ## Conviene cuando
 - El framework elegido ya viene así, como Ruby on Rails o ASP.NET Core MVC.

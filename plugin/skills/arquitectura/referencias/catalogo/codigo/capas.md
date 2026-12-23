@@ -5,7 +5,7 @@ revisado: 2026-12-22
 ---
 
 ## En una frase
-El código se separa en presentación, reglas y acceso a datos; desde el primer día las reglas declaran qué necesitan y el acceso a datos lo cumple.
+El código se separa en presentación, reglas y acceso a datos. Los cimientos del proyecto piden además, desde el primer día, que las reglas declaren qué necesitan y el acceso a datos lo cumpla.
 
 ## Conviene cuando
 - La aplicación muestra, valida y guarda información, con reglas moderadas: una agenda de citas, un control de inventario.
