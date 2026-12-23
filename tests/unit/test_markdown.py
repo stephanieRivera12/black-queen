@@ -7,7 +7,7 @@ from tests.mutaciones import MUTACIONES, aplicar
 from prd_validador.adaptadores.archivo import FuenteArchivoUtf8
 from prd_validador.aplicacion.validar import validar_ruta
 from prd_validador.dominio.tipos import Modo, RutaPrd
-from prd_validador.dominio.markdown import contar_palabras, filas_de_ids, parsear, tablas
+from prd_validador.dominio.markdown import contar_palabras, filas_de_ids, parsear, secciones_tituladas, tablas
 
 BOM = "\ufeff"
 
@@ -26,6 +26,16 @@ class TestMarkdown(unittest.TestCase):
         filas = filas_de_ids(parsear(texto).lineas)
         self.assertEqual(len(filas), 6)
         self.assertEqual(filas_de_ids(()), ())
+
+    def test_secciones_tituladas_agrupa_por_titulo_sin_numero(self):
+        doc = parsear("## Contexto\nuno\n### Sub\ndos\n## Decisión\ntres")
+        secciones = secciones_tituladas(doc.lineas)
+        self.assertEqual(tuple(secciones), ("contexto", "decisión"))
+        self.assertEqual([l.texto for l in secciones["contexto"].cuerpo], ["uno", "### Sub", "dos"])
+
+    def test_secciones_tituladas_repetida_conserva_la_ultima(self):
+        secciones = secciones_tituladas(parsear("## Contexto\nuno\n## contexto\ndos").lineas)
+        self.assertEqual([l.texto for l in secciones["contexto"].cuerpo], ["dos"])
 
     def test_parsea_encabezado_y_secciones(self):
         doc = parsear(leer_ejemplo())

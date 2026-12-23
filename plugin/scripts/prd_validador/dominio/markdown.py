@@ -10,7 +10,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
     BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, COLUMNA_ID, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
-    ENCABEZADO_HISTORIAL, FORMA_UNICODE, MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
+    ENCABEZADO_HISTORIAL, FORMA_UNICODE, MENSAJES, NUMERO_SIN_SECCION, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
     PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_ETIQUETA_NEGRITA, PATRON_FECHA, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
     PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SUFIJO_OPCIONAL,
@@ -54,6 +54,17 @@ def parsear(texto: str) -> Documento:
 
 def cabeceras_de_seccion(doc: Documento) -> Tuple[Cabecera, ...]:
     return _cabeceras(doc.lineas[doc.linea_fin_encabezado:])
+
+
+def secciones_tituladas(lineas: Sequence[Linea]) -> Mapping[str, Seccion]:
+    """Las `##` de un documento sin numerar, por título; de una repetida queda la última."""
+    inicios = [posicion for posicion, linea in enumerate(lineas) if _es_titulo(linea)]
+    fines = inicios[1:] + [len(lineas)]
+    secciones = (
+        Seccion(NUMERO_SIN_SECCION, _titulo(lineas[inicio]), lineas[inicio].numero, tuple(lineas[inicio + 1:fin]))
+        for inicio, fin in zip(inicios, fines)
+    )
+    return {normalizar_comparacion(seccion.titulo): seccion for seccion in secciones}
 
 
 def subsecciones(seccion: Seccion) -> Tuple[Seccion, ...]:
@@ -172,6 +183,14 @@ def _par_clave_valor(texto: str) -> Optional[Tuple[str, str]]:
     if not separador or not clave.strip():
         return None
     return clave.strip(), valor.strip()
+
+
+def _es_titulo(linea: Linea) -> bool:
+    return linea.texto.startswith(PREFIJO_SECCION)
+
+
+def _titulo(linea: Linea) -> str:
+    return linea.texto[len(PREFIJO_SECCION):].strip()
 
 
 def _cabecera_de(linea: Linea) -> Optional[Cabecera]:
