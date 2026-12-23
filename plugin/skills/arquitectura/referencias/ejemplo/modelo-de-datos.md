@@ -37,9 +37,10 @@ Un aviso de pago para un cliente en una fecha.
 | monto | Cuánto debe |
 | vence_el | Fecha de vencimiento |
 | enviar_el | Fecha en que sale el aviso |
-| estado | programado, enviado, fallido o cancelado |
+| estado | programado, enviando, enviado, fallido o cancelado |
 | intentos | Envíos probados; como máximo dos |
 | pagado | Lo marca el negocio |
+| pago_registrado | Sí si el negocio marcó un pago de ese cliente cuando este recordatorio ya existía. Ya no se vuelve a enviar |
 | mensaje_id | El que devuelve WhatsApp al enviar, para reconocer sus avisos |
 
 ## Relaciones
@@ -71,6 +72,7 @@ erDiagram
     string estado
     int intentos
     boolean pagado
+    boolean pago_registrado
     string mensaje_id
   }
 ```
@@ -80,22 +82,27 @@ Cómo cambia un recordatorio:
 ```mermaid
 stateDiagram-v2
   [*] --> programado
-  programado --> enviado : sale el mensaje
-  programado --> programado : falla y queda el reintento
-  programado --> fallido : falla también el reintento
+  programado --> enviando : le toca y se puede enviar
+  programado --> fallido : venció sin enviarse
   programado --> cancelado : pago o baja del cliente
-  enviado --> programado : no llegó y queda el reintento
-  enviado --> fallido : no llegó el reintento
+  enviando --> enviado : WhatsApp lo acepta
+  enviando --> programado : no salió y queda reintento
+  enviando --> fallido : sin respuesta o sin reintento
+  enviado --> programado : no llegó y queda reintento
+  enviado --> fallido : no llegó y no se reintenta
 ```
 
 Reglas que siempre se cumplen:
 
-- La fecha de envío es futura al programar.
+- La fecha de envío es futura al programar y el vencimiento no es anterior a ella.
+- No hay dos recordatorios programados con el mismo cliente, monto, vencimiento y fecha de aviso. Los demás estados no cuentan.
+- Un teléfono no se repite entre los clientes de un mismo negocio.
 - Para registrar un cliente, el negocio confirma que esa persona aceptó recibir mensajes.
 - Solo la baja del cliente apaga esa aceptación, y el negocio no puede volver a encenderla.
 - No se programa nada para un cliente que no acepta mensajes.
-- Un recordatorio no se envía dos veces con éxito.
-- Marcar un pago cancela los recordatorios pendientes de ese cliente.
+- Solo se envía lo que sigue programado, sin vencer, sin pago registrado y de un cliente que acepta.
+- Un recordatorio no se envía dos veces con éxito: pasa a enviando antes de pedirlo.
+- Marcar un pago cancela los programados de ese cliente y ningún otro suyo se vuelve a intentar.
 
 ## Datos sensibles y conservación
 

@@ -22,8 +22,9 @@ El negocio ve cada recordatorio con su cliente y lo que pasó con el envío. As�
 | Estado | Qué significa |
 |---|---|
 | Programado | Aún no ha salido |
+| Enviando | Se está pidiendo el mensaje a WhatsApp |
 | Enviado | WhatsApp aceptó el mensaje |
-| No llegó | No se pudo entregar. Se muestra "Llamar" |
+| No llegó | No se entregó o venció sin enviarse. Se muestra "Llamar" |
 | Cancelado | Se anuló por un pago o por la baja |
 
 Aparte del estado, se ve si está pagado y si el cliente no acepta mensajes.

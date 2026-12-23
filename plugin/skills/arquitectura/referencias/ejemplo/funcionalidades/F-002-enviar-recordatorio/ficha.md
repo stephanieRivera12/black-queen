@@ -16,8 +16,16 @@ En la fecha elegida, el cliente recibe un WhatsApp con el monto y el vencimiento
 ## Camino normal
 
 1. Llega la fecha del aviso y la hora de envío del negocio.
-2. El cliente recibe un mensaje con el nombre del negocio, su nombre, el monto, el vencimiento y cómo pedir la baja.
-3. El negocio ve el recordatorio como Enviado.
+2. El sistema comprueba que todavía se pueda enviar y lo anota como Enviando.
+3. El cliente recibe un mensaje con el nombre del negocio, su nombre, el monto, el vencimiento y cómo pedir la baja.
+4. El negocio ve el recordatorio como Enviado.
+
+Antes de cada intento, también del reintento, se comprueba que:
+
+- siga programado;
+- el cliente acepte mensajes;
+- no tenga un pago registrado. Lo anota el sistema cuando el negocio [marca un pago](../F-005-registrar-pago/ficha.md);
+- no haya pasado el vencimiento. El mismo día todavía se envía.
 
 ## Errores y casos frontera
 
@@ -26,12 +34,13 @@ En la fecha elegida, el cliente recibe un WhatsApp con el monto y el vencimiento
 | WhatsApp no está disponible | El negocio sigue viendo Programado | Cuenta un intento y reintenta unos minutos después |
 | Falla también el reintento | "No llegó. Llámale por teléfono" | Lo deja como fallido y no lo intenta más |
 | WhatsApp avisa después que el mensaje no llegó | Vuelve a Programado, o "No llegó" si ya hubo dos intentos | Reintenta una vez |
+| El envío se cae después de pedir el mensaje y antes de anotar el resultado | "No llegó. Llámale por teléfono" | Al arrancar pasa a fallido lo que quedó en Enviando. No reintenta, porque el mensaje pudo salir |
 | Se pidió el envío y WhatsApp no respondió | "No llegó. Llámale por teléfono" | No reintenta, porque el mensaje pudo salir y llegaría dos veces |
 | El teléfono no tiene WhatsApp | "No llegó" después del reintento | Lo trata como cualquier otro fallo |
-| El mensaje no llega y el cliente ya pagó o pidió la baja | "No llegó" | No reintenta |
+| El mensaje no llega y el cliente ya pidió la baja o tiene un pago registrado | "No llegó" | Lo deja como fallido y no reintenta |
 | El envío estuvo detenido en la fecha del aviso | El cliente recibe el mensaje más tarde | Al volver manda lo pendiente. Si ya pasó el vencimiento, lo deja como fallido |
-| Dos copias del envío corren a la vez | El cliente recibe un solo mensaje | Cada recordatorio pendiente lo toma una sola copia |
-| Se marca el pago mientras el mensaje está saliendo | Enviado y pagado | El mensaje ya no se puede detener |
+| Dos copias del envío corren a la vez | El cliente recibe un solo mensaje | Solo una consigue pasarlo de programado a enviando |
+| Se marca el pago mientras el mensaje está saliendo | Enviando y después Enviado | El mensaje ya no se puede detener, pero no se reintenta |
 | El mismo aviso de WhatsApp llega dos veces | Nada cambia la segunda vez | Lo reconoce y lo ignora |
 
 ## Permisos
@@ -45,13 +54,13 @@ En la fecha elegida, el cliente recibe un WhatsApp con el monto y el vencimiento
 |---|---|
 | Negocio | Lee el nombre para el mensaje y la zona horaria |
 | Cliente | Lee nombre, teléfono y si acepta mensajes |
-| Recordatorio | Busca lo programado. Cambia estado e intentos |
+| Recordatorio | Busca lo programado y lee el pago registrado. Cambia estado, intentos y `mensaje_id` |
 
 Los estados están en el [modelo de datos](../../modelo-de-datos.md#relaciones).
 
 ## Contratos
 
-Envío: el módulo de WhatsApp pide a la API oficial un mensaje y guarda el identificador que devuelve, para reconocer los avisos de entrega.
+Envío: el recordatorio se guarda como `enviando` antes de pedir nada. Después, el módulo de WhatsApp pide a la API oficial un mensaje y guarda el identificador que devuelve, para reconocer los avisos de entrega.
 
 Entrega: `POST /api/whatsapp/avisos`, con el formato de la API oficial.
 
@@ -71,16 +80,16 @@ Entrega: `POST /api/whatsapp/avisos`, con el formato de la API oficial.
 
 ```mermaid
 flowchart TD
-  toca["Recordatorio que ya toca"] --> vigente{"¿Antes del vencimiento?"}
-  vigente -- "no" --> fallido["Fallido: el negocio lo ve"]
-  vigente -- "sí" --> pedir["Pide el envío a WhatsApp"]
-  pedir --> resultado{"¿Qué responde?"}
-  resultado -- "aceptado" --> enviado["Enviado"]
-  resultado -- "sin respuesta" --> fallido
-  resultado -- "no disponible o rechazado" --> queda{"¿Queda el reintento?"}
-  enviado --> entrega{"¿Avisa que no llegó?"}
-  entrega -- "sí" --> queda
-  entrega -- "no" --> fin["Se queda como Enviado"]
+  toca["Programado que ya toca"] --> vencido{"¿Ya pasó el vencimiento?"}
+  vencido -- "sí" --> fallido["Fallido: el negocio lo ve"]
+  vencido -- "no" --> vale{"¿Acepta y sin pago registrado?"}
+  vale -- "no" --> cancelado["Cancelado"]
+  vale -- "sí" --> enviando["Enviando"]
+  enviando --> resultado{"¿Qué pasa con la petición?"}
+  resultado -- "aceptada" --> enviado["Enviado"]
+  resultado -- "sin respuesta o el envío se cae" --> fallido
+  resultado -- "no sale o la rechazan" --> queda{"¿Queda reintento, acepta y sin pago?"}
+  enviado -- "avisan que no llegó" --> queda
   queda -- "sí" --> programado["Programado para la siguiente revisión"]
   queda -- "no" --> fallido
   programado --> toca
@@ -92,16 +101,17 @@ sequenceDiagram
   participant Base as PostgreSQL
   participant Canal as WhatsApp
   participant Web as Proceso web
-  Envio->>Base: toma un recordatorio pendiente
+  Envio->>Base: al arrancar, lo que quedó enviando pasa a fallido
+  Envio->>Base: comprueba y pasa uno a enviando
   Envio->>Canal: pide el mensaje
   alt responde que lo acepta
     Canal-->>Envio: identificador del mensaje
     Envio->>Base: enviado
   else no está disponible o lo rechaza
-    Envio->>Base: programado o fallido según los intentos
+    Envio->>Base: programado o fallido
   else no responde
     Envio->>Base: fallido sin reintento
   end
   Canal->>Web: aviso firmado de entrega
-  Web->>Base: actualiza el estado si no llegó
+  Web->>Base: si no llegó, programado o fallido
 ```
