@@ -132,9 +132,10 @@ ARREGLO_LLAVES = "Cierra cada { con su } en una línea aparte"
 CAMPO_UX = "ux"
 CAMPO_VERSION_PRD = "version_prd"
 UX_SIN_INTERFAZ = "sin-interfaz"
-SEPARADOR_CAMPO = ":"
 MOTIVO_UX_AUSENTE = "A entrada.md le falta el campo ux"
 ARREGLO_UX_AUSENTE = "Añade \"ux: docs/ux/<nombre>\" o \"ux: sin-interfaz\""
+# Con tope: `int` lanza una excepción a partir de miles de dígitos.
+PATRON_VERSION_PRD = r"^\d{1,6}$"
 MOTIVO_VERSION_INVALIDA = "entrada.md no tiene un version_prd válido"
 ARREGLO_VERSION_INVALIDA = "Añade \"version_prd: N\" con la versión del PRD, un número desde 1"
 

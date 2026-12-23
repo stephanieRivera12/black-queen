@@ -30,7 +30,7 @@ Un monolito modular. Del mismo código arrancan dos procesos: uno atiende la web
 
 - Hay menos piezas que pagar y vigilar.
 - La primera versión cabe mejor en las seis semanas.
-- Si la web se cae por carga, los envíos programados pueden seguir, porque van en otro proceso.
+- La web y el envío se pueden reiniciar por separado, porque son dos procesos.
 
 ## Consecuencias
 

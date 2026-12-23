@@ -7,10 +7,10 @@ from typing import Callable, Iterator, Mapping, Match, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, SEPARADOR_CAMPO,
+    PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN,
 )
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
-from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_LINEAS, SEPARADOR_LISTA
+from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SEPARADOR_LISTA
 from prd_validador.dominio.markdown import parsear, secciones_tituladas
 from prd_validador.dominio.tipos import Linea
 from ux_validador.constantes import SEPARADOR_CRLF
@@ -37,7 +37,7 @@ def linea_de_campo(documento: DocumentoArq, campo: str) -> int:
 
 def _clave(linea: Linea) -> str:
     """Como la lee el encabezado: lo que va antes de los dos puntos, sin espacios."""
-    return linea.texto.partition(SEPARADOR_CAMPO)[0].strip()
+    return linea.texto.partition(SEPARADOR_CLAVE_VALOR)[0].strip()
 
 
 # Devuelve la apertura de cerca de una línea, si la hay.
@@ -49,6 +49,16 @@ def bloques_de_codigo(lineas: Sequence[Linea]) -> Tuple[BloqueCodigo, ...]:
     mermaid = _recorrer_bloques(lineas, _apertura_mermaid)
     otros = (b for b in _recorrer_bloques(lineas, _apertura) if b.lenguaje != LENGUAJE_MERMAID)
     return tuple(sorted((*mermaid, *otros), key=lambda bloque: bloque.linea))
+
+
+def sin_codigo(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
+    """Las líneas con los bloques de código en blanco: ni se mueven ni juntan lo que separaban."""
+    de_codigo = frozenset(
+        numero
+        for bloque in bloques_de_codigo(lineas)
+        for numero in range(bloque.linea, bloque.linea + len(bloque.lineas) + int(bloque.cerrado) + 1)
+    )
+    return tuple(Linea(linea.numero, CADENA_VACIA) if linea.numero in de_codigo else linea for linea in lineas)
 
 
 def _apertura_mermaid(texto: str) -> Optional[Match[str]]:

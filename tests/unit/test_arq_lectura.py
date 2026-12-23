@@ -3,7 +3,7 @@ from pathlib import Path
 
 import tests.contexto  # noqa: F401
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import bloques_de_codigo, leer_documento, lista_de
+from arquitectura_validador.dominio.lectura import bloques_de_codigo, leer_documento, lista_de, sin_codigo
 
 RUTA = Path("docs/arquitectura/taller/rfc.md")
 TEXTO = "---\nestado: borrador\nadr: ADR-001, ADR-002\n---\n# Taller\n\n## Resumen\nUn taller.\n"
@@ -87,6 +87,14 @@ class BloquesDeCodigoTest(unittest.TestCase):
 
     def test_sin_cerrar_llega_hasta_el_final(self):
         self.assertEqual(self.bloques("```mermaid\na\nb"), [("mermaid", 1, ["a", "b"], False)])
+
+
+class SinCodigoTest(unittest.TestCase):
+    def test_vacia_cercas_y_cuerpo_sin_mover_las_demas_lineas(self):
+        texto = "a\n```\nb\n```\nc\n> ~~~\n> d\n> ~~~\ne\n```mermaid\nf"
+        lineas = sin_codigo(leer_documento(RUTA, texto).lineas)
+        self.assertEqual(["a", "", "", "", "c", "", "", "", "e", "", ""], [linea.texto for linea in lineas])
+        self.assertEqual(list(range(1, 12)), [linea.numero for linea in lineas])
 
 
 class ErrorArqTest(unittest.TestCase):

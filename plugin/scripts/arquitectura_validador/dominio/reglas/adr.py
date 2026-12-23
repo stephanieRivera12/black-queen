@@ -115,7 +115,8 @@ def _enlaces(adr: DocumentoArq, indice: Indice) -> Iterator[Tuple[str, IdPieza, 
     """(campo, destino, si el destino enlaza de vuelta)."""
     identificador = _identificador(adr)
     for previo in map(IdPieza, lista_de(adr.campos, CAMPO_REEMPLAZA)):
-        yield CAMPO_REEMPLAZA, previo, previo in indice and _sucesor(previo, indice) == identificador
+        devuelve = bool(identificador) and previo in indice and _sucesor(previo, indice) == identificador
+        yield CAMPO_REEMPLAZA, previo, devuelve
     siguiente = IdPieza(adr.campos.get(CAMPO_REEMPLAZADO_POR, CADENA_VACIA))
     if siguiente:
         devuelve = siguiente in indice and identificador in lista_de(indice[siguiente].campos, CAMPO_REEMPLAZA)

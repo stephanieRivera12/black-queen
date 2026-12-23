@@ -1,13 +1,15 @@
 """Lectura de entrada.md y reglas sobre la versión del PRD y la carpeta de UX (AQE)."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional, Tuple
 
 from arquitectura_validador.constantes import (
     AQE_01, AQE_02, AQE_03, ARREGLO_UX_AUSENTE, ARREGLO_VERSION_INVALIDA, CAMPO_UX, CAMPO_VERSION_PRD,
-    MOTIVO_UX_AUSENTE, MOTIVO_VERSION_INVALIDA, UX_SIN_INTERFAZ,
+    MOTIVO_UX_AUSENTE, MOTIVO_VERSION_INVALIDA, PATRON_VERSION_PRD,
+    UX_SIN_INTERFAZ,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import linea_de_campo
@@ -50,8 +52,7 @@ def reglas_entrada_arq(
 
 
 def _errores_de_campos(documento: DocumentoArq, tipo: TipoEntrada) -> Tuple[ErrorArq, ...]:
-    es_version, _ = COMPROBACIONES[CAMPO_VERSION]
-    version_valida = tipo is not TipoEntrada.PRD or es_version(documento.campos.get(CAMPO_VERSION_PRD, CADENA_VACIA))
+    version_valida = tipo is not TipoEntrada.PRD or _es_version(documento.campos.get(CAMPO_VERSION_PRD, CADENA_VACIA))
     revisiones = (
         (CAMPO_UX, bool(documento.campos.get(CAMPO_UX)), MOTIVO_UX_AUSENTE, ARREGLO_UX_AUSENTE),
         (CAMPO_VERSION_PRD, version_valida, MOTIVO_VERSION_INVALIDA, ARREGLO_VERSION_INVALIDA),
@@ -61,6 +62,12 @@ def _errores_de_campos(documento: DocumentoArq, tipo: TipoEntrada) -> Tuple[Erro
         for campo, valido, motivo, arreglo in revisiones
         if not valido
     )
+
+
+def _es_version(valor: str) -> bool:
+    """Las reglas de la versión del PRD, con el largo acotado antes de convertirla."""
+    es_version_de_prd, _ = COMPROBACIONES[CAMPO_VERSION]
+    return bool(re.match(PATRON_VERSION_PRD, valor)) and es_version_de_prd(valor)
 
 
 def _armar(documento: DocumentoArq, base: Entrada) -> EntradaArq:

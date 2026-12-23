@@ -69,6 +69,12 @@ class EntradaTest(unittest.TestCase):
         entrada, errores = leer_entrada_arq(leer_documento(Path(ENTRADA), texto), texto)
         self.assertEqual(((), None), (errores, entrada.version_prd))
 
+    def test_una_version_enorme_es_aqe_01_y_no_una_excepcion(self):
+        for version in ("1234567", "9" * 5000):
+            with self.subTest(len(version)):
+                texto = aplicar(leer_ejemplo_arquitectura(ENTRADA), Mutacion("version_prd: 1", f"version_prd: {version}"))
+                self.assertEqual(["AQE-01"], codigos_de(validar_entrada(texto)))
+
     def test_los_errores_de_ux_conservan_su_codigo(self):
         texto = aplicar(leer_ejemplo_arquitectura(ENTRADA), Mutacion("proyecto: nuevo", "proyecto: viejo"))
         self.assertEqual(["UXE-01"], codigos_de(validar_entrada(texto)))
@@ -137,6 +143,11 @@ class AdrTest(unittest.TestCase):
                 hallados = [(e.error.codigo, e.ruta, e.error.linea) for e in reglas_adr(adrs)]
                 self.assertEqual([("AQD-03", anterior.ruta, linea_de(texto, "reemplazado_por:"))], hallados)
 
+    def test_un_adr_sin_id_no_da_por_devuelto_un_reemplaza(self):
+        sin_id, _ = documento_de(ADR_001, Mutacion("id: ADR-001\n", "reemplaza: ADR-002\n"))
+        errores = reglas_adr((sin_id, documento_de(ADRS[1])[0]))
+        self.assertEqual(["AQD-01", "AQD-03"], codigos_de(errores))
+
     def test_un_adr_puede_reemplazar_a_varios(self):
         adrs = (
             adr("ADR-001", reemplazado_por="ADR-003"), adr("ADR-002", reemplazado_por="ADR-003"),
@@ -180,6 +191,19 @@ class DecisionesTest(unittest.TestCase):
     def test_una_pendiente_sin_resultado_es_valida(self):
         mutado, _ = documento_de(DECISIONES, Mutacion("| decidida | Ana Torres | ADR-001 |", "| pendiente | | |"))
         self.assertEqual((), reglas_decisiones(mutado))
+
+    def test_una_tabla_dentro_de_codigo_no_es_la_tabla_de_decisiones(self):
+        texto = leer_ejemplo_arquitectura(DECISIONES)
+        for cerca in ("```", "~~~"):
+            with self.subTest(cerca):
+                encerrado = f"# Mapa\n\n{cerca}\n{texto}\n{cerca}\n"
+                errores = reglas_decisiones(leer_documento(Path(DECISIONES), encerrado))
+                self.assertEqual([("AQD-04", 1)], [(e.error.codigo, e.error.linea) for e in errores])
+
+    def test_un_ejemplo_de_fila_dentro_de_codigo_no_se_revisa(self):
+        ejemplo = "\n```\n| ID | Tema | Por qué hace falta | Estado | Decidió | Resultado |\n|---|---|---|---|---|---|\n| D-001 | x | y | anulada | z | |\n```\n"
+        texto = leer_ejemplo_arquitectura(DECISIONES) + ejemplo
+        self.assertEqual((), reglas_decisiones(leer_documento(Path(DECISIONES), texto)))
 
 
 if __name__ == "__main__":
