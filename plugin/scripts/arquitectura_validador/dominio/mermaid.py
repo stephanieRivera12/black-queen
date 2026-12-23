@@ -6,8 +6,8 @@ from itertools import accumulate
 from typing import FrozenSet, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    COMILLA, FIN_DE_SENTENCIA_MERMAID, LENGUAJE_MERMAID, LLAVE_ABRE, LLAVE_CIERRA, PATRON_BLOQUE_ER,
-    PATRON_ENTIDAD_SOLA, PATRON_RELACION_ER, PREFIJO_COMENTARIO_MERMAID,
+    COMILLA, FIN_DE_SENTENCIA_MERMAID, LENGUAJE_MERMAID, PATRON_BLOQUE_ER, PATRON_ENTIDAD_SOLA,
+    PATRON_RELACION_ER, PREFIJO_COMENTARIO_MERMAID, TRAMO_ATRIBUTOS, TRAMO_DESCRIPCION,
 )
 from arquitectura_validador.dominio.lectura import bloques_de_codigo
 from arquitectura_validador.dominio.tipos import BloqueMermaid, NombreEntidad
@@ -33,11 +33,11 @@ def lineas_con_contenido(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
 
 def entidades_del_erd(bloque: BloqueMermaid) -> FrozenSet[NombreEntidad]:
     # La primera línea con contenido es la que declara el tipo.
-    lineas = lineas_con_contenido(bloque.lineas)[1:]
+    lineas = sin_tramos(lineas_con_contenido(bloque.lineas)[1:], TRAMO_DESCRIPCION)
     declaradas = tuple(
         nombre
         for patron, candidatas in (
-            (PATRON_RELACION_ER, lineas), (PATRON_BLOQUE_ER, lineas), (PATRON_ENTIDAD_SOLA, _fuera_de_llaves(lineas)),
+            (PATRON_RELACION_ER, lineas), (PATRON_BLOQUE_ER, lineas), (PATRON_ENTIDAD_SOLA, sin_tramos(lineas, TRAMO_ATRIBUTOS)),
         )
         for linea in candidatas
         for nombre in _nombres_de_entidad(patron, linea)
@@ -50,15 +50,18 @@ def _nombres_de_entidad(patron: str, linea: Linea) -> Tuple[str, ...]:
     return coincidencia.groups() if coincidencia else ()
 
 
-def _fuera_de_llaves(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
-    """Sin los atributos: las líneas que no empiezan dentro de un bloque `{ }`."""
-    dentro = accumulate(lineas, _queda_dentro, initial=False)
-    return tuple(linea for linea, en_bloque in zip(lineas, dentro) if not en_bloque)
+def sin_tramos(lineas: Sequence[Linea], tramo: Tuple[str, str]) -> Tuple[Linea, ...]:
+    """Quita los tramos (apertura, cierre), con las líneas que los abren y los cierran."""
+    apertura, cierre = tramo
 
+    def queda_dentro(dentro: bool, linea: Linea) -> bool:
+        sigue = dentro or re.search(apertura, linea.texto) is not None
+        return sigue and re.search(cierre, linea.texto) is None
 
-def _queda_dentro(dentro: bool, linea: Linea) -> bool:
-    texto = linea.texto.strip()
-    return not texto.endswith(LLAVE_CIERRA) if dentro else texto.endswith(LLAVE_ABRE)
+    dentro = accumulate(lineas, queda_dentro, initial=False)
+    return tuple(
+        linea for linea, antes in zip(lineas, dentro) if not (antes or re.search(apertura, linea.texto))
+    )
 
 
 def _tipo(lineas: Sequence[Linea]) -> str:

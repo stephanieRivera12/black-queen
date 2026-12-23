@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Iterator, Mapping, Match, Optional, Sequence, Tuple
+from typing import Callable, Iterator, Mapping, Match, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE, PATRON_PREFIJO_CITA,
+    ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
+    PATRON_MARCA_VINETA, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, SANGRIA_EXTRA_DE_CIERRE,
 )
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, SEPARADOR_LINEAS, SEPARADOR_LISTA
@@ -26,14 +27,38 @@ def lista_de(campos: Mapping[str, str], campo: str) -> Tuple[str, ...]:
     return tuple(parte for parte in partes if parte)
 
 
+# Devuelve la apertura de cerca de una línea, si la hay.
+Apertura = Callable[[str], Optional[Match[str]]]
+
+
 def bloques_de_codigo(lineas: Sequence[Linea]) -> Tuple[BloqueCodigo, ...]:
-    return tuple(_recorrer_bloques(lineas))
+    """Los bloques mermaid se buscan aparte: ninguna otra cerca puede ocultarlos."""
+    mermaid = _recorrer_bloques(lineas, _apertura_mermaid)
+    otros = (b for b in _recorrer_bloques(lineas, _apertura) if b.lenguaje != LENGUAJE_MERMAID)
+    return tuple(sorted((*mermaid, *otros), key=lambda bloque: bloque.linea))
 
 
-def _recorrer_bloques(lineas: Sequence[Linea]) -> Iterator[BloqueCodigo]:
+def _apertura_mermaid(texto: str) -> Optional[Match[str]]:
+    apertura = re.match(PATRON_APERTURA_BLOQUE, texto)
+    return apertura if apertura and _es_mermaid(apertura) else None
+
+
+def _apertura(texto: str) -> Optional[Match[str]]:
+    apertura = re.match(PATRON_APERTURA_BLOQUE, texto)
+    if apertura is None:
+        return None
+    admitida = _es_mermaid(apertura) or re.match(PATRON_PREFIJO_COMUN, apertura.group("prefijo"))
+    return apertura if admitida else None
+
+
+def _es_mermaid(apertura: Match[str]) -> bool:
+    return apertura.group("lenguaje").casefold() == LENGUAJE_MERMAID
+
+
+def _recorrer_bloques(lineas: Sequence[Linea], abre: Apertura) -> Iterator[BloqueCodigo]:
     posicion = 0
     while posicion < len(lineas):
-        apertura = re.match(PATRON_APERTURA_BLOQUE, lineas[posicion].texto)
+        apertura = abre(lineas[posicion].texto)
         if apertura is None:
             posicion += 1
             continue
@@ -51,18 +76,26 @@ def _leer_bloque(lineas: Sequence[Linea], inicio: int, apertura: Match[str]) -> 
 
 def _leer_cuerpo(lineas: Sequence[Linea], inicio: int, apertura: Match[str]) -> Tuple[Tuple[Linea, ...], bool]:
     """Las líneas de dentro y si apareció la cerca de cierre."""
-    cerca = apertura.group("cerca")
-    cierre = PATRON_CIERRE_BLOQUE.format(caracter=re.escape(cerca[0]), largo=len(cerca))
+    cierre = _patron_de_cierre(apertura)
     en_cita = MARCA_CITA in apertura.group("prefijo")
     cuerpo = []
     for posicion in range(inicio + 1, len(lineas)):
         linea = _contenido(lineas[posicion], en_cita)
         if linea is None:
             break
-        if re.match(cierre, linea.texto):
+        if re.match(cierre, linea.texto.expandtabs(ANCHO_TABULADOR)):
             return tuple(cuerpo), True
         cuerpo.append(linea)
     return tuple(cuerpo), False
+
+
+def _patron_de_cierre(apertura: Match[str]) -> str:
+    """Mermaid admite su propia sangría; las demás, solo la que les da una viñeta."""
+    cerca = apertura.group("cerca")
+    prefijo = re.sub(PATRON_PREFIJO_CITA, CADENA_VACIA, apertura.group("prefijo")).expandtabs(ANCHO_TABULADOR)
+    propia = _es_mermaid(apertura) or re.search(PATRON_MARCA_VINETA, prefijo)
+    sangria = SANGRIA_EXTRA_DE_CIERRE + (len(prefijo) if propia else 0)
+    return PATRON_CIERRE_BLOQUE.format(sangria=sangria, caracter=re.escape(cerca[0]), largo=len(cerca))
 
 
 def _contenido(linea: Linea, en_cita: bool) -> Optional[Linea]:

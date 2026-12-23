@@ -140,7 +140,7 @@ class ContenidoProhibidoTest(unittest.TestCase):
 
     def test_el_texto_visible_inofensivo_pasa(self):
         casos = (
-            '  A[Haz click aqu\u00ed] --> B["texto; click en Guardar"]',
+            '  A[Haz click aqu\u00ed] --> B["texto, click en Guardar"]',
             '  A[uno<br/>dos] --> B[x < y > z]',
             '  A[Escrito en JavaScript] <--> B',
         )
@@ -202,6 +202,93 @@ class JavascriptYSaltosTest(unittest.TestCase):
         for salto in ("<br>", "<br/>", "<br />"):
             with self.subTest(salto):
                 self.assertEqual(hallazgos(f"flowchart LR\n  A[uno{salto}dos]"), [])
+
+
+class RevisionRondaUnoTest(unittest.TestCase):
+    def errores(self, texto):
+        return [(e.error.codigo, e.error.linea) for e in reglas_mermaid(leer_documento(RUTA, texto))]
+
+    def test_c1_una_comilla_suelta_no_apaga_la_deteccion(self):
+        casos = (
+            ('flowchart LR\n%% "\nA --> B\nclick A href "https://x.com"', 5),
+            ('sequenceDiagram\nA->>B: pantalla de 5"\nlink A: P @ https://x.com', 4),
+            ('flowchart LR\naccTitle: 5"\nA\nclick A "https://x.com"', 5),
+        )
+        for contenido, linea in casos:
+            with self.subTest(contenido):
+                self.assertEqual(lineas_con_error(contenido), [("AQG-02", linea)])
+
+    def test_c1_un_tramo_que_empieza_por_click_se_rechaza_aunque_este_citado(self):
+        self.assertEqual(lineas_con_error('flowchart LR\n  A["texto; click en Guardar"]'), [("AQG-02", 3)])
+
+    def test_c1_una_comilla_en_un_mensaje_no_descuadra_los_end(self):
+        self.assertEqual(hallazgos('sequenceDiagram\n  alt x\n  A->>B: 5"\n  end'), [])
+
+    def test_c2_un_bloque_mermaid_no_se_esconde_tras_otra_cerca(self):
+        casos = (
+            ('    ```\n```mermaid\nflowchart LR\nclick A "x"\n```', 4),
+            ('<!--\n```\n-->\n```mermaid\nflowchart LR\nclick A "x"\n```', 6),
+            ('```mermaid\nflowchart LR\n    ```\nclick A "x"\n```', 4),
+        )
+        for texto, linea in casos:
+            with self.subTest(texto):
+                self.assertIn(("AQG-02", linea), self.errores(texto))
+
+    def test_i1_properties_y_details_en_una_secuencia_son_error(self):
+        casos = ('properties A: {"icon": "https://x.com/a.png"}', "details A: x", "Properties A: {}",
+                 "A->>B: y; details A: x")
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(f"sequenceDiagram\n  {caso}"), [("AQG-02", 3)])
+        self.assertEqual(hallazgos("sequenceDiagram\n  Details->>B: x\n  properties ->> B: y"), [])
+
+    def test_i1_la_instruccion_en_la_linea_del_tipo_tambien_es_error(self):
+        self.assertIn(("AQG-02", 2), lineas_con_error("sequenceDiagram link A: P @ https://x.com\n  A->>B: x"))
+
+    def test_m1_secuencias_validas(self):
+        casos = (
+            "sequenceDiagram\n  par_over A,B\n  A->>B: x\n  end",
+            "sequenceDiagram\n  Loop x\n  A->>B: x\n  End",
+            "sequenceDiagram\n  loop ->> B: x\n  opt-->>B: y\n  par -x B: z",
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(caso), [])
+
+    def test_m2_llaves_validas(self):
+        casos = (
+            "erDiagram\n  A:::x {\n    string id\n  }",
+            "stateDiagram-v2\n  [*] --> A\n  note right of A\n    abre {\n  end note",
+            "stateDiagram-v2\n  state A {\n    C --> D: ir }\n  }",
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(caso), [])
+
+    def test_m3_entidades_con_clase_alias_de_texto_y_accesibilidad(self):
+        casos = (
+            ("A:::x ||--o{ B : y", {"A", "B"}),
+            ("A one or more--zero or one B : y", {"A", "B"}),
+            ("A u--o{ B : y", {"A", "B"}),
+            ("A only one to zero or more B : y\n  C many(1) optionally to 0+ D : z", {"A", "B", "C", "D"}),
+            ("p[Persona]:::x\n  Q:::x {\n  }", {"p", "Q"}),
+            ("accTitle: t\n  accDescr {\n    Texto\n    X ||--o{ Y : z\n  }\n  accDescr: uno\n  A", {"A"}),
+        )
+        for contenido, esperadas in casos:
+            with self.subTest(contenido):
+                self.assertEqual(entidades_del_erd(bloque_de(f"erDiagram\n  {contenido}")), esperadas)
+
+    def test_m6_url_se_rechaza_en_cualquier_linea(self):
+        casos = ("style A fill:url(https://x.com/a.png)", "classDef x fill:URL(a.png)")
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(f"flowchart LR\n  A\n  {caso}"), [("AQG-02", 4)])
+
+    def test_img_como_clave_en_un_bloque_con_datos_de_nodo(self):
+        casos = ('A@{ shape: rect }\n  img: "a.png"', 'A@{\n  "img" : "a.png" }', 'A@{ label: a \'b, img: c\' }')
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertIn("AQG-02", [codigo for codigo, _ in lineas_con_error(f"flowchart LR\n  {caso}")])
 
 
 class TipoDeBloqueTest(unittest.TestCase):

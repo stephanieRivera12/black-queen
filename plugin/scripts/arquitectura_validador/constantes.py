@@ -14,12 +14,17 @@ DECISION_PENDIENTE = "pendiente"
 DECISION_DECIDIDA = "decidida"
 DECISION_DESCARTADA = "descartada"
 
-# Cercas de código de Markdown, también sangradas, en citas o en viñetas (GitHub las dibuja igual).
+# Una cerca mermaid abre a cualquier sangría y dentro de cualquier construcción: ante la duda, se revisa.
 PATRON_APERTURA_BLOQUE = (
     r"^(?P<prefijo>[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*)"
     r"(?P<cerca>`{3,}(?=[^`]*$)|~{3,})\s*(?P<lenguaje>[^\s{`]*)"
 )
-PATRON_CIERRE_BLOQUE = r"^\s*{caracter}{{{largo},}}\s*$"
+# Las demás cercas siguen CommonMark: hasta 3 espacios sobre su cita o viñeta.
+PATRON_PREFIJO_COMUN = r"^(?: {0,3}>)* {0,3}(?:(?:[-*+]|\d+[.)])\s+)*$"
+PATRON_MARCA_VINETA = r"(?:[-*+]|\d+[.)])\s"
+SANGRIA_EXTRA_DE_CIERRE = 3
+ANCHO_TABULADOR = 4
+PATRON_CIERRE_BLOQUE = r"^ {{0,{sangria}}}{caracter}{{{largo},}}\s*$"
 PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
 MARCA_CITA = ">"
 
@@ -32,27 +37,26 @@ TIPOS_MERMAID = (TIPO_FLOWCHART, TIPO_ER, TIPO_SECUENCIA, TIPO_ESTADOS)
 PREFIJO_COMENTARIO_MERMAID = "%%"
 FIN_DE_SENTENCIA_MERMAID = ";"
 
-# (patrón, qué se encontró). `click` se busca por sentencia y sin el texto entre comillas.
-PATRON_CLICK_MERMAID = r"^\s*click\s"
+# (patrón, qué se encontró). Se buscan en cada línea tal como está escrita.
 PATRONES_PROHIBIDOS_MERMAID = (
     (r"%%\{", "una directiva %%{"),
     (r"(?i)javascript:(?=\S)", "javascript:"),
+    (r"(?i)url\(", "url(, que carga un recurso externo"),
     (r"<(?!br\s*/?>)[A-Za-z/!][\w:!-]*(?=[\s/>]|$)", "una etiqueta HTML distinta de <br/>"),
 )
 # Estereotipos de stateDiagram-v2: parecen etiquetas y no lo son.
 PATRON_ESTEREOTIPO_MERMAID = r"<<(?:choice|fork|join)>>"
+
+# Las instrucciones se buscan al inicio de la línea o de un tramo separado por `;`.
+PATRON_CLICK_MERMAID = r"^\s*click\s"
 MOTIVO_CLICK = "una instrucción click"
 # Mermaid no distingue mayúsculas en secuencias; `Link ->> B` es un participante, no la instrucción.
-PATRON_LINK_SECUENCIA = r"(?i)^\s*links?\s+(?![-<\s])"
-MOTIVO_LINK = "una instrucción link"
+PATRON_INSTRUCCION_SECUENCIA = r"(?i)^\s*(?:sequenceDiagram\s+)?(?:links?|properties|details)\s+(?![-<\s])"
+MOTIVO_INSTRUCCION_SECUENCIA = "una instrucción link, properties o details"
 
-# Un texto entre comillas solo empieza tras un delimitador: el apóstrofo de `it's` no abre ninguno.
-_TEXTO_CITADO = r"""(?:"[^"]*"|'[^']*')"""
-PATRON_DATOS_DE_NODO = rf"""@\{{(?:(?<=[:{{,\[\s]){_TEXTO_CITADO}|[^}}])*"""
-# Consume los valores citados para que un `img:` escrito dentro de ellos no cuente.
-PATRON_CLAVE_IMG = (
-    rf"""(?P<clave>(?<![\w-])(?P<comilla>["']?)img(?P=comilla)\s*:)|[:{{,\[]\s*{_TEXTO_CITADO}(?!\s*:)"""
-)
+MARCA_DATOS_DE_NODO = "@{"
+# `img` como clave: al inicio de la línea o tras `{`, `,` o `?`, con o sin comillas, anclas y etiquetas.
+PATRON_CLAVE_IMG = r"""(?:^|[{,?])\s*(?:[&!]\S*\s+)*(?P<comilla>["']?)img(?P=comilla)\s*:"""
 MOTIVO_IMG = "img:, que carga un recurso externo"
 
 PATRON_TEXTO_ENTRE_COMILLAS = r'"[^"]*"'
@@ -64,20 +68,37 @@ PATRON_FLECHA_AL_FINAL = (
 SEPARADOR_MENSAJE_MERMAID = ":"
 PATRON_SUBGRAPH = r"^\s*subgraph\b"
 PATRON_END = r"^\s*end\s*$"
+PATRON_END_SECUENCIA = r"(?i)^\s*end\s*$"
 # rect, box, critical y break también cierran con `end`: sin ellos habría falsos errores.
-PATRON_APERTURA_SECUENCIA = r"^\s*(?:alt|loop|opt|par|critical|break|rect|box)(?:\s|$)"
+# Seguida de una flecha, la palabra es el nombre de un participante.
+PATRON_APERTURA_SECUENCIA = (
+    r"(?i)^\s*(?:alt|loop|opt|par_over|par|critical|break|rect|box)(?=\s|$)(?!\s*(?:<<)?--?[>x)])"
+)
 PATRON_FORMA_ASIMETRICA = r"\w>[^\[\]]*\]"
 PATRON_NO_DELIMITADOR = r"[^()\[\]{}]"
 PARES_DE_DELIMITADORES = ("()", "[]", "{}")
 LLAVE_ABRE = "{"
 LLAVE_CIERRA = "}"
+# Un `:` suelto abre texto libre; `:::` es una clase.
+PATRON_ETIQUETA = r"(?<!:):(?!:)"
+# (apertura, cierre) de los tramos cuyo contenido es texto libre o atributos.
+TRAMO_DESCRIPCION = (r"^\s*accDescr\s*\{", r"\}")
+TRAMO_NOTA = (r"(?i)^\s*note\s+(?:left|right)\s+of\s+[^:]+$", r"(?i)^\s*end\s+note\b")
+TRAMO_ATRIBUTOS = (r"\{\s*$", r"\}\s*$")
 
-_NOMBRE_ENTIDAD = r'("[^"]+"|[^\s"{}|:\[\]]+)(?:\[[^\]]*\])?'
-_CARDINALIDAD_IZQUIERDA = r"(?:\|o|\|\||\}o|\}\|)"
-_CARDINALIDAD_DERECHA = r"(?:o\||\|\||o\{|\|\{)"
+_NOMBRE_ENTIDAD = r'("[^"]+"|[^\s"{}|:\[\]]+)(?:\[[^\]]*\])?(?::::[\w,-]+)?'
+_SIMBOLO_CARDINALIDAD = r"(?:\|o|o\||\|\||\}o|o\{|\}\||\|\{)"
+_PALABRA_CARDINALIDAD = (
+    r"(?i:one or zero|one or more|one or many|only one|zero or one|zero or more|zero or many"
+    r"|many\([01]\)|[01]\+|1|u)"
+)
+# A la izquierda, una palabra necesita un espacio delante para no confundirse con el nombre.
+_CARDINALIDAD_IZQUIERDA = rf"(?:\s*{_SIMBOLO_CARDINALIDAD}|\s+{_PALABRA_CARDINALIDAD})"
+_CARDINALIDAD_DERECHA = rf"\s*(?:{_SIMBOLO_CARDINALIDAD}|{_PALABRA_CARDINALIDAD})"
+_IDENTIFICACION = r"(?:--|\.\.|\.-|-\.|(?i:optionally to|to))"
 PATRON_RELACION_ER = (
-    rf"^\s*{_NOMBRE_ENTIDAD}\s*{_CARDINALIDAD_IZQUIERDA}(?:--|\.\.){_CARDINALIDAD_DERECHA}"
-    rf"\s*{_NOMBRE_ENTIDAD}"
+    rf"^\s*{_NOMBRE_ENTIDAD}{_CARDINALIDAD_IZQUIERDA}\s*{_IDENTIFICACION}"
+    rf"{_CARDINALIDAD_DERECHA}\s*{_NOMBRE_ENTIDAD}"
 )
 PATRON_BLOQUE_ER = rf"^\s*{_NOMBRE_ENTIDAD}\s*\{{"
 PATRON_ENTIDAD_SOLA = rf"^\s*{_NOMBRE_ENTIDAD}\s*$"

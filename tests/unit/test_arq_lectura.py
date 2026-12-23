@@ -47,9 +47,27 @@ class BloquesDeCodigoTest(unittest.TestCase):
 
     def test_una_cerca_mas_larga_contiene_a_una_mas_corta(self):
         self.assertEqual(
-            self.bloques("````markdown\n```mermaid\nx\n```\n````"),
-            [("markdown", 1, ["```mermaid", "x", "```"], True)],
+            self.bloques("````markdown\n```python\nx\n```\n````"),
+            [("markdown", 1, ["```python", "x", "```"], True)],
         )
+
+    def test_una_cerca_mermaid_abre_siempre_aunque_este_dentro_de_otra(self):
+        self.assertEqual(
+            self.bloques("````markdown\n```mermaid\nx\n```\n````"),
+            [("markdown", 1, ["```mermaid", "x", "```"], True), ("mermaid", 2, ["x"], True)],
+        )
+
+    def test_mermaid_abre_a_cualquier_sangria(self):
+        self.assertEqual(self.bloques("        ~~~mermaid\n a\n        ~~~"), [("mermaid", 1, [" a"], True)])
+
+    def test_mermaid_cierra_con_hasta_tres_espacios_mas_que_su_apertura(self):
+        self.assertEqual(self.bloques("```mermaid\n    ```\n   ```"), [("mermaid", 1, ["    ```"], True)])
+        self.assertEqual(self.bloques("  ```mermaid\na\n     ````"), [("mermaid", 1, ["a"], True)])
+        self.assertEqual(self.bloques("\t```mermaid\na\n\t```"), [("mermaid", 1, ["a"], True)])
+
+    def test_otra_cerca_con_cuatro_espacios_no_abre_ni_cierra(self):
+        self.assertEqual(self.bloques("    ```\ntexto"), [])
+        self.assertEqual(self.bloques("```\n    ```\n```"), [("", 1, ["    ```"], True)])
 
     def test_virgulillas_sangria_cita_y_vineta(self):
         self.assertEqual(self.bloques("~~~Mermaid\na\n~~~"), [("mermaid", 1, ["a"], True)])
