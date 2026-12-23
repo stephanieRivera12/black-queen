@@ -6,10 +6,12 @@ from pathlib import Path
 from typing import Callable, FrozenSet, Iterator, Mapping, Match, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
+    ANCHO_TABULADOR, ARREGLO_SECCION_VACIA, ARREGLO_SIN_SECCION, CAMPO_ID, LENGUAJE_MERMAID, MARCA_CITA,
+    MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
     PATRON_COMENTARIO_O_CODIGO, PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
 )
-from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
+from arquitectura_validador.dominio.errores import Hallazgo
+from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq, IdPieza
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SEPARADOR_LISTA
 from prd_validador.dominio.markdown import Tabla, normalizar_comparacion, parsear, secciones_tituladas, tablas
 from prd_validador.dominio.tipos import Linea, Seccion
@@ -41,6 +43,31 @@ def tabla_de(documento: DocumentoArq, titulo: str, columnas: Tuple[str, ...]) ->
     seccion = seccion_de(documento, titulo)
     propias = tablas(seccion.cuerpo) if seccion else ()
     return next((tabla for tabla in propias if tabla.encabezados == columnas), None)
+
+
+def secciones_incompletas(documento: DocumentoArq, titulos: Sequence[str]) -> Iterator[Hallazgo]:
+    """Las secciones de `titulos` que faltan o están vacías."""
+    for titulo in titulos:
+        seccion = seccion_de(documento, titulo)
+        if seccion is None:
+            motivo = MOTIVO_SIN_SECCION.format(seccion=titulo)
+            yield LINEA_INICIAL, motivo, ARREGLO_SIN_SECCION.format(seccion=titulo)
+        elif not tiene_contenido(documento, seccion):
+            yield seccion.linea, MOTIVO_SECCION_VACIA.format(seccion=titulo), ARREGLO_SECCION_VACIA
+
+
+def id_de(documento: DocumentoArq) -> IdPieza:
+    return IdPieza(documento.campos.get(CAMPO_ID, CADENA_VACIA))
+
+
+def con_id_repetido(documentos: Sequence[DocumentoArq]) -> Iterator[DocumentoArq]:
+    """Los que repiten el id de uno anterior."""
+    ids = tuple(map(id_de, documentos))
+    return (
+        documento
+        for posicion, (documento, identificador) in enumerate(zip(documentos, ids))
+        if identificador and identificador in ids[:posicion]
+    )
 
 
 def sin_enfasis(texto: str) -> str:

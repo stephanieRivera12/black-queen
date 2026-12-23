@@ -88,17 +88,17 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 
 ## Funcionalidades
 
-- Programar un recordatorio (US-001).
-- Enviar el recordatorio y avisar si falla (US-002).
-- Dejar de recibir mensajes (US-003).
-- Ver el estado de los recordatorios (US-004).
-- Registrar que un cliente pagó (US-005).
+- [Programar un recordatorio](funcionalidades/F-001-programar-recordatorio/ficha.md) (US-001).
+- [Enviar el recordatorio y avisar si falla](funcionalidades/F-002-enviar-recordatorio/ficha.md) (US-002).
+- [Dejar de recibir mensajes](funcionalidades/F-003-dejar-de-recibir/ficha.md) (US-003).
+- [Ver el estado de los recordatorios](funcionalidades/F-004-ver-estado/ficha.md) (US-004).
+- [Registrar que un cliente pagó](funcionalidades/F-005-registrar-pago/ficha.md) (US-005).
 
 ## Supuestos
 
 - Los recordatorios salen a una misma hora del día, con la zona horaria del negocio.
 - El aviso de un envío fallido se ve en la lista de recordatorios de la web.
-- El cliente pide no recibir más mensajes respondiendo con una palabra fija, que el mensaje le indica.
+- El cliente pide no recibir más mensajes respondiendo BAJA, como le indica el mensaje. No importan las mayúsculas ni los espacios de alrededor, y recibe una confirmación. Cualquier otra respuesta se ignora y no se guarda.
 - El cliente pide el borrado de sus datos al negocio, y el negocio lo registra.
 - Sin esa solicitud, los datos se conservan mientras el negocio use el producto.
 - Cada negocio cobra en una sola moneda.
@@ -109,3 +109,14 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Si el envío se detiene, se avisa a quien mantiene el producto.
 - Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño: el PRD no las pide una por una.
 - Las copias de seguridad duran menos de 30 días y las migraciones se aplican antes de arrancar la versión nueva.
+- "Fecha futura" es desde mañana, en la zona horaria del negocio.
+- El monto es mayor que cero y el vencimiento no es anterior a la fecha del aviso.
+- El cliente nuevo se registra en el mismo formulario del recordatorio.
+- Dos recordatorios iguales (cliente, monto y las dos fechas) son el mismo: no se guarda el segundo.
+- El reintento sale en la siguiente revisión, unos minutos después del fallo.
+- Si se pidió un envío y WhatsApp no respondió, queda como fallido sin reintento, para no mandarlo dos veces.
+- Si el envío estuvo detenido, al volver manda lo pendiente. Lo que ya venció queda como fallido.
+- El producto envía desde un solo número de WhatsApp. Por eso una baja vale para todos los negocios que tienen ese teléfono.
+- El pago se marca sobre un recordatorio y cancela todos los programados del cliente. En la primera versión no se puede deshacer.
+- La lista de recordatorios muestra primero la fecha de aviso más reciente, de 50 en 50, y se actualiza al recargar.
+- Sin conexión, la web avisa, conserva lo escrito y deja reintentar.

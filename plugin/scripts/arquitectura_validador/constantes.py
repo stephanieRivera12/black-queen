@@ -215,7 +215,8 @@ TABLAS_RFC = (
     (SECCION_RESTRICCIONES, COLUMNAS_RESTRICCIONES), (SECCION_CIMIENTOS, COLUMNAS_CIMIENTOS),
     (SECCION_CRECE, COLUMNAS_CRECE),
 )
-ESTADOS_RFC = ("borrador", "aprobado")
+# Estado del RFC y de las fichas.
+ESTADOS_APROBACION = ("borrador", "aprobado")
 
 MOTIVO_SIN_SECCION = "Falta la sección \"{seccion}\""
 ARREGLO_SIN_SECCION = "Añade \"## {seccion}\" con su contenido"
@@ -229,7 +230,7 @@ ARREGLO_TIPO_RESTRICCION = "Usa uno de: {permitidos}"
 MOTIVO_ARCHIVO_VACIO = "El archivo está vacío"
 ARREGLO_ARCHIVO_VACIO = "Escribe las reglas generales o \"No aplica: <razón>\""
 MOTIVO_RFC_CAMPO = "El campo {campo} del RFC falta o no es válido"
-ARREGLO_RFC_ESTADO = "Escribe \"estado: borrador\" o \"estado: aprobado\""
+ARREGLO_ESTADO_APROBACION = "Escribe \"estado: borrador\" o \"estado: aprobado\""
 ARREGLO_RFC_FECHA = "Escribe \"fecha: AAAA-MM-DD\", con una fecha que exista"
 
 PREFIJO_RESTRICCION = "RES"
@@ -261,6 +262,43 @@ MOTIVO_ERD_SOBRAN = "en el ERD sobran {nombres}"
 MOTIVO_ERD_FALTAN = "en el ERD faltan {nombres}"
 SEPARADOR_MOTIVOS = "; "
 SEPARADOR_NOMBRES = ", "
+
+CAMPO_ESTADO_FICHA = "estado"
+CAMPO_CUBRE = "cubre"
+CAMPO_PANTALLAS = "pantallas"
+CAMPO_ADR = "adr"
+CAMPO_ENTIDADES = "entidades"
+CAMPOS_FICHA_CON_VALOR = (CAMPO_ID, CAMPO_ESTADO_FICHA, CAMPO_CUBRE)
+# Deben estar, aunque queden vacíos: sin interfaz, sin ADR que la afecte o sin datos.
+CAMPOS_FICHA = (*CAMPOS_FICHA_CON_VALOR, CAMPO_PANTALLAS, CAMPO_ADR, CAMPO_ENTIDADES)
+SECCION_DIAGRAMAS = "Diagramas"
+SECCIONES_FICHA = (
+    "Qué hace", "Camino normal", "Errores y casos frontera", "Permisos", "Datos", "Contratos", "Seguridad propia",
+    SECCION_DIAGRAMAS,
+)
+PATRON_CARPETA_FICHA = r"^(F-\d{3})-.+$"
+CARPETA_FICHAS = "funcionalidades"
+DIAGRAMA_FLUJO = "de flujo (flowchart) en la sección Diagramas"
+TIPO_PANTALLA = "la pantalla"
+TIPO_ENTIDAD = "la entidad"
+
+MOTIVO_FICHA_SIN_CAMPO = "A la ficha le falta el campo {campo}"
+ARREGLO_FICHA_SIN_CAMPO = "Añade \"{campo}: ...\" al frontmatter"
+MOTIVO_FICHA_ESTADO = "El estado \"{valor}\" de la ficha no es válido"
+MOTIVO_FICHA_ID = "El id {id} no coincide con el de la carpeta de la ficha"
+ARREGLO_FICHA_ID = "Guarda la ficha en funcionalidades/{id}-<titulo>/ficha.md o corrige el id"
+MOTIVO_FICHA_REPETIDA = "El id {id} está repetido en otra ficha"
+ARREGLO_FICHA_REPETIDA = "Usa un id único"
+
+# Los documentos que cuentan lo que hoy vale: no pueden apoyarse en un ADR reemplazado.
+ARCHIVOS_SIN_ADR_REEMPLAZADO = ("README.md", "rfc.md", "ficha.md")
+MOTIVO_CITA_INEXISTENTE = "Cita {id}, que no existe"
+ARREGLO_CITA_INEXISTENTE = "Corrige el ID o crea la pieza"
+MOTIVO_CITA_REEMPLAZADA = "Cita {id}, que está reemplazado"
+ARREGLO_CITA_REEMPLAZADA = "Cita {vigente}, que es el vigente"
+ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigente"
+
+PATRON_CITA = r"(?<![\w-])((?:ADR|F|US|FR|NFR|RES|T)-\d{3})(?![\w-])"
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"

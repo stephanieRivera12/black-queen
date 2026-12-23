@@ -40,6 +40,7 @@ Un aviso de pago para un cliente en una fecha.
 | estado | programado, enviado, fallido o cancelado |
 | intentos | Envíos probados; como máximo dos |
 | pagado | Lo marca el negocio |
+| mensaje_id | El que devuelve WhatsApp al enviar, para reconocer sus avisos |
 
 ## Relaciones
 
@@ -70,6 +71,7 @@ erDiagram
     string estado
     int intentos
     boolean pagado
+    string mensaje_id
   }
 ```
 

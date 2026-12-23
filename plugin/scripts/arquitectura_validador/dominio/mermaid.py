@@ -23,6 +23,10 @@ def bloques_mermaid(lineas: Sequence[Linea]) -> Tuple[BloqueMermaid, ...]:
     )
 
 
+def bloques_de_tipo(lineas: Sequence[Linea], tipo: str) -> Tuple[BloqueMermaid, ...]:
+    return tuple(bloque for bloque in bloques_mermaid(lineas) if bloque.tipo == tipo)
+
+
 def lineas_con_contenido(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     """Sin las líneas en blanco ni los comentarios de Mermaid."""
     return tuple(

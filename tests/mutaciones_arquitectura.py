@@ -99,3 +99,30 @@ CASOS_GENERALES: Mapping[str, CasoArq] = {
     "AQR-01:estado-rfc": _incompleto(RFC, Mutacion("estado: aprobado", "estado: listo"), "estado: listo"),
     "AQR-01:fecha-rfc": _incompleto(RFC, Mutacion("fecha: 2026-12-22", "fecha: ayer"), "fecha: ayer"),
 }
+
+FICHA_PROGRAMAR = "funcionalidades/F-001-programar-recordatorio/ficha.md"
+FICHA_ENVIO = "funcionalidades/F-002-enviar-recordatorio/ficha.md"
+FICHAS = (
+    FICHA_PROGRAMAR,
+    FICHA_ENVIO,
+    "funcionalidades/F-003-dejar-de-recibir/ficha.md",
+    "funcionalidades/F-004-ver-estado/ficha.md",
+    "funcionalidades/F-005-registrar-pago/ficha.md",
+)
+
+
+def _ficha(buscar: str, reemplazar: str, codigo: str, marca: Optional[str] = None) -> CasoArq:
+    return CasoArq(FICHA_PROGRAMAR, Mutacion(buscar, reemplazar), codigo, marca)
+
+
+CASOS_FICHAS: Mapping[str, CasoArq] = {
+    "AQF-01:campo": _ficha("pantallas: inicio.html\n", "", "AQF-01"),
+    "AQF-01:campo-vacio": _ficha("estado: aprobado", "estado:", "AQF-01", "estado:"),
+    "AQF-01:seccion": _ficha("## Permisos", "## Acceso", "AQF-01"),
+    "AQF-01:seccion-vacia": _ficha("## Permisos\n", "## Permisos\n\n## Acceso\n", "AQF-01", "## Permisos"),
+    "AQF-03:pantalla": _ficha("pantallas: inicio.html", "pantallas: otra.html", "AQF-03", "pantallas:"),
+    "AQF-03:entidad": _ficha("entidades: Negocio", "entidades: Pago", "AQF-03", "entidades:"),
+    "AQG-01": _ficha("```mermaid\nflowchart", "```text\nflowchart", "AQG-01"),
+    "AQR-05:historia": _ficha("cubre: US-001", "cubre: US-001, US-009", "AQR-05", "cubre:"),
+    "AQR-05:adr": CasoArq(RFC, Mutacion("(ADR-002)", "(ADR-009)"), "AQR-05", "(ADR-009)"),
+}

@@ -22,7 +22,9 @@ from arquitectura_validador.constantes import (
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
 from arquitectura_validador.dominio.lectura import seccion_de, tiene_contenido
-from arquitectura_validador.dominio.mermaid import bloques_mermaid, entidades_del_erd, lineas_con_contenido, sin_tramos
+from arquitectura_validador.dominio.mermaid import (
+    bloques_de_tipo, bloques_mermaid, entidades_del_erd, lineas_con_contenido, sin_tramos,
+)
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, modelo_sin_datos
 from arquitectura_validador.dominio.tipos import BloqueMermaid, DocumentoArq, NombreEntidad
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_LINEAS
@@ -42,7 +44,7 @@ def reglas_diagramas_generales(generales: Generales) -> Tuple[ErrorArq, ...]:
 
 
 def _diagrama_general(readme: DocumentoArq) -> Iterator[ErrorArq]:
-    if not _bloques_de_tipo(readme, TIPO_FLOWCHART):
+    if not bloques_de_tipo(readme.lineas, TIPO_FLOWCHART):
         yield error_arq(readme.ruta, AQG_01, LINEA_INICIAL, diagrama=DIAGRAMA_GENERAL)
 
 
@@ -50,7 +52,7 @@ def _erd_del_modelo(modelo: DocumentoArq) -> Iterator[ErrorArq]:
     entidades = seccion_de(modelo, SECCION_ENTIDADES)
     if entidades is None or not tiene_contenido(modelo, entidades):  # Ya es AQR-01.
         return
-    bloques = _bloques_de_tipo(modelo, TIPO_ER)
+    bloques = bloques_de_tipo(modelo.lineas, TIPO_ER)
     descritas = entidades_del_modelo(modelo)
     if not bloques:
         if not modelo_sin_datos(modelo):
@@ -60,10 +62,6 @@ def _erd_del_modelo(modelo: DocumentoArq) -> Iterator[ErrorArq]:
     if dibujadas != descritas:
         motivo = _diferencias(dibujadas - descritas, descritas - dibujadas)
         yield error_arq(modelo.ruta, AQG_03, bloques[0].linea, motivo=motivo)
-
-
-def _bloques_de_tipo(documento: DocumentoArq, tipo: str) -> Tuple[BloqueMermaid, ...]:
-    return tuple(bloque for bloque in bloques_mermaid(documento.lineas) if bloque.tipo == tipo)
 
 
 def _diferencias(sobran: FrozenSet[NombreEntidad], faltan: FrozenSet[NombreEntidad]) -> str:

@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    AQR_01, AQR_02, AQR_03, AQR_04, ARREGLO_ARCHIVO_VACIO, ARREGLO_RFC_ESTADO, ARREGLO_RFC_FECHA,
-    ARREGLO_SECCION_VACIA, ARREGLO_SIN_SECCION, ARREGLO_SIN_TABLA, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TIPO_RESTRICCION,
+    AQR_01, AQR_02, AQR_03, AQR_04, ARREGLO_ARCHIVO_VACIO, ARREGLO_ESTADO_APROBACION, ARREGLO_RFC_FECHA,
+    ARREGLO_SIN_TABLA, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TIPO_RESTRICCION,
     CIMIENTOS, COLUMNA_COMO_SE_CUMPLE, COLUMNA_DECISION, COLUMNA_PARTE, COLUMNA_TIPO, COLUMNAS_CIMIENTOS,
-    COLUMNAS_CONSTRUIDO, COLUMNAS_RESTRICCIONES, ESTADOS_RFC, MOTIVO_ARCHIVO_VACIO, MOTIVO_RFC_CAMPO,
-    MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, MOTIVO_SIN_TABLA_EN_SECCION, MOTIVO_TABLA_SIN_FILAS,
+    COLUMNAS_CONSTRUIDO, COLUMNAS_RESTRICCIONES, ESTADOS_APROBACION, MOTIVO_ARCHIVO_VACIO, MOTIVO_RFC_CAMPO,
+    MOTIVO_SIN_TABLA_EN_SECCION, MOTIVO_TABLA_SIN_FILAS,
     MOTIVO_TIPO_RESTRICCION, PATRON_CITA_ADR, PATRON_ENLACE_A_ADR, PATRON_ENLACE_AL_RFC, PATRON_ID_COMO_PALABRA,
     PATRON_NO_APLICA_CON_RAZON, PATRON_SIN_RESPUESTA, PREFIJO_RESTRICCION, PREFIJOS_EN_RFC, SECCION_CIMIENTOS,
     SECCION_CONSTRUIDO, SECCION_ENTIDADES,
@@ -18,7 +18,9 @@ from arquitectura_validador.constantes import (
     TABLAS_README, TABLAS_RFC, TIPOS_RESTRICCION,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
-from arquitectura_validador.dominio.lectura import linea_de_campo, seccion_de, sin_enfasis, tabla_de, tiene_contenido
+from arquitectura_validador.dominio.lectura import (
+    linea_de_campo, secciones_incompletas, seccion_de, sin_enfasis, tabla_de, tiene_contenido,
+)
 from arquitectura_validador.dominio.tipos import DocumentoArq, IdPieza, NombreEntidad
 from prd_validador.constantes import (
     CADENA_VACIA, CAMPO_ESTADO, CAMPO_FECHA, COLUMNA_ID, LINEA_INICIAL, SEPARADOR_LINEAS,
@@ -83,7 +85,7 @@ def _estructura(generales: Generales, prd: Optional[Documento]) -> Tuple[ErrorAr
         (generales.modelo, SECCIONES_MODELO, ()),
     )
     return (
-        *(e for doc, titulos, _ in con_secciones for e in _secciones_incompletas(doc, titulos)),
+        *(_falta(doc, h) for doc, titulos, _ in con_secciones for h in secciones_incompletas(doc, titulos)),
         *(e for doc, _, pedidas in con_secciones for e in _tablas_incompletas(doc, pedidas)),
         *_tipos_de_restriccion(generales.rfc),
         *_encabezado_del_rfc(generales.rfc),
@@ -94,17 +96,6 @@ def _estructura(generales: Generales, prd: Optional[Documento]) -> Tuple[ErrorAr
 def _falta(documento: DocumentoArq, hallazgo: Hallazgo) -> ErrorArq:
     linea, motivo, arreglo = hallazgo
     return error_arq(documento.ruta, AQR_01, linea, motivo=motivo, arreglo=arreglo)
-
-
-def _secciones_incompletas(documento: DocumentoArq, titulos: Sequence[str]) -> Iterator[ErrorArq]:
-    for titulo in titulos:
-        seccion = seccion_de(documento, titulo)
-        if seccion is None:
-            motivo = MOTIVO_SIN_SECCION.format(seccion=titulo)
-            yield _falta(documento, (LINEA_INICIAL, motivo, ARREGLO_SIN_SECCION.format(seccion=titulo)))
-        elif not tiene_contenido(documento, seccion):
-            motivo = MOTIVO_SECCION_VACIA.format(seccion=titulo)
-            yield _falta(documento, (seccion.linea, motivo, ARREGLO_SECCION_VACIA))
 
 
 def _tablas_incompletas(documento: DocumentoArq, pedidas: Sequence[Tuple[str, Tuple[str, ...]]]) -> Iterator[ErrorArq]:
@@ -134,7 +125,7 @@ def _tipos_de_restriccion(rfc: DocumentoArq) -> Iterator[ErrorArq]:
 
 def _encabezado_del_rfc(rfc: DocumentoArq) -> Iterator[ErrorArq]:
     revisiones = (
-        (CAMPO_ESTADO, ESTADOS_RFC.__contains__, ARREGLO_RFC_ESTADO),
+        (CAMPO_ESTADO, ESTADOS_APROBACION.__contains__, ARREGLO_ESTADO_APROBACION),
         (CAMPO_FECHA, es_fecha_valida, ARREGLO_RFC_FECHA),
     )
     return (

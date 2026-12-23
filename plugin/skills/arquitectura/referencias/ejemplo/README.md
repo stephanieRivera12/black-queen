@@ -38,3 +38,8 @@ flowchart TD
 - [Qué datos se guardan](modelo-de-datos.md)
 - [Cómo se protegen](seguridad.md)
 - [Cómo se comunican las partes](contratos.md)
+- [Programar un recordatorio](funcionalidades/F-001-programar-recordatorio/ficha.md)
+- [Enviar el recordatorio y avisar si falla](funcionalidades/F-002-enviar-recordatorio/ficha.md)
+- [Dejar de recibir mensajes](funcionalidades/F-003-dejar-de-recibir/ficha.md)
+- [Ver el estado de los recordatorios](funcionalidades/F-004-ver-estado/ficha.md)
+- [Registrar que un cliente pagó](funcionalidades/F-005-registrar-pago/ficha.md)

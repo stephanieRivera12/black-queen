@@ -13,7 +13,9 @@ from arquitectura_validador.constantes import (
     MOTIVO_SECCION_VACIA, PATRON_ARCHIVO_ADR, SECCIONES_ADR, SEPARADOR_ESTADOS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import linea_de_campo, lista_de, seccion_de, tiene_contenido
+from arquitectura_validador.dominio.lectura import (
+    con_id_repetido, id_de, linea_de_campo, lista_de, seccion_de, tiene_contenido,
+)
 from arquitectura_validador.dominio.tipos import DocumentoArq, EstadoAdr, IdPieza
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL
 from prd_validador.dominio.markdown import es_fecha_valida
@@ -38,13 +40,9 @@ def vigente(id_adr: IdPieza, adrs: Sequence[DocumentoArq]) -> Optional[IdPieza]:
     return ultimo if ultimo in indice and not _sucesor(ultimo, indice) else None
 
 
-def _identificador(adr: DocumentoArq) -> IdPieza:
-    return IdPieza(adr.campos.get(CAMPO_ID, CADENA_VACIA))
-
-
 def _indice(adrs: Sequence[DocumentoArq]) -> Indice:
     # Al revés: de un id repetido vale el primero.
-    return {_identificador(adr): adr for adr in reversed(adrs) if _identificador(adr)}
+    return {id_de(adr): adr for adr in reversed(adrs) if id_de(adr)}
 
 
 def _error(adr: DocumentoArq, codigo: str, campo: str, **datos: object) -> ErrorArq:
@@ -84,19 +82,14 @@ def _secciones(adr: DocumentoArq) -> Iterator[ErrorArq]:
 
 
 def _nombre(adr: DocumentoArq) -> Iterator[ErrorArq]:
-    identificador = _identificador(adr)
+    identificador = id_de(adr)
     archivo = re.match(PATRON_ARCHIVO_ADR, adr.ruta.name)
     if identificador and (archivo is None or archivo.group(1) != identificador):
         yield _error(adr, AQD_02, CAMPO_ID, id=identificador)
 
 
 def _repetidos(adrs: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
-    identificadores = tuple(map(_identificador, adrs))
-    return (
-        _error(adr, AQD_02, CAMPO_ID, id=identificador)
-        for posicion, (adr, identificador) in enumerate(zip(adrs, identificadores))
-        if identificador and identificador in identificadores[:posicion]
-    )
+    return (_error(adr, AQD_02, CAMPO_ID, id=id_de(adr)) for adr in con_id_repetido(adrs))
 
 
 def _reemplazos(adr: DocumentoArq, indice: Indice) -> Iterator[ErrorArq]:
@@ -114,7 +107,7 @@ def _enlaces_sin_vuelta(adr: DocumentoArq, indice: Indice) -> Iterator[ErrorArq]
 
 def _enlaces(adr: DocumentoArq, indice: Indice) -> Iterator[Tuple[str, IdPieza, bool]]:
     """(campo, destino, si el destino enlaza de vuelta)."""
-    identificador = _identificador(adr)
+    identificador = id_de(adr)
     for previo in map(IdPieza, lista_de(adr.campos, CAMPO_REEMPLAZA)):
         devuelve = bool(identificador) and previo in indice and _sucesor(previo, indice) == identificador
         yield CAMPO_REEMPLAZA, previo, devuelve
@@ -135,7 +128,7 @@ def _estado_y_destino(adr: DocumentoArq) -> Iterator[ErrorArq]:
 
 
 def _ciclo(adr: DocumentoArq, indice: Indice) -> Iterator[ErrorArq]:
-    identificador = _identificador(adr)
+    identificador = id_de(adr)
     if _en_ciclo(identificador, indice):
         motivo = MOTIVO_REEMPLAZO_CICLO.format(id=identificador)
         yield _error(adr, AQD_03, CAMPO_REEMPLAZADO_POR, motivo=motivo)
