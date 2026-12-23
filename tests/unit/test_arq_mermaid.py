@@ -186,8 +186,24 @@ class EnlacesYRecursosTest(unittest.TestCase):
         varias = 'flowchart LR\n  A@{\n    shape: rect\n    img: "a.png"\n  }'
         self.assertIn(("AQG-02", 5), lineas_con_error(varias))
 
-    def test_img_como_texto_o_fuera_de_un_nodo_pasa(self):
-        casos = ('A@{ shape: rect, label: "ver img: 1" }', 'A@{ label: "img: 1" } --> B', 'A[img: foto] --> B')
+    def test_con_datos_de_nodo_la_palabra_img_con_dos_puntos_es_error_este_donde_este(self):
+        casos = (
+            '  A@{ shape: rect, !<tag:yaml.org,2002:str> img: "https://x.com/a.png" }',
+            '  A@{ shape: rect, x?img: "a.png" }',
+            '  A@{ shape: rect, IMG : "a.png" }',
+            "  A@{ 'Img' : 'a.png' }",
+            '  A@{ label: "ver img: 1" }',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(f"flowchart LR\n{caso}"), [("AQG-02", 3)])
+        partida = 'flowchart LR\n  A@{ "img"\n    : "a.png" }'
+        self.assertIn(("AQG-02", 3), lineas_con_error(partida))
+
+    def test_otra_palabra_o_un_bloque_sin_datos_de_nodo_pasan(self):
+        casos = (
+            'A@{ shape: rect, miimg: "a" }', 'A@{ shape: rect, imgs: "a" }', 'A@{ label: "img" }', 'A[img: foto] --> B',
+        )
         for caso in casos:
             with self.subTest(caso):
                 self.assertEqual(hallazgos(f"flowchart LR\n  {caso}"), [])

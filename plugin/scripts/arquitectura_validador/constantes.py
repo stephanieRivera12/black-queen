@@ -74,10 +74,8 @@ PATRON_INSTRUCCION_SECUENCIA = r"(?i)^\s*(?:sequenceDiagram\s+)?(?:links?|proper
 MOTIVO_INSTRUCCION_SECUENCIA = "una instrucción link, properties o details"
 
 MARCA_DATOS_DE_NODO = "@{"
-# `img` como clave: al inicio de la línea o tras `{`, `,` o `?`, con o sin comillas, anclas y etiquetas.
-# Un `?` pegado a otra palabra no abre clave, y un ancla no lleva `{`, `}` ni `,`: sin esos cortes, una
-# línea hostil se recorre hasta el final desde cada signo.
-PATRON_CLAVE_IMG = r"""(?:^|[{,]|(?<![^\s{},])\?)\s*(?:[&!][^\s{},]*\s+)*(?P<comilla>["']?)img(?P=comilla)\s*:"""
+# La palabra `img` seguida de `:`, sin imitar YAML: ante la duda se rechaza, aunque sea texto de una etiqueta.
+PATRON_CLAVE_IMG = r"""(?i)(?<!\w)img["'\s]*:"""
 MOTIVO_IMG = "img:, que carga un recurso externo"
 
 PATRON_TEXTO_ENTRE_COMILLAS = r'"[^"]*"'

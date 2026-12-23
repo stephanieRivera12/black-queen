@@ -122,13 +122,21 @@ def _instrucciones(lineas: Sequence[Linea], patron: str, nombre: str) -> Iterato
 
 
 def _imagenes(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
-    """La clave `img`, en cualquier línea de un bloque con datos de nodo `@{ }`."""
-    hay_datos = any(MARCA_DATOS_DE_NODO in linea.texto for linea in lineas)
-    return (
-        _prohibido(linea.numero, MOTIVO_IMG)
-        for linea in lineas
-        if hay_datos and re.search(PATRON_CLAVE_IMG, linea.texto)
-    )
+    """`img:` en cualquier parte de un bloque con datos de nodo `@{ }`, aunque el `:` quede en otra línea."""
+    texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
+    if MARCA_DATOS_DE_NODO not in texto:
+        return iter(())
+    return (_prohibido(lineas[i].numero, MOTIVO_IMG) for i in _indices_de_linea(texto, PATRON_CLAVE_IMG))
+
+
+def _indices_de_linea(texto: str, patron: str) -> Sequence[int]:
+    """Las líneas, desde 0, donde empieza una coincidencia; sin repetir y contando los saltos una sola vez."""
+    indices, linea, contado = [], 0, 0
+    for hallado in re.finditer(patron, texto):
+        linea += texto.count(SEPARADOR_LINEAS, contado, hallado.start())
+        contado = hallado.start()
+        indices.append(linea)
+    return tuple(dict.fromkeys(indices))
 
 
 def _prohibido(linea: int, hallazgo: str) -> Hallazgo:
