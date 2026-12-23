@@ -4,18 +4,12 @@ from pathlib import Path
 from typing import Optional
 
 from discovery_validador.constantes import CAMPO_ACTIVO, CAMPO_CARPETA
-from prd_validador.adaptadores.campos_json import es_lista_de_textos, son_fallos_validos
 from prd_validador.adaptadores.json_proyecto import ArchivoJsonDelProyecto
 from prd_validador.constantes import CAMPO_ERRORES_RESTANTES, CAMPO_FALLOS
-from ux_validador.adaptadores.carpeta_ux import carpeta_del_proyecto
+from ux_validador.adaptadores.puntero_comun import carpeta_del_puntero, leer_campos, leer_fase
 from ux_validador.aplicacion.puerta import EstadoUx
-from ux_validador.constantes import CAMPO_FASE, FASE_PROTOTIPO, RUTA_PUNTERO_UX
-from ux_validador.dominio.reglas.entrada import sale_del_proyecto
+from ux_validador.constantes import CAMPO_FASE, FASE_PROTOTIPO, RAIZ_UX, RUTA_PUNTERO_UX
 from ux_validador.dominio.tipos import FaseUx
-
-
-def _leer_fase(valor: object) -> Optional[FaseUx]:
-    return next((fase for fase in FaseUx if fase.value == valor), None)
 
 
 class AlmacenPunteroUx:
@@ -27,17 +21,12 @@ class AlmacenPunteroUx:
 
     def leer(self) -> Optional[EstadoUx]:
         datos = self._archivo.leer()
-        if not isinstance(datos, dict):
+        campos = leer_campos(datos)
+        if campos is None:
             return None
-        carpeta, activo = datos.get(CAMPO_CARPETA), datos.get(CAMPO_ACTIVO)
-        fallos, errores = datos.get(CAMPO_FALLOS), datos.get(CAMPO_ERRORES_RESTANTES)
-        if not isinstance(carpeta, str) or not isinstance(activo, bool):
-            return None
-        if not son_fallos_validos(fallos) or not es_lista_de_textos(errores):
-            return None
-        fase = _leer_fase(datos.get(CAMPO_FASE, FASE_PROTOTIPO))
-        ruta = None if fase is None or sale_del_proyecto(carpeta) else carpeta_del_proyecto(self._proyecto, carpeta)
-        return None if ruta is None else EstadoUx(ruta, activo, fallos, tuple(errores), fase)
+        fase = leer_fase(FaseUx, datos.get(CAMPO_FASE, FASE_PROTOTIPO))
+        ruta = None if fase is None else carpeta_del_puntero(self._proyecto, campos.carpeta, RAIZ_UX)
+        return None if ruta is None else EstadoUx(ruta, campos.activo, campos.fallos, campos.errores_restantes, fase)
 
     def guardar(self, estado: EstadoUx) -> None:
         self._archivo.guardar({
