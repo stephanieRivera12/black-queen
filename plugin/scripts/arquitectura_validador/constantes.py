@@ -36,12 +36,24 @@ FIN_DE_SENTENCIA_MERMAID = ";"
 PATRON_CLICK_MERMAID = r"^\s*click\s"
 PATRONES_PROHIBIDOS_MERMAID = (
     (r"%%\{", "una directiva %%{"),
-    (r"(?i)javascript:", "javascript:"),
-    (r"<(?!br\s*/>)[A-Za-z/!][\w:!-]*(?=[\s/>]|$)", "una etiqueta HTML distinta de <br/>"),
+    (r"(?i)javascript:(?=\S)", "javascript:"),
+    (r"<(?!br\s*/?>)[A-Za-z/!][\w:!-]*(?=[\s/>]|$)", "una etiqueta HTML distinta de <br/>"),
 )
 # Estereotipos de stateDiagram-v2: parecen etiquetas y no lo son.
 PATRON_ESTEREOTIPO_MERMAID = r"<<(?:choice|fork|join)>>"
 MOTIVO_CLICK = "una instrucción click"
+# Mermaid no distingue mayúsculas en secuencias; `Link ->> B` es un participante, no la instrucción.
+PATRON_LINK_SECUENCIA = r"(?i)^\s*links?\s+(?![-<\s])"
+MOTIVO_LINK = "una instrucción link"
+
+# Un texto entre comillas solo empieza tras un delimitador: el apóstrofo de `it's` no abre ninguno.
+_TEXTO_CITADO = r"""(?:"[^"]*"|'[^']*')"""
+PATRON_DATOS_DE_NODO = rf"""@\{{(?:(?<=[:{{,\[\s]){_TEXTO_CITADO}|[^}}])*"""
+# Consume los valores citados para que un `img:` escrito dentro de ellos no cuente.
+PATRON_CLAVE_IMG = (
+    rf"""(?P<clave>(?<![\w-])(?P<comilla>["']?)img(?P=comilla)\s*:)|[:{{,\[]\s*{_TEXTO_CITADO}(?!\s*:)"""
+)
+MOTIVO_IMG = "img:, que carga un recurso externo"
 
 PATRON_TEXTO_ENTRE_COMILLAS = r'"[^"]*"'
 COMILLA = '"'
@@ -68,6 +80,7 @@ PATRON_RELACION_ER = (
     rf"\s*{_NOMBRE_ENTIDAD}"
 )
 PATRON_BLOQUE_ER = rf"^\s*{_NOMBRE_ENTIDAD}\s*\{{"
+PATRON_ENTIDAD_SOLA = rf"^\s*{_NOMBRE_ENTIDAD}\s*$"
 
 MOTIVO_SIN_CERRAR = "El bloque mermaid no está cerrado"
 ARREGLO_SIN_CERRAR = "Ciérralo con ``` en su propia línea"

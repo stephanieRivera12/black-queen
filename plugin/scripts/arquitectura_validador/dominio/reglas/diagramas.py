@@ -8,7 +8,8 @@ from typing import Iterator, Sequence, Tuple
 from arquitectura_validador.constantes import (
     AQG_02, ARREGLO_DELIMITADORES, ARREGLO_END, ARREGLO_FLECHA, ARREGLO_LLAVES, ARREGLO_PROHIBIDO,
     ARREGLO_SIN_CERRAR, ARREGLO_TIPO, ARREGLO_VACIO, COMILLA, FIN_DE_SENTENCIA_MERMAID, LLAVE_ABRE, LLAVE_CIERRA,
-    MOTIVO_CLICK, MOTIVO_DELIMITADORES, MOTIVO_END, MOTIVO_FLECHA, MOTIVO_LLAVES, MOTIVO_PROHIBIDO,
+    MOTIVO_CLICK, MOTIVO_DELIMITADORES, MOTIVO_END, MOTIVO_FLECHA, MOTIVO_IMG, MOTIVO_LINK, MOTIVO_LLAVES,
+    MOTIVO_PROHIBIDO, PATRON_CLAVE_IMG, PATRON_DATOS_DE_NODO, PATRON_LINK_SECUENCIA,
     MOTIVO_SIN_CERRAR, MOTIVO_TIPO, MOTIVO_VACIO, PARES_DE_DELIMITADORES, PATRON_APERTURA_SECUENCIA,
     PATRON_CLICK_MERMAID, PATRON_END, PATRON_ESTEREOTIPO_MERMAID, PATRON_FLECHA_AL_FINAL, PATRON_FORMA_ASIMETRICA,
     PATRON_NO_DELIMITADOR, PATRON_SUBGRAPH, PATRON_TEXTO_ENTRE_COMILLAS, PATRONES_PROHIBIDOS_MERMAID,
@@ -35,20 +36,47 @@ def reglas_mermaid(documento: DocumentoArq) -> Tuple[ErrorArq, ...]:
 def _hallazgos(bloque: BloqueMermaid) -> Iterator[Hallazgo]:
     if not bloque.cerrado:
         yield bloque.linea, MOTIVO_SIN_CERRAR, ARREGLO_SIN_CERRAR
-    yield from _prohibidos(bloque.lineas)
+    yield from _prohibidos(bloque)
     if bloque.cerrado:
         yield from _dibujo(bloque)
 
 
-def _prohibidos(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
+def _prohibidos(bloque: BloqueMermaid) -> Iterator[Hallazgo]:
+    yield from _texto_prohibido(bloque.lineas)
+    yield from _instrucciones(bloque.lineas, PATRON_CLICK_MERMAID, MOTIVO_CLICK)
+    if bloque.tipo == TIPO_SECUENCIA:
+        yield from _instrucciones(bloque.lineas, PATRON_LINK_SECUENCIA, MOTIVO_LINK)
+    if bloque.tipo == TIPO_FLOWCHART:
+        yield from _imagenes(lineas_con_contenido(bloque.lineas))
+
+
+def _texto_prohibido(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
     for linea in lineas:
         texto = re.sub(PATRON_ESTEREOTIPO_MERMAID, CADENA_VACIA, linea.texto)
         hallados = (nombre for patron, nombre in PATRONES_PROHIBIDOS_MERMAID if re.search(patron, texto))
         for hallazgo in hallados:
-            yield linea.numero, MOTIVO_PROHIBIDO.format(hallazgo=hallazgo), ARREGLO_PROHIBIDO
+            yield _prohibido(linea.numero, hallazgo)
+
+
+def _instrucciones(lineas: Sequence[Linea], patron: str, nombre: str) -> Iterator[Hallazgo]:
+    """Instrucciones prohibidas al inicio de una sentencia, fuera del texto entre comillas."""
     for linea in _sin_comillas(lineas):
-        if any(re.match(PATRON_CLICK_MERMAID, sentencia) for sentencia in _sentencias(linea)):
-            yield linea.numero, MOTIVO_PROHIBIDO.format(hallazgo=MOTIVO_CLICK), ARREGLO_PROHIBIDO
+        if any(re.match(patron, sentencia) for sentencia in _sentencias(linea)):
+            yield _prohibido(linea.numero, nombre)
+
+
+def _imagenes(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
+    """La clave `img` en los datos `@{ }` de un nodo, que pueden ocupar varias líneas."""
+    texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
+    for datos in re.finditer(PATRON_DATOS_DE_NODO, texto):
+        for clave in re.finditer(PATRON_CLAVE_IMG, datos.group()):
+            if clave.group("clave"):
+                posicion = texto.count(SEPARADOR_LINEAS, 0, datos.start() + clave.start())
+                yield _prohibido(lineas[posicion].numero, MOTIVO_IMG)
+
+
+def _prohibido(linea: int, hallazgo: str) -> Hallazgo:
+    return linea, MOTIVO_PROHIBIDO.format(hallazgo=hallazgo), ARREGLO_PROHIBIDO
 
 
 def _dibujo(bloque: BloqueMermaid) -> Iterator[Hallazgo]:

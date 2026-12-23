@@ -36,6 +36,14 @@ class BloquesMermaidTest(unittest.TestCase):
         bloque = bloque_de('erDiagram\n  p[Persona] }o..|| Cita : x\n  "Orden de trabajo" {\n  }\n  Pago { int id }')
         self.assertEqual(entidades_del_erd(bloque), {"p", "Cita", "Orden de trabajo", "Pago"})
 
+    def test_una_entidad_sola_en_su_linea_cuenta_con_o_sin_comillas(self):
+        bloque = bloque_de('erDiagram\n  Cliente\n  "Orden de trabajo"\n  p[Persona]')
+        self.assertEqual(entidades_del_erd(bloque), {"Cliente", "Orden de trabajo", "p"})
+
+    def test_ni_el_tipo_ni_los_atributos_ni_direction_ni_comentarios_son_entidades(self):
+        bloque = bloque_de("erDiagram\n  direction LR\n  %%nota\n  Cita {\n    id\n    string fecha\n  }\n  Pago")
+        self.assertEqual(entidades_del_erd(bloque), {"Cita", "Pago"})
+
     def test_las_tildes_descompuestas_coinciden(self):
         bloque = bloque_de('erDiagram\n  "Vehi\u0301culo" {\n  }')
         self.assertEqual(entidades_del_erd(bloque), {"Veh\u00edculo"})
@@ -120,7 +128,7 @@ class ContenidoProhibidoTest(unittest.TestCase):
             '  A[<b>negrita</b>]',
             '  A["<!-- x -->"]',
             '  A --> B["JavaScript:alert(1)"]',
-            '  A["<br>"]',
+            '  A["<br onload=x>"]',
         )
         for caso in casos:
             with self.subTest(caso):
@@ -147,6 +155,53 @@ class ContenidoProhibidoTest(unittest.TestCase):
         documento = leer_documento(RUTA, '```mermaid\nflowchart LR\n  click A href "x"\n## Sigue')
         errores = [(e.error.codigo, e.error.linea) for e in reglas_mermaid(documento)]
         self.assertEqual(errores, [("AQG-02", 1), ("AQG-02", 3)])
+
+
+class EnlacesYRecursosTest(unittest.TestCase):
+    def test_link_y_links_en_una_secuencia_son_error(self):
+        casos = ('link A: Panel @ https://x.com', 'links A: {"Panel": "https://x.com"}',
+                 'Link A: Panel @ https://x.com', 'A->>B: x; link A: P @ https://x.com')
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(f"sequenceDiagram\n  A->>B: x\n  {caso}"), [("AQG-02", 4)])
+
+    def test_un_participante_llamado_link_pasa(self):
+        for caso in ("Link->>B: x", "Link ->> B: x", "links-->>B: x", "A->>B: link al panel"):
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(f"sequenceDiagram\n  {caso}"), [])
+
+    def test_link_fuera_de_una_secuencia_pasa(self):
+        self.assertEqual(hallazgos("flowchart LR\n  link --> B"), [])
+
+    def test_img_en_un_nodo_de_flowchart_es_error_en_su_linea(self):
+        casos = (
+            '  A@{ img: "https://x.com/a.png" }',
+            '  A@{ shape: rect, "img": "https://x.com/a.png" }',
+            """  A@{ label: it's, img: 'https://x.com/a.png' }""",
+            '  A@{ label: "}", img : "a.png" }',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(f"flowchart LR\n{caso}\n  A --> B"), [("AQG-02", 3)])
+        varias = 'flowchart LR\n  A@{\n    shape: rect\n    img: "a.png"\n  }'
+        self.assertIn(("AQG-02", 5), lineas_con_error(varias))
+
+    def test_img_como_texto_o_fuera_de_un_nodo_pasa(self):
+        casos = ('A@{ shape: rect, label: "ver img: 1" }', 'A@{ label: "img: 1" } --> B', 'A[img: foto] --> B')
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(f"flowchart LR\n  {caso}"), [])
+
+
+class JavascriptYSaltosTest(unittest.TestCase):
+    def test_javascript_solo_si_le_sigue_un_caracter(self):
+        self.assertEqual(lineas_con_error('flowchart LR\n  A["javascript:alert(1)"]'), [("AQG-02", 3)])
+        self.assertEqual(hallazgos('flowchart LR\n  A["JavaScript: Astro"]'), [])
+
+    def test_las_tres_formas_de_salto_pasan(self):
+        for salto in ("<br>", "<br/>", "<br />"):
+            with self.subTest(salto):
+                self.assertEqual(hallazgos(f"flowchart LR\n  A[uno{salto}dos]"), [])
 
 
 class TipoDeBloqueTest(unittest.TestCase):
