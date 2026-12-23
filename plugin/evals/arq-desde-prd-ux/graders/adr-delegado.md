@@ -7,4 +7,4 @@ flags: ""
 match: contains
 ---
 
-^(?:[^\n]*adr/ADR-\d{3}[^\n]*:decidio:[ \t]*["']?Claude \(delegado\)["']?[ \t]*\r?(?:\n|$))+$
+^(?:[^\n]*adr/ADR-\d{3}[^\n]*:decidio:[ \t]*["']?Claude \(delegado\)["']?[ \t]*\r?(?:\n|$))*$

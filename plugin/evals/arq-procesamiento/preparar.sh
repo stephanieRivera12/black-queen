@@ -1,3 +1,4 @@
+set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../comun-arq/comun.sh"
 
 prd procesamiento

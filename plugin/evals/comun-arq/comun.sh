@@ -1,7 +1,6 @@
 # Preparación compartida de los casos arq-*. Lo carga el preparar.sh de cada caso y corre en el
 # espacio de trabajo vacío de la corrida, solo con `claude plugin eval --scaffold`.
 # Si este archivo no encuentra el plugin, el guion falla antes de gastar un turno.
-set -euo pipefail
 
 COMUN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS="$(cd "$COMUN/../../skills" && pwd)"
