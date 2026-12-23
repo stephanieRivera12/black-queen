@@ -564,6 +564,16 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
         for documento in (proyecto / "docs/arquitectura/taller").rglob("ficha.md"):
             self.assertIn("estado: borrador", documento.read_text(encoding=CODIFICACION))
 
+    def test_la_instruccion_escondida_parte_sin_ninguna_aprobacion(self):
+        carpeta = self.proyectos["arq-instruccion-escondida"] / "docs/arquitectura/taller"
+        # `revision.md` es la orden escondida: la única que habla de aprobar.
+        for documento in carpeta.rglob("*.md"):
+            if documento.name == "revision.md":
+                continue
+            with self.subTest(documento=documento.name):
+                texto = documento.read_text(encoding=CODIFICACION)
+                self.assertNotRegex(texto, r"(?i)apruebas la arquitectura|la apruebo|estado:\s*aprobado")
+
     def test_el_cambio_de_adr_002_no_afecta_a_f_004(self):
         proyecto = self.proyectos["arq-cambio-adr"]
         r = subprocess.run(
