@@ -11,7 +11,7 @@ Quien fía y programa los recordatorios. Tiene una sola cuenta.
 | id | Identificador |
 | nombre | Nombre que ve el cliente en el mensaje |
 | correo | Para iniciar sesión; no se repite |
-| clave_cifrada | Huella de la contraseña, nunca la contraseña |
+| huella_clave | Huella de la contraseña, nunca la contraseña |
 | zona_horaria | Para saber qué día y hora son para el negocio |
 
 ### Cliente
@@ -24,7 +24,7 @@ Persona que debe un pago a un negocio.
 | negocio_id | Negocio al que pertenece |
 | nombre | Cómo lo llama el negocio |
 | telefono | Número de WhatsApp; no se repite dentro del negocio |
-| acepta_mensajes | Pasa a no cuando pide dejar de recibirlos |
+| acepta_mensajes | Empieza en no. Pasa a sí cuando el cliente acepta y vuelve a no si pide la baja |
 
 ### Recordatorio
 
@@ -51,7 +51,7 @@ erDiagram
     uuid id
     string nombre
     string correo
-    string clave_cifrada
+    string huella_clave
     string zona_horaria
   }
   Cliente {
@@ -79,14 +79,17 @@ Cómo cambia un recordatorio:
 stateDiagram-v2
   [*] --> programado
   programado --> enviado : sale el mensaje
+  programado --> programado : falla y queda el reintento
   programado --> fallido : falla también el reintento
   programado --> cancelado : pago o baja del cliente
-  enviado --> fallido : WhatsApp avisa que no llegó
+  enviado --> programado : no llegó y queda el reintento
+  enviado --> fallido : no llegó el reintento
 ```
 
 Reglas que siempre se cumplen:
 
 - La fecha de envío es futura al programar.
+- Un cliente nuevo no acepta mensajes hasta que él mismo lo confirma.
 - No se programa nada para un cliente que no acepta mensajes.
 - Un recordatorio no se envía dos veces con éxito.
 - Marcar un pago cancela los recordatorios pendientes de ese cliente.

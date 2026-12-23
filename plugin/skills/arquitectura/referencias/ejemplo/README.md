@@ -27,7 +27,7 @@ flowchart TD
 | Organización | Monolito modular | Menos piezas que pagar y vigilar | Servicios separados o funciones sin servidor | ADR-001 |
 | Datos | PostgreSQL | Cada negocio ve solo lo suyo | SQLite o MongoDB | ADR-002 |
 | Lenguaje | TypeScript | La web y el envío comparten reglas | Un lenguaje para cada proceso | [RFC](rfc.md#decisiones) |
-| Inicio de sesión | Correo y contraseña | Saber qué negocio pide los datos | Varias cuentas por negocio | [RFC](rfc.md#decisiones) |
+| Inicio de sesión | Correo y contraseña, una cuenta por negocio | Saber quién pide los datos | Varias cuentas por negocio | [RFC](rfc.md#decisiones) |
 | WhatsApp | API oficial para empresas | Es el canal que exige el producto | Un intermediario | [RFC](rfc.md#decisiones) |
 | Cola de envíos | La tabla de recordatorios | No suma otra pieza | Un sistema de colas aparte | [RFC](rfc.md#decisiones) |
 | Alojamiento | Plataforma administrada | Nadie tiene que cuidar servidores | Servidor propio | [RFC](rfc.md#decisiones) |

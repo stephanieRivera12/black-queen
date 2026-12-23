@@ -79,12 +79,12 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 
 - [ADR-001](adr/ADR-001-monolito-modular.md): monolito modular.
 - [ADR-002](adr/ADR-002-postgresql.md): PostgreSQL.
-- Lenguaje: TypeScript para la web y para el proceso de envío.
-- Inicio de sesión: correo y contraseña, una cuenta por negocio.
-- WhatsApp: API oficial para empresas, sin intermediario.
-- Cola de envíos: la tabla de recordatorios, sin sistema aparte.
-- Caché: no se usa; con pocos negocios, la base responde sola.
-- Alojamiento: plataforma administrada, con dos procesos y PostgreSQL administrado.
+- Lenguaje: TypeScript, porque la web y el envío comparten las reglas. Se descartó un lenguaje distinto para cada proceso: las reglas se escribirían dos veces.
+- Inicio de sesión: correo y contraseña, una cuenta por negocio, para saber quién pide los datos. Se descartaron varias cuentas por negocio: ningún requisito pide repartir permisos.
+- WhatsApp: API oficial para empresas, porque el producto exige ese canal. Se descartó un intermediario: es otra pieza que pagar y otro que ve los teléfonos.
+- Cola de envíos: la tabla de recordatorios, que no suma otra pieza. Se descartó un sistema de colas aparte: con pocos negocios no hace falta.
+- Caché: no se usa, porque la base responde sola. Se descartó guardar el estado en caché: podría verse atrasado.
+- Alojamiento: plataforma administrada, con dos procesos y PostgreSQL administrado, para que nadie cuide servidores. Se descartó un servidor propio: alguien tendría que mantenerlo.
 
 ## Funcionalidades
 
@@ -102,3 +102,9 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - El cliente pide el borrado de sus datos al negocio, y el negocio lo registra.
 - Sin esa solicitud, los datos se conservan mientras el negocio use el producto.
 - Cada negocio cobra en una sola moneda.
+- Un cliente nuevo empieza sin aceptar mensajes. Pasa a aceptar cuando él mismo escribe al número que envía los avisos. Así, borrarlo y registrarlo de nuevo no anula su baja.
+- Un teléfono no se repite entre los clientes de un mismo negocio.
+- El reintento único vale también cuando WhatsApp avisa que un mensaje enviado no llegó.
+- Si el envío se detiene, se avisa a quien mantiene el producto.
+- Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño: el PRD no las pide una por una.
+- Las copias de seguridad duran menos de 30 días y las migraciones se aplican antes de arrancar la versión nueva.
