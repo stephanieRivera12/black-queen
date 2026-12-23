@@ -6,17 +6,19 @@ from functools import reduce
 from typing import Iterator, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    AQG_02, ARREGLO_DELIMITADORES, ARREGLO_END, ARREGLO_FLECHA, ARREGLO_LLAVES, ARREGLO_PROHIBIDO,
+    AQG_02, ARREGLO_DELIMITADORES, ARREGLO_END, ARREGLO_FLECHA, ARREGLO_LLAVES, ARREGLO_PRE, ARREGLO_PROHIBIDO, ARREGLO_SANGRADO,
     ARREGLO_SIN_CERRAR, ARREGLO_TIPO, ARREGLO_VACIO, COMILLA, FIN_DE_SENTENCIA_MERMAID, LLAVE_ABRE, LLAVE_CIERRA,
     MARCA_DATOS_DE_NODO, MOTIVO_CLICK, MOTIVO_DELIMITADORES, MOTIVO_END, MOTIVO_FLECHA, MOTIVO_IMG,
-    MOTIVO_INSTRUCCION_SECUENCIA, MOTIVO_LLAVES, MOTIVO_PROHIBIDO, MOTIVO_SIN_CERRAR, MOTIVO_TIPO, MOTIVO_VACIO,
+    MOTIVO_INSTRUCCION_SECUENCIA, MOTIVO_LLAVES, MOTIVO_PRE, MOTIVO_PROHIBIDO, MOTIVO_SANGRADO, MOTIVO_SIN_CERRAR, MOTIVO_TIPO, MOTIVO_VACIO,
     PARES_DE_DELIMITADORES, PATRON_APERTURA_SECUENCIA, PATRON_CLAVE_IMG, PATRON_CLICK_MERMAID, PATRON_END,
-    PATRON_END_SECUENCIA, PATRON_ESTEREOTIPO_MERMAID, PATRON_ETIQUETA, PATRON_FLECHA_AL_FINAL,
-    PATRON_FORMA_ASIMETRICA, PATRON_INSTRUCCION_SECUENCIA, PATRON_NO_DELIMITADOR, PATRON_SUBGRAPH,
+    PATRON_END_SECUENCIA, PATRON_ESTEREOTIPO_MERMAID, PATRON_ETIQUETA, PATRON_ETIQUETA_PRE, PATRON_FLECHA_AL_FINAL,
+    PATRON_FORMA_ASIMETRICA, PATRON_INSTRUCCION_SECUENCIA, PATRON_NO_DELIMITADOR,
+    PATRON_PRIMERA_COLUMNA, PATRON_SUBGRAPH,
     PATRON_TEXTO_ENTRE_COMILLAS, PATRONES_PROHIBIDOS_MERMAID, SEPARADOR_MENSAJE_MERMAID, SEPARADOR_TIPOS, TIPO_ER,
     TIPO_ESTADOS, TIPO_FLOWCHART, TIPO_SECUENCIA, TIPOS_MERMAID, TRAMO_NOTA,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
+from arquitectura_validador.dominio.lectura import bloques_de_codigo
 from arquitectura_validador.dominio.mermaid import bloques_mermaid, lineas_con_contenido, sin_tramos
 from arquitectura_validador.dominio.tipos import BloqueMermaid, DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, SEPARADOR_LINEAS
@@ -27,10 +29,28 @@ Hallazgo = Tuple[int, str, str]
 
 
 def reglas_mermaid(documento: DocumentoArq) -> Tuple[ErrorArq, ...]:
+    hallazgos = (*_hallazgos_de_bloques(documento.lineas), *_etiquetas_pre(documento.lineas))
     return tuple(
         error_arq(documento.ruta, AQG_02, linea, motivo=motivo, arreglo=arreglo)
-        for bloque in bloques_mermaid(documento.lineas)
-        for linea, motivo, arreglo in _hallazgos(bloque)
+        for linea, motivo, arreglo in hallazgos
+    )
+
+
+def _hallazgos_de_bloques(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
+    textos = {linea.numero: linea.texto for linea in lineas}
+    for bloque in bloques_mermaid(lineas):
+        if not re.match(PATRON_PRIMERA_COLUMNA, textos[bloque.linea]):
+            yield bloque.linea, MOTIVO_SANGRADO, ARREGLO_SANGRADO
+        yield from _hallazgos(bloque)
+
+
+def _etiquetas_pre(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
+    """Solo exime un bloque cerrado: uno sin cerrar puede ser una cerca que GitHub no ve."""
+    en_codigo = {linea.numero for bloque in bloques_de_codigo(lineas) if bloque.cerrado for linea in bloque.lineas}
+    return (
+        (linea.numero, MOTIVO_PRE, ARREGLO_PRE)
+        for linea in lineas
+        if linea.numero not in en_codigo and re.search(PATRON_ETIQUETA_PRE, linea.texto)
     )
 
 

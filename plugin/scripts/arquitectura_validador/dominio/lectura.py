@@ -7,7 +7,7 @@ from typing import Callable, Iterator, Mapping, Match, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_MARCA_VINETA, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, SANGRIA_EXTRA_DE_CIERRE,
+    PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN,
 )
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, SEPARADOR_LINEAS, SEPARADOR_LISTA
@@ -76,7 +76,8 @@ def _leer_bloque(lineas: Sequence[Linea], inicio: int, apertura: Match[str]) -> 
 
 def _leer_cuerpo(lineas: Sequence[Linea], inicio: int, apertura: Match[str]) -> Tuple[Tuple[Linea, ...], bool]:
     """Las líneas de dentro y si apareció la cerca de cierre."""
-    cierre = _patron_de_cierre(apertura)
+    cerca = apertura.group("cerca")
+    cierre = PATRON_CIERRE_BLOQUE.format(caracter=re.escape(cerca[0]), largo=len(cerca))
     en_cita = MARCA_CITA in apertura.group("prefijo")
     cuerpo = []
     for posicion in range(inicio + 1, len(lineas)):
@@ -87,15 +88,6 @@ def _leer_cuerpo(lineas: Sequence[Linea], inicio: int, apertura: Match[str]) -> 
             return tuple(cuerpo), True
         cuerpo.append(linea)
     return tuple(cuerpo), False
-
-
-def _patron_de_cierre(apertura: Match[str]) -> str:
-    """Mermaid admite su propia sangría; las demás, solo la que les da una viñeta."""
-    cerca = apertura.group("cerca")
-    prefijo = re.sub(PATRON_PREFIJO_CITA, CADENA_VACIA, apertura.group("prefijo")).expandtabs(ANCHO_TABULADOR)
-    propia = _es_mermaid(apertura) or re.search(PATRON_MARCA_VINETA, prefijo)
-    sangria = SANGRIA_EXTRA_DE_CIERRE + (len(prefijo) if propia else 0)
-    return PATRON_CIERRE_BLOQUE.format(sangria=sangria, caracter=re.escape(cerca[0]), largo=len(cerca))
 
 
 def _contenido(linea: Linea, en_cita: bool) -> Optional[Linea]:

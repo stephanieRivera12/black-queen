@@ -58,12 +58,13 @@ class BloquesDeCodigoTest(unittest.TestCase):
         )
 
     def test_mermaid_abre_a_cualquier_sangria(self):
-        self.assertEqual(self.bloques("        ~~~mermaid\n a\n        ~~~"), [("mermaid", 1, [" a"], True)])
+        self.assertEqual(self.bloques("        ~~~mermaid\n a\n~~~"), [("mermaid", 1, [" a"], True)])
 
-    def test_mermaid_cierra_con_hasta_tres_espacios_mas_que_su_apertura(self):
-        self.assertEqual(self.bloques("```mermaid\n    ```\n   ```"), [("mermaid", 1, ["    ```"], True)])
-        self.assertEqual(self.bloques("  ```mermaid\na\n     ````"), [("mermaid", 1, ["a"], True)])
-        self.assertEqual(self.bloques("\t```mermaid\na\n\t```"), [("mermaid", 1, ["a"], True)])
+    def test_el_cierre_admite_hasta_tres_espacios(self):
+        for apertura in ("```mermaid", "  ```mermaid"):
+            with self.subTest(apertura):
+                self.assertEqual(self.bloques(f"{apertura}\n    ```\n   ````"), [("mermaid", 1, ["    ```"], True)])
+        self.assertEqual(self.bloques("```mermaid\n\t```"), [("mermaid", 1, ["\t```"], False)])
 
     def test_otra_cerca_con_cuatro_espacios_no_abre_ni_cierra(self):
         self.assertEqual(self.bloques("    ```\ntexto"), [])
@@ -71,7 +72,7 @@ class BloquesDeCodigoTest(unittest.TestCase):
 
     def test_virgulillas_sangria_cita_y_vineta(self):
         self.assertEqual(self.bloques("~~~Mermaid\na\n~~~"), [("mermaid", 1, ["a"], True)])
-        self.assertEqual(self.bloques("    ```mermaid\n    a\n    ```"), [("mermaid", 1, ["    a"], True)])
+        self.assertEqual(self.bloques("    ```mermaid\n    a\n```"), [("mermaid", 1, ["    a"], True)])
         self.assertEqual(self.bloques("> ```mermaid\n> a\n> ```"), [("mermaid", 1, ["a"], True)])
         self.assertEqual(self.bloques("- ```mermaid {x}\n  a\n  ```"), [("mermaid", 1, ["  a"], True)])
 

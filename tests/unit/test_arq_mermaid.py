@@ -291,6 +291,42 @@ class RevisionRondaUnoTest(unittest.TestCase):
                 self.assertIn("AQG-02", [codigo for codigo, _ in lineas_con_error(f"flowchart LR\n  {caso}")])
 
 
+class SangriaYPreTest(unittest.TestCase):
+    def errores(self, texto):
+        return [(e.error.codigo, e.error.linea) for e in reglas_mermaid(leer_documento(RUTA, texto))]
+
+    def test_una_apertura_que_no_empieza_en_la_primera_columna_es_error(self):
+        for prefijo, resto in ((" ", "  "), ("   ", "   "), ("- ", "  "), ("> ", "> ")):
+            with self.subTest(prefijo):
+                texto = f"{prefijo}```mermaid\n{resto}flowchart LR\n{resto}  A --> B\n{resto}```"
+                self.assertEqual(self.errores(texto), [("AQG-02", 1)])
+        error = reglas_mermaid(leer_documento(RUTA, "~~~mermaid\nflowchart LR\n  A\n~~~\n ~~~mermaid\nflowchart LR\n  A\n~~~"))
+        self.assertEqual([e.error.linea for e in error], [5])
+        self.assertIn("primera columna", error[0].error.arreglo)
+
+    def test_una_cerca_interior_sangrada_no_deja_escapar_un_click(self):
+        texto = '  ```mermaid\nflowchart LR\n    ```\nclick A "x"\n```'
+        self.assertEqual(self.errores(texto), [("AQG-02", 1), ("AQG-02", 4)])
+
+    def test_un_bloque_cerrado_con_tres_espacios_pasa(self):
+        self.assertEqual(self.errores("```mermaid\nflowchart LR\n  A --> B\n   ```"), [])
+
+    def test_pre_fuera_de_un_bloque_de_codigo_es_error(self):
+        casos = ('<pre lang="mermaid">', '  <PRE\nlang="mermaid">', 'texto <pre>x</pre>', '- <pre/>')
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(self.errores(f"a\n{caso}"), [("AQG-02", 2)])
+
+    def test_pre_dentro_de_otro_bloque_de_codigo_o_parecido_pasa(self):
+        casos = ('```html\n<pre lang="mermaid">\n```', "~~~\n<pre>\n~~~", "<preview> y <prefijo>")
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(self.errores(caso), [])
+
+    def test_una_cerca_sin_cerrar_no_esconde_un_pre(self):
+        self.assertEqual(self.errores("<!--\n```\n-->\n<pre lang=\"mermaid\">"), [("AQG-02", 4)])
+
+
 class TipoDeBloqueTest(unittest.TestCase):
     def test_un_bloque_sin_cerrar_es_error_en_su_primera_linea(self):
         errores = reglas_mermaid(leer_documento(RUTA, "texto\n```mermaid\nflowchart LR\n  A --> B"))

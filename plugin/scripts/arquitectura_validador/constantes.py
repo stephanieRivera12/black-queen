@@ -21,10 +21,13 @@ PATRON_APERTURA_BLOQUE = (
 )
 # Las demás cercas siguen CommonMark: hasta 3 espacios sobre su cita o viñeta.
 PATRON_PREFIJO_COMUN = r"^(?: {0,3}>)* {0,3}(?:(?:[-*+]|\d+[.)])\s+)*$"
-PATRON_MARCA_VINETA = r"(?:[-*+]|\d+[.)])\s"
-SANGRIA_EXTRA_DE_CIERRE = 3
 ANCHO_TABULADOR = 4
-PATRON_CIERRE_BLOQUE = r"^ {{0,{sangria}}}{caracter}{{{largo},}}\s*$"
+# El cierre de CommonMark: hasta 3 espacios de sangría.
+PATRON_CIERRE_BLOQUE = r"^ {{0,3}}{caracter}{{{largo},}}\s*$"
+# Un diagrama solo se admite en la primera columna: fuera de ella, GitHub cierra la cerca de otra forma.
+PATRON_PRIMERA_COLUMNA = r"^(?:`|~)"
+# `<pre lang="mermaid">` en HTML también se dibuja.
+PATRON_ETIQUETA_PRE = r"(?i)<pre(?=[\s/>]|$)"
 PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
 MARCA_CITA = ">"
 
@@ -105,6 +108,10 @@ PATRON_ENTIDAD_SOLA = rf"^\s*{_NOMBRE_ENTIDAD}\s*$"
 
 MOTIVO_SIN_CERRAR = "El bloque mermaid no está cerrado"
 ARREGLO_SIN_CERRAR = "Ciérralo con ``` en su propia línea"
+MOTIVO_SANGRADO = "El bloque mermaid está sangrado o dentro de una viñeta o cita"
+ARREGLO_SANGRADO = "Empieza el diagrama en la primera columna, fuera de viñetas y citas"
+MOTIVO_PRE = "Hay una etiqueta <pre fuera de un bloque de código"
+ARREGLO_PRE = "Quítala y escribe el diagrama o el código en un bloque con ```"
 MOTIVO_VACIO = "El bloque mermaid está vacío"
 ARREGLO_VACIO = "Dibuja el diagrama o quita el bloque"
 MOTIVO_TIPO = "El tipo de diagrama \"{tipo}\" no está permitido"
