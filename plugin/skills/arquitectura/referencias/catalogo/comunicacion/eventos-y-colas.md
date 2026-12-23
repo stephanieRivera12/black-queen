@@ -8,14 +8,16 @@ revisado: 2026-12-22
 Quien pide deja un mensaje y sigue; otro proceso lo atiende después, o varios se enteran de que algo pasó.
 
 ## Conviene cuando
-- Hay tareas lentas o por lotes: enviar correos masivos, armar reportes.
-- Hay picos que desbordarían a quien procesa.
-- Varias partes reaccionan al mismo suceso: un pago avisa a facturación y a inventario.
-- La petición debe aceptarse aunque quien procesa esté caído.
+- La persona no puede quedarse esperando a que termine: miles de correos, un reporte grande.
+- Un trabajo ya no cabe en su ventana de tiempo.
+- Un paso puede fallar y hay que reintentarlo sin repetir lo demás: avisar a un proveedor después de cobrar.
+- Llegan picos que superan lo que aguanta la parte lenta.
 
 ## No conviene cuando
 - La persona espera la respuesta en el momento.
 - El volumen es bajo y estable: la cola agrega piezas sin beneficio.
+- Un proceso nocturno cabe en su horario y, si falla, se relanza entero: basta una tarea programada.
+- Varias partes del mismo programa reaccionan a algo y ninguna señal de arriba aparece: basta llamarlas.
 - Los pasos deben ocurrir en un orden estricto y no hay cómo garantizarlo.
 
 ## Qué cuesta

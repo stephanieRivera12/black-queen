@@ -5,17 +5,17 @@ revisado: 2026-12-22
 ---
 
 ## En una frase
-Se usa un modelo para cambiar la información y otro distinto para consultarla.
+Los cambios y las consultas pasan por modelos separados; es para casos minoritarios, porque en la mayoría de sistemas suma complejidad y riesgo.
 
 ## Conviene cuando
-- En una parte concreta, escribir tiene reglas complejas y leer pide una forma muy distinta.
-- Se lee muchísimo más de lo que se escribe y cada lado debe crecer por separado.
-- Muchas personas cambian los mismos datos y las órdenes expresan intenciones ("reservar habitación").
+- En una parte concreta, las reglas al escribir son complejas y consultar pide los datos armados de otra forma.
+- Las lecturas y las escrituras son muy desiguales, se ha medido que un solo modelo ya no aguanta y cada lado debe crecer por separado.
 
 ## No conviene cuando
 - Un registro de clientes, citas o inventario que solo crea, lista y edita.
 - Las reglas del negocio son simples.
-- Solo un par de reportes pesados estorban: basta una base de reportes aparte.
+- Se lee mucho más de lo que se escribe, pero nada medido lo está frenando.
+- Solo unos pocos reportes pesados estorban: basta una base de reportes aparte.
 
 ## Qué cuesta
 - Dos modelos que mantener y un salto de mentalidad para el equipo.

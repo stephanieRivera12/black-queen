@@ -8,7 +8,7 @@ revisado: 2026-12-22
 Varios servicios pequeños, cada uno con su área del negocio y sus datos, que se publican por separado y se hablan por la red.
 
 ## Conviene cuando
-- El sistema ya es demasiado grande o complejo para manejarlo como un solo programa.
+- El tamaño o la complejidad ya frenan al equipo cada vez que modifica y publica todo junto.
 - Varios equipos necesitan publicar su parte sin esperar a los demás.
 - Áreas del negocio con fronteras estables necesitan crecer por separado.
 
@@ -16,7 +16,7 @@ Varios servicios pequeños, cada uno con su área del negocio y sus datos, que s
 - Un producto nuevo que aún no sabe si le sirve a alguien.
 - El equipo nunca ha operado un sistema así, o es una sola persona.
 - No hay publicación automática ni monitoreo.
-- Las fronteras todavía cambian: mover funciones entre servicios es mucho más difícil que dentro de un programa.
+- Aún no está claro qué va en cada área: corregir un mal reparto cuesta bastante más con servicios ya separados.
 
 ## Qué cuesta
 - Publicación, monitoreo y pruebas de cada servicio.
@@ -33,7 +33,7 @@ Varios servicios pequeños, cada uno con su área del negocio y sus datos, que s
 - `comunicacion/cqrs.md`: solo en el servicio que lo necesite.
 
 ## Errores comunes
-- Empezar por aquí: casi todos los casos conocidos de éxito partieron de un monolito.
+- Empezar por aquí: los éxitos que se conocen suelen venir de un monolito que creció demasiado y se partió.
 - Cadenas de llamadas que esperan unas a otras para responder a la persona.
 - Compartir una base de datos entre servicios.
 - No decidir qué ve la persona cuando un servicio falla.

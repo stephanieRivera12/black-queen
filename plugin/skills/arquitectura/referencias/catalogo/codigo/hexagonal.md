@@ -10,11 +10,12 @@ Las reglas quedan en el centro y todo lo externo entra o sale por una interfaz (
 ## Conviene cuando
 - Las reglas son complejas y hay que probarlas sin pantalla ni base de datos: liquidaciones, cupos, estados de un pedido.
 - Lo mismo se usa desde una persona, otro programa y un proceso por lotes.
-- Se depende de servicios que pueden caerse o cambiar: pasarela de pagos, proveedor de mensajes.
+- Un módulo depende de servicios que pueden caerse o cambiar y sus reglas deben seguir probándose.
 
 ## No conviene cuando
 - Pantallas que solo crean, listan y editan registros: las interfaces repiten lo que ya hace el framework.
 - Un prototipo para validar una idea, sin reglas propias todavía.
+- Lo único delicado es un servicio externo, como los pagos: basta un puerto alrededor de él, sin reorganizar el resto.
 
 ## Qué cuesta
 - Una interfaz y al menos un adaptador por cada cosa externa.

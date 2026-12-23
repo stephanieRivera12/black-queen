@@ -5,7 +5,7 @@ revisado: 2026-12-22
 ---
 
 ## En una frase
-El código se separa en presentación, reglas del negocio y acceso a datos.
+El código se separa en presentación, reglas y acceso a datos; desde el primer día las reglas declaran qué necesitan y el acceso a datos lo cumple.
 
 ## Conviene cuando
 - La aplicación muestra, valida y guarda información, con reglas moderadas: una agenda de citas, un control de inventario.
@@ -18,12 +18,11 @@ El código se separa en presentación, reglas del negocio y acceso a datos.
 
 ## Qué cuesta
 - Añadir un campo suele tocar las tres capas.
-- Si las reglas llaman directo al acceso a datos, probarlas exige una base de datos.
+- Una interfaz por cada cosa que las reglas piden a los datos.
 
 ## Hasta dónde escala y qué se cambia después
 - Aviso: una capa es tan grande que cuesta encontrar las cosas.
 - Siguiente paso: módulos por área del negocio, cada uno con sus capas por dentro.
-- Aviso: las reglas no se pueden probar solas. Siguiente paso: que dependan de una abstracción, como en hexagonal.
 
 ## Combina con
 - `despliegue/monolito-modular.md`: las capas van dentro de cada módulo.
@@ -38,7 +37,7 @@ El código se separa en presentación, reglas del negocio y acceso a datos.
 ```
 src/
   presentacion/   pantallas y controladores
-  dominio/        reglas y las interfaces que necesitan
+  dominio/        reglas e interfaces; no importa el framework ni la base
   datos/          implementa esas interfaces
 ```
 

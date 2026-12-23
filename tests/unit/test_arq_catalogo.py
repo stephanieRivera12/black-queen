@@ -133,6 +133,15 @@ class IndiceTest(unittest.TestCase):
             nombradas = candidatas_de(tabla, COLUMNA_CANDIDATAS) | candidatas_de(tabla, COLUMNA_DESCARTA)
             self.assertLessEqual(nombradas, set(map(nombre_relativo, rutas_de_fichas())))
 
+    def test_ninguna_fila_propone_y_descarta_la_misma_ficha(self):
+        for titulo, _ in GRUPOS.values():
+            for fila in self.tabla(titulo, COLUMNAS_GRUPO).filas:
+                propuestas, descartadas = (
+                    set(re.findall(PATRON_RUTA_FICHA, fila.celdas[columna]))
+                    for columna in (COLUMNA_CANDIDATAS, COLUMNA_DESCARTA)
+                )
+                self.assertFalse(propuestas & descartadas, fila.linea)
+
     def test_toda_ficha_esta_en_el_indice(self):
         texto = RUTA_INDICE.read_text(encoding="utf-8")
         self.assertLessEqual(set(map(nombre_relativo, rutas_de_fichas())), set(re.findall(PATRON_RUTA_FICHA, texto)))
