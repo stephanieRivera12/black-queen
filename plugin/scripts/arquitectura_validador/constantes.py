@@ -73,10 +73,10 @@ MOTIVO_CLICK = "una instrucción click"
 PATRON_INSTRUCCION_SECUENCIA = r"(?i)^\s*(?:sequenceDiagram\s+)?(?:links?|properties|details)\s+(?![-<\s])"
 MOTIVO_INSTRUCCION_SECUENCIA = "una instrucción link, properties o details"
 
+# Los datos de nodo pueden cargar recursos (`img:`) y admiten escapes y alias de YAML: se rechazan enteros.
 MARCA_DATOS_DE_NODO = "@{"
-# La palabra `img` seguida de `:`, sin imitar YAML: ante la duda se rechaza, aunque sea texto de una etiqueta.
-PATRON_CLAVE_IMG = r"""(?i)(?<!\w)img["'\s]*:"""
-MOTIVO_IMG = "img:, que carga un recurso externo"
+MOTIVO_DATOS_DE_NODO = "@{, los datos de nodo que pueden cargar un recurso externo"
+ARREGLO_DATOS_DE_NODO = "Usa las formas clásicas: A[texto], A(texto) o A{texto}"
 
 PATRON_TEXTO_ENTRE_COMILLAS = r'"[^"]*"'
 COMILLA = '"'

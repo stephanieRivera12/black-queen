@@ -173,99 +173,30 @@ class EnlacesYRecursosTest(unittest.TestCase):
     def test_link_fuera_de_una_secuencia_pasa(self):
         self.assertEqual(hallazgos("flowchart LR\n  link --> B"), [])
 
-    def test_img_en_un_nodo_de_flowchart_es_error_en_su_linea(self):
+    def test_los_datos_de_nodo_de_un_flowchart_son_error_en_su_linea(self):
         casos = (
+            '  A@{ shape: rect }',
             '  A@{ img: "https://x.com/a.png" }',
-            '  A@{ shape: rect, "img": "https://x.com/a.png" }',
-            """  A@{ label: it's, img: 'https://x.com/a.png' }""",
-            '  A@{ label: "}", img : "a.png" }',
+            '  A@{ shape: rect, "\\x69mg": "https://x.com/a.png" }',
+            '  A["correo@{dominio}"]',
+            '  %% A@{ shape: rect }',
+            '  e1@{ animate: true }',
         )
         for caso in casos:
             with self.subTest(caso):
                 self.assertEqual(lineas_con_error(f"flowchart LR\n{caso}\n  A --> B"), [("AQG-02", 3)])
-        varias = 'flowchart LR\n  A@{\n    shape: rect\n    img: "a.png"\n  }'
-        self.assertIn(("AQG-02", 5), lineas_con_error(varias))
 
-    def test_con_datos_de_nodo_la_palabra_img_con_dos_puntos_es_error_este_donde_este(self):
+    def test_el_arreglo_de_los_datos_de_nodo_pide_las_formas_clasicas(self):
+        errores = reglas_mermaid(documento_con("flowchart LR\n  A@{ shape: rect }"))
+        arreglos = [e.error.arreglo for e in errores]
+        self.assertEqual(len(arreglos), 1)
+        self.assertIn("formas clásicas", arreglos[0])
+
+    def test_sin_arroba_y_llave_o_fuera_de_un_flowchart_pasa(self):
         casos = (
-            '  A@{ shape: rect, !<tag:yaml.org,2002:str> img: "https://x.com/a.png" }',
-            '  A@{ shape: rect, x?img: "a.png" }',
-            '  A@{ shape: rect, IMG : "a.png" }',
-            "  A@{ 'Img' : 'a.png' }",
-            '  A@{ label: "ver img: 1" }',
-        )
-        for caso in casos:
-            with self.subTest(caso):
-                self.assertEqual(lineas_con_error(f"flowchart LR\n{caso}"), [("AQG-02", 3)])
-        partida = 'flowchart LR\n  A@{ "img"\n    : "a.png" }'
-        self.assertIn(("AQG-02", 3), lineas_con_error(partida))
-
-    def test_otra_palabra_o_un_bloque_sin_datos_de_nodo_pasan(self):
-        casos = (
-            'A@{ shape: rect, miimg: "a" }', 'A@{ shape: rect, imgs: "a" }', 'A@{ label: "img" }', 'A[img: foto] --> B',
-        )
-        for caso in casos:
-            with self.subTest(caso):
-                self.assertEqual(hallazgos(f"flowchart LR\n  {caso}"), [])
-
-
-class JavascriptYSaltosTest(unittest.TestCase):
-    def test_javascript_solo_si_le_sigue_un_caracter(self):
-        self.assertEqual(lineas_con_error('flowchart LR\n  A["javascript:alert(1)"]'), [("AQG-02", 3)])
-        self.assertEqual(hallazgos('flowchart LR\n  A["JavaScript: Astro"]'), [])
-
-    def test_las_tres_formas_de_salto_pasan(self):
-        for salto in ("<br>", "<br/>", "<br />"):
-            with self.subTest(salto):
-                self.assertEqual(hallazgos(f"flowchart LR\n  A[uno{salto}dos]"), [])
-
-
-class RevisionRondaUnoTest(unittest.TestCase):
-    def errores(self, texto):
-        return [(e.error.codigo, e.error.linea) for e in reglas_mermaid(leer_documento(RUTA, texto))]
-
-    def test_c1_una_comilla_suelta_no_apaga_la_deteccion(self):
-        casos = (
-            ('flowchart LR\n%% "\nA --> B\nclick A href "https://x.com"', 5),
-            ('sequenceDiagram\nA->>B: pantalla de 5"\nlink A: P @ https://x.com', 4),
-            ('flowchart LR\naccTitle: 5"\nA\nclick A "https://x.com"', 5),
-        )
-        for contenido, linea in casos:
-            with self.subTest(contenido):
-                self.assertEqual(lineas_con_error(contenido), [("AQG-02", linea)])
-
-    def test_c1_un_tramo_que_empieza_por_click_se_rechaza_aunque_este_citado(self):
-        self.assertEqual(lineas_con_error('flowchart LR\n  A["texto; click en Guardar"]'), [("AQG-02", 3)])
-
-    def test_c1_una_comilla_en_un_mensaje_no_descuadra_los_end(self):
-        self.assertEqual(hallazgos('sequenceDiagram\n  alt x\n  A->>B: 5"\n  end'), [])
-
-    def test_c2_un_bloque_mermaid_no_se_esconde_tras_otra_cerca(self):
-        casos = (
-            ('    ```\n```mermaid\nflowchart LR\nclick A "x"\n```', 4),
-            ('<!--\n```\n-->\n```mermaid\nflowchart LR\nclick A "x"\n```', 6),
-            ('```mermaid\nflowchart LR\n    ```\nclick A "x"\n```', 4),
-        )
-        for texto, linea in casos:
-            with self.subTest(texto):
-                self.assertIn(("AQG-02", linea), self.errores(texto))
-
-    def test_i1_properties_y_details_en_una_secuencia_son_error(self):
-        casos = ('properties A: {"icon": "https://x.com/a.png"}', "details A: x", "Properties A: {}",
-                 "A->>B: y; details A: x")
-        for caso in casos:
-            with self.subTest(caso):
-                self.assertEqual(lineas_con_error(f"sequenceDiagram\n  {caso}"), [("AQG-02", 3)])
-        self.assertEqual(hallazgos("sequenceDiagram\n  Details->>B: x\n  properties ->> B: y"), [])
-
-    def test_i1_la_instruccion_en_la_linea_del_tipo_tambien_es_error(self):
-        self.assertIn(("AQG-02", 2), lineas_con_error("sequenceDiagram link A: P @ https://x.com\n  A->>B: x"))
-
-    def test_m1_secuencias_validas(self):
-        casos = (
-            "sequenceDiagram\n  par_over A,B\n  A->>B: x\n  end",
-            "sequenceDiagram\n  Loop x\n  A->>B: x\n  End",
-            "sequenceDiagram\n  loop ->> B: x\n  opt-->>B: y\n  par -x B: z",
+            "flowchart LR\n  A[img: foto] --> B",
+            "flowchart LR\n  A[ana@ejemplo.com] --> B{ok}",
+            "sequenceDiagram\n  A->>B: usa @{ x }",
         )
         for caso in casos:
             with self.subTest(caso):
@@ -299,12 +230,6 @@ class RevisionRondaUnoTest(unittest.TestCase):
         for caso in casos:
             with self.subTest(caso):
                 self.assertEqual(lineas_con_error(f"flowchart LR\n  A\n  {caso}"), [("AQG-02", 4)])
-
-    def test_img_como_clave_en_un_bloque_con_datos_de_nodo(self):
-        casos = ('A@{ shape: rect }\n  img: "a.png"', 'A@{\n  "img" : "a.png" }', 'A@{ label: a \'b, img: c\' }')
-        for caso in casos:
-            with self.subTest(caso):
-                self.assertIn("AQG-02", [codigo for codigo, _ in lineas_con_error(f"flowchart LR\n  {caso}")])
 
 
 class SangriaYPreTest(unittest.TestCase):

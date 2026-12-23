@@ -6,13 +6,14 @@ import re
 from typing import FrozenSet, Iterator, Match, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    AQG_01, AQG_02, AQG_03, ARREGLO_DELIMITADORES, ARREGLO_END, ARREGLO_FLECHA, ARREGLO_LLAVES, ARREGLO_PRE,
-    ARREGLO_PROHIBIDO, ARREGLO_SANGRADO, ARREGLO_SIN_CERRAR, ARREGLO_TIPO, ARREGLO_VACIO, COMILLA, DIAGRAMA_ERD,
-    DIAGRAMA_GENERAL, FIN_DE_SENTENCIA_MERMAID, LLAVE_ABRE, LLAVE_CIERRA, MARCA_DATOS_DE_NODO, MOTIVO_CLICK,
-    MOTIVO_DELIMITADORES, MOTIVO_END, MOTIVO_ERD_FALTAN, MOTIVO_ERD_SOBRAN, MOTIVO_FLECHA, MOTIVO_IMG,
+    AQG_01, AQG_02, AQG_03, ARREGLO_DATOS_DE_NODO, ARREGLO_DELIMITADORES, ARREGLO_END, ARREGLO_FLECHA,
+    ARREGLO_LLAVES, ARREGLO_PRE, ARREGLO_PROHIBIDO, ARREGLO_SANGRADO, ARREGLO_SIN_CERRAR, ARREGLO_TIPO,
+    ARREGLO_VACIO, COMILLA, DIAGRAMA_ERD, DIAGRAMA_GENERAL, FIN_DE_SENTENCIA_MERMAID, LLAVE_ABRE, LLAVE_CIERRA,
+    MARCA_DATOS_DE_NODO, MOTIVO_CLICK, MOTIVO_DATOS_DE_NODO, MOTIVO_DELIMITADORES, MOTIVO_END, MOTIVO_ERD_FALTAN,
+    MOTIVO_ERD_SOBRAN, MOTIVO_FLECHA,
     MOTIVO_INSTRUCCION_SECUENCIA, MOTIVO_LLAVES, MOTIVO_PRE, MOTIVO_PROHIBIDO, MOTIVO_SANGRADO, MOTIVO_SIN_CERRAR,
     MOTIVO_TIPO, MOTIVO_VACIO, PARES_DE_DELIMITADORES, PATRONES_PROHIBIDOS_MERMAID, PATRON_APERTURA_SECUENCIA,
-    PATRON_CLAVE_IMG, PATRON_CLICK_MERMAID, PATRON_END, PATRON_END_SECUENCIA, PATRON_ESTEREOTIPO_MERMAID,
+    PATRON_CLICK_MERMAID, PATRON_END, PATRON_END_SECUENCIA, PATRON_ESTEREOTIPO_MERMAID,
     PATRON_ETIQUETA, PATRON_ETIQUETA_PRE, PATRON_FLECHA_AL_FINAL, PATRON_FORMA_ASIMETRICA,
     PATRON_INSTRUCCION_SECUENCIA, PATRON_NO_DELIMITADOR, PATRON_PRIMERA_COLUMNA, PATRON_SUBGRAPH,
     PATRON_TEXTO_ENTRE_COMILLAS, SEPARADOR_MENSAJE_MERMAID, SECCION_ENTIDADES, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
@@ -101,7 +102,7 @@ def _prohibidos(bloque: BloqueMermaid) -> Iterator[Hallazgo]:
     if bloque.tipo == TIPO_SECUENCIA:
         yield from _instrucciones(bloque.lineas, PATRON_INSTRUCCION_SECUENCIA, MOTIVO_INSTRUCCION_SECUENCIA)
     if bloque.tipo == TIPO_FLOWCHART:
-        yield from _imagenes(bloque.lineas)
+        yield from _datos_de_nodo(bloque.lineas)
 
 
 def _texto_prohibido(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
@@ -121,22 +122,13 @@ def _instrucciones(lineas: Sequence[Linea], patron: str, nombre: str) -> Iterato
     )
 
 
-def _imagenes(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
-    """`img:` en cualquier parte de un bloque con datos de nodo `@{ }`, aunque el `:` quede en otra línea."""
-    texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
-    if MARCA_DATOS_DE_NODO not in texto:
-        return iter(())
-    return (_prohibido(lineas[i].numero, MOTIVO_IMG) for i in _indices_de_linea(texto, PATRON_CLAVE_IMG))
-
-
-def _indices_de_linea(texto: str, patron: str) -> Sequence[int]:
-    """Las líneas, desde 0, donde empieza una coincidencia; sin repetir y contando los saltos una sola vez."""
-    indices, linea, contado = [], 0, 0
-    for hallado in re.finditer(patron, texto):
-        linea += texto.count(SEPARADOR_LINEAS, contado, hallado.start())
-        contado = hallado.start()
-        indices.append(linea)
-    return tuple(dict.fromkeys(indices))
+def _datos_de_nodo(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
+    """Cualquier `@{`, también en una etiqueta o un comentario: ante la duda, se rechaza."""
+    return (
+        (linea.numero, MOTIVO_PROHIBIDO.format(hallazgo=MOTIVO_DATOS_DE_NODO), ARREGLO_DATOS_DE_NODO)
+        for linea in lineas
+        if MARCA_DATOS_DE_NODO in linea.texto
+    )
 
 
 def _prohibido(linea: int, hallazgo: str) -> Hallazgo:
