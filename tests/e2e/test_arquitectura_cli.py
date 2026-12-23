@@ -23,6 +23,8 @@ AVISO_TRAZA = "Traceback"
 # La puerta dispone de 30 s: con este margen queda holgura en una máquina lenta.
 SEGUNDOS_DE_SOBRA = 10
 CIEN_FICHAS = 100
+HISTORIAS_DEL_EJEMPLO = 5
+PEDIDO = "## Pedido\n" + "".join(f"- T-{numero:03} — Algo que se pide\n" for numero in range(1, 14))
 AVISO_TAMANO = "pesa {} bytes y el máximo es 1000000. Arreglo: Reduce su contenido"
 # (patrón, reemplazo): cada cita de un ADR pasa a ser una decisión de una línea del RFC.
 SIN_CITAS_DE_ADR = (
@@ -289,6 +291,29 @@ class TestCasosFrontera(ProyectoArq):
         r = self.validar()
         esperado = EXITO.replace("5 funcionalidades", f"{CIEN_FICHAS} funcionalidades")
         self.assertEqual((r.returncode, r.stdout.strip()), (0, esperado))
+
+
+class TestSinPrdNiInterfaz(ProyectoArq):
+    def test_un_spec_o_una_tarea_sin_pantallas_se_valida_sin_prd_ni_ux(self):
+        shutil.rmtree(self.proyecto / "docs" / "prd")
+        shutil.rmtree(self.proyecto / "docs" / "ux")
+        for ruta in self.carpeta.rglob("*.md"):
+            ruta.write_text(self.con_ids_del_pedido(ruta.read_text(encoding="utf-8")), encoding="utf-8")
+        entrada = self.carpeta / "entrada.md"
+        _, _, cuerpo = entrada.read_text(encoding="utf-8").split("---\n", 2)
+        for tipo in ("spec", "tarea"):
+            with self.subTest(tipo=tipo):
+                cabecera = f"---\ntipo: {tipo}\nux: sin-interfaz\nproyecto: nuevo\nfecha: 2026-12-22\n---\n"
+                entrada.write_text(f"{cabecera}\n{PEDIDO}{cuerpo}", encoding="utf-8")
+                r = self.ejecutar(CLI, CARPETA)
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+
+    def con_ids_del_pedido(self, texto):
+        """Las 5 US y las 8 FR del ejemplo pasan a ser T-001 a T-013; un pedido no tiene NFR ni RES."""
+        texto = re.sub(r"\b(?:NFR|RES)-\d{3}", "T-001", texto)
+        texto = re.sub(r"\bUS-(\d{3})", r"T-\1", texto)
+        texto = re.sub(r"\bFR-(\d{3})", lambda id_fr: f"T-{int(id_fr[1]) + HISTORIAS_DEL_EJEMPLO:03}", texto)
+        return re.sub(r"(?m)^pantallas: .*$", "pantallas:", texto)
 
 
 class TestCarpetaDeUx(ProyectoArq):
