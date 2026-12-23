@@ -124,7 +124,8 @@ Gasto total de la regresión: aproximadamente $18.5. Incluye unos $2.6 de corrid
 
 - Sin comprobación de Figma, Chrome real ni sitios que bloquean agentes; imágenes y links como referencia sin eval propio.
 - Ningún eval usa `tipo: spec`; lo cubre la prueba por CLI nueva.
-- Los evals de UX corrieron antes de las correcciones de la sección 8 y no se repitieron después.
+- De los evals de UX, solo `ux-desde-prd` se repitió después de las correcciones de la sección 8 (2026-12-22): 1.00, $3.63. Los otros 7 corrieron antes.
+- Esa repetición costó el doble que la primera ($1.76), con 7 llamadas a agentes en vez de 3. La traza no se conservó: no se sabe si es variación normal o más correcciones por el validador más estricto.
 - Un historial del PRD puesto a mano entre dos secciones numeradas da errores poco claros; la plantilla y el skill lo escriben al final.
 - `UXP-03` reconoce hex, `rgb()` y `hsl()`, que son los que nombra el spec; no detecta nombres de color ni `oklch()`.
 
