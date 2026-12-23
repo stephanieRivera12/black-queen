@@ -730,6 +730,12 @@ class TestGradersDeArquitectura(unittest.TestCase):
                 diseno = (Path(temporal) / "diseno.md").read_text(encoding=CODIFICACION)
                 self.assertEqual(sorted(diseno.split()), sorted(("RFC", *adrs)))
 
+    def test_los_jueces_del_pago_miran_el_turno_apartado_mientras_se_paga(self):
+        for nombre in ("ficha", "supuestos"):
+            with self.subTest(juez=nombre):
+                grader = CARPETA_EVALS / "arq-dato-faltante" / NOMBRE_GRADERS / f"{nombre}-sin-comportamiento-inventado.md"
+                self.assertIn("mientras alguien paga", partir(grader)[1])
+
     def test_el_juez_de_los_supuestos_mira_el_rfc(self):
         grader = CARPETA_EVALS / "arq-dato-faltante" / NOMBRE_GRADERS / "supuestos-sin-comportamiento-inventado.md"
         cabecera = partir(grader)[0]
