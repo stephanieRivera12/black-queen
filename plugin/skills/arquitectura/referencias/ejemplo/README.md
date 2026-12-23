@@ -1,0 +1,40 @@
+# Recordatorios de pago por WhatsApp
+
+## Qué es
+
+Un negocio que vende a crédito programa el recordatorio una vez. En la fecha elegida, su cliente lo recibe por WhatsApp.
+
+## Cómo está construido
+
+Es una sola aplicación que arranca dos procesos: la web y el envío.
+
+```mermaid
+flowchart TD
+  negocio["Negocio"] --> web
+  subgraph app["Aplicación (un solo código)"]
+    web["Proceso web"]
+    envio["Proceso de envío"]
+  end
+  web --> datos[("PostgreSQL")]
+  envio --> datos
+  envio --> canal["WhatsApp para empresas"]
+  canal --> cliente["Cliente"]
+  canal -- "respuestas y estado" --> web
+```
+
+| Parte | Qué usamos | Por qué | Qué descartamos | Decisión |
+|---|---|---|---|---|
+| Organización | Monolito modular | Menos piezas que pagar y vigilar | Servicios separados o funciones sin servidor | ADR-001 |
+| Datos | PostgreSQL | Cada negocio ve solo lo suyo | SQLite o MongoDB | ADR-002 |
+| Lenguaje | TypeScript | La web y el envío comparten reglas | Un lenguaje para cada proceso | [RFC](rfc.md#decisiones) |
+| Inicio de sesión | Correo y contraseña | Saber qué negocio pide los datos | Varias cuentas por negocio | [RFC](rfc.md#decisiones) |
+| WhatsApp | API oficial para empresas | Es el canal que exige el producto | Un intermediario | [RFC](rfc.md#decisiones) |
+| Cola de envíos | La tabla de recordatorios | No suma otra pieza | Un sistema de colas aparte | [RFC](rfc.md#decisiones) |
+| Alojamiento | Plataforma administrada | Nadie tiene que cuidar servidores | Servidor propio | [RFC](rfc.md#decisiones) |
+
+## Dónde seguir
+
+- [Cómo funciona el sistema](rfc.md)
+- [Qué datos se guardan](modelo-de-datos.md)
+- [Cómo se protegen](seguridad.md)
+- [Cómo se comunican las partes](contratos.md)

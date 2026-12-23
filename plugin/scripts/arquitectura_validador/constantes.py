@@ -1,6 +1,8 @@
 """Constantes del paquete arquitectura_validador."""
 from __future__ import annotations
 
+from typing import Mapping
+
 FASE_GENERAL = "general"
 FASE_FUNCIONALIDAD = "funcionalidad"
 FASE_COMPLETA = "completa"
@@ -178,6 +180,70 @@ ARREGLO_ESTADO_DECISION = "Usa uno de: {permitidos}"
 MOTIVO_SIN_RESULTADO = "La decisión está decidida y no tiene resultado"
 ARREGLO_SIN_RESULTADO = "Escribe en Resultado el ADR-NNN o la decisión en una línea"
 SEPARADOR_COLUMNAS = " | "
+
+SECCION_CONSTRUIDO = "Cómo está construido"
+SECCION_RESTRICCIONES = "Restricciones"
+SECCION_CIMIENTOS = "Cimientos"
+SECCION_CRECE = "Cómo crece"
+SECCION_ENTIDADES = "Entidades"
+SECCIONES_README = ("Qué es", SECCION_CONSTRUIDO, "Dónde seguir")
+SECCIONES_RFC = (
+    "Resumen", SECCION_RESTRICCIONES, "Arquitectura general", "Tecnologías", "Infraestructura y despliegue",
+    "Rendimiento y disponibilidad", "Observabilidad", SECCION_CIMIENTOS, SECCION_CRECE, "Decisiones",
+    "Funcionalidades", "Supuestos",
+)
+SECCIONES_MODELO = (SECCION_ENTIDADES, "Relaciones", "Datos sensibles y conservación")
+COLUMNA_PARTE = "Parte"
+COLUMNA_DECISION = "Decisión"
+COLUMNAS_CONSTRUIDO = (COLUMNA_PARTE, "Qué usamos", "Por qué", "Qué descartamos", COLUMNA_DECISION)
+COLUMNAS_RESTRICCIONES = ("ID", "Restricción", "Origen", "Tipo")
+COLUMNA_COMO_SE_CUMPLE = "Cómo se cumple aquí"
+COLUMNAS_CIMIENTOS = ("ID", "Cimiento", COLUMNA_COMO_SE_CUMPLE)
+COLUMNAS_CRECE = ("Qué se queda corto", "Qué medida lo avisa", "Siguiente paso")
+# (sección, columnas de la tabla que debe llevar)
+TABLAS_README = ((SECCION_CONSTRUIDO, COLUMNAS_CONSTRUIDO),)
+TABLAS_RFC = (
+    (SECCION_RESTRICCIONES, COLUMNAS_RESTRICCIONES), (SECCION_CIMIENTOS, COLUMNAS_CIMIENTOS),
+    (SECCION_CRECE, COLUMNAS_CRECE),
+)
+ESTADOS_RFC = ("borrador", "aprobado")
+
+MOTIVO_SIN_SECCION = "Falta la sección \"{seccion}\""
+ARREGLO_SIN_SECCION = "Añade \"## {seccion}\" con su contenido"
+MOTIVO_SECCION_VACIA = "La sección \"{seccion}\" está vacía"
+ARREGLO_SECCION_VACIA = "Escribe su contenido o \"No aplica: <razón>\""
+MOTIVO_SIN_TABLA_EN_SECCION = "La sección \"{seccion}\" no tiene su tabla"
+MOTIVO_ARCHIVO_VACIO = "El archivo está vacío"
+ARREGLO_ARCHIVO_VACIO = "Escribe las reglas generales o \"No aplica: <razón>\""
+MOTIVO_RFC_CAMPO = "El campo {campo} del RFC falta o no es válido"
+ARREGLO_RFC_ESTADO = "Escribe \"estado: borrador\" o \"estado: aprobado\""
+ARREGLO_RFC_FECHA = "Escribe \"fecha: AAAA-MM-DD\", con una fecha que exista"
+
+PREFIJOS_EN_RFC = ("NFR", "RES")
+PATRON_ID_COMO_PALABRA = r"(?<![\w-]){id}(?![\w-])"
+
+# Un cimiento por punto del diseño, en su orden.
+CIMIENTOS: Mapping[str, str] = {
+    "CIM-001": "Las reglas de negocio no dependen de la base de datos, el framework ni los servicios externos",
+    "CIM-002": "Los módulos tienen límites claros y dependencias en un solo sentido",
+    "CIM-003": "Las entradas se validan, los permisos se comprueban en el servidor y los secretos quedan fuera",
+    "CIM-004": "La base cambia con migraciones versionadas y las copias se prueban restaurándolas",
+    "CIM-005": "Los errores tienen un formato común y los registros no llevan datos personales",
+    "CIM-006": "Hay pruebas y revisión automática en cada cambio, y un entorno local reproducible",
+}
+# "No aplica" solo, sin la razón, no responde.
+PATRON_NO_APLICA_SIN_RAZON = r"(?i)^no aplica\s*:?\s*\.?$"
+
+PATRON_CITA_ADR = r"(?<![\w-])ADR-\d{3}(?![\w-])"
+PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?rfc\.md(?:#[^)]*)?\)"
+
+PATRON_SIN_DATOS = r"(?i)^no aplica\s*:\s*\S"
+DIAGRAMA_GENERAL = "general (flowchart) en README.md"
+DIAGRAMA_ERD = "de entidades (erDiagram) en modelo-de-datos.md"
+MOTIVO_ERD_SOBRAN = "en el ERD sobran {nombres}"
+MOTIVO_ERD_FALTAN = "en el ERD faltan {nombres}"
+SEPARADOR_MOTIVOS = "; "
+SEPARADOR_NOMBRES = ", "
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"

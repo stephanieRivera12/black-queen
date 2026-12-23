@@ -1,0 +1,104 @@
+---
+estado: aprobado
+fecha: 2026-12-22
+---
+
+# RFC — Recordatorios de pago por WhatsApp
+
+## Resumen
+
+Un negocio programa recordatorios de pago y sus clientes los reciben por WhatsApp. Es un monolito modular (ADR-001) sobre PostgreSQL (ADR-002), con un proceso web y otro de envío.
+
+## Restricciones
+
+| ID | Restricción | Origen | Tipo |
+|---|---|---|---|
+| RES-001 | Los mensajes van por el canal oficial de empresas de WhatsApp | PRD | obligatoria |
+
+## Arquitectura general
+
+El diagrama está en la [página de entrada](README.md#cómo-está-construido).
+
+| Módulo | Qué hace |
+|---|---|
+| Cuentas | Registro e inicio de sesión de cada negocio |
+| Clientes | Datos de cada cliente, si acepta mensajes y su borrado |
+| Recordatorios | Programar, cancelar, marcar el pago y consultar el estado |
+| WhatsApp | Único módulo que habla con el canal: envía y recibe |
+
+Las reglas de Clientes y Recordatorios no dependen de la web, de la base ni de WhatsApp. Llegan a ellos por abstracciones.
+
+## Tecnologías
+
+| Para qué | Qué usamos |
+|---|---|
+| Web y proceso de envío | TypeScript |
+| Datos y cola de envíos | PostgreSQL |
+| Mensajes | API oficial de WhatsApp para empresas |
+
+## Infraestructura y despliegue
+
+Una plataforma administrada corre la web y el proceso de envío como dos procesos. La base es un PostgreSQL administrado.
+
+Las migraciones se aplican antes de arrancar la versión nueva. Las copias de seguridad se guardan menos de 30 días y se prueban restaurándolas.
+
+## Rendimiento y disponibilidad
+
+| Requisito | Cómo se cumple | Cómo se mide |
+|---|---|---|
+| NFR-001 | Al recibir la solicitud se borran el cliente y sus recordatorios. Las copias caducan antes de 30 días | Días entre la solicitud y la desaparición en la base y en las copias: máximo 30 |
+| NFR-002 | El proceso de envío revisa cada pocos minutos lo pendiente y reintenta una vez lo que falla | Recordatorios enviados en su día entre los programados para ese día: 99 % o más |
+| NFR-003 | Toda consulta se limita al negocio que inició sesión, en el servidor | Pruebas con dos negocios en cada cambio: cero datos cruzados |
+
+## Observabilidad
+
+Cada envío queda registrado con su identificador, su resultado y su hora, sin nombre ni teléfono.
+
+Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes que fallan (máximo 5 %) y clientes que piden no recibir más (máximo 3 %). Si el proceso de envío se detiene, se avisa a quien mantiene el producto.
+
+## Cimientos
+
+| ID | Cimiento | Cómo se cumple aquí |
+|---|---|---|
+| CIM-001 | Reglas de negocio independientes | Clientes y Recordatorios usan la base y WhatsApp por abstracciones |
+| CIM-002 | Límites claros entre módulos | La web y el envío usan los módulos; los módulos no dependen de ellos |
+| CIM-003 | Entradas, permisos y secretos | Se valida en el servidor y las claves van en variables de entorno. Ver [seguridad](seguridad.md) |
+| CIM-004 | Migraciones y copias | Migraciones versionadas; copias que se prueban restaurándolas |
+| CIM-005 | Errores y registros | Formato común de [contratos](contratos.md); registros sin datos personales |
+| CIM-006 | Pruebas y entorno local | Pruebas y revisión automática en cada cambio; entorno local con PostgreSQL y un WhatsApp simulado |
+
+## Cómo crece
+
+| Qué se queda corto | Qué medida lo avisa | Siguiente paso |
+|---|---|---|
+| El proceso de envío | Los envíos en su día bajan del 99 % | Darle su propio despliegue y correr más de una copia |
+| La tabla como cola | Lo pendiente se acumula y la base responde más lento | Añadir un sistema de colas aparte |
+| Las consultas de estado | La lista de recordatorios tarda en abrir | Revisar índices antes de pensar en una caché |
+
+## Decisiones
+
+- [ADR-001](adr/ADR-001-monolito-modular.md): monolito modular.
+- [ADR-002](adr/ADR-002-postgresql.md): PostgreSQL.
+- Lenguaje: TypeScript para la web y para el proceso de envío.
+- Inicio de sesión: correo y contraseña, una cuenta por negocio.
+- WhatsApp: API oficial para empresas, sin intermediario.
+- Cola de envíos: la tabla de recordatorios, sin sistema aparte.
+- Caché: no se usa; con pocos negocios, la base responde sola.
+- Alojamiento: plataforma administrada, con dos procesos y PostgreSQL administrado.
+
+## Funcionalidades
+
+- Programar un recordatorio (US-001).
+- Enviar el recordatorio y avisar si falla (US-002).
+- Dejar de recibir mensajes (US-003).
+- Ver el estado de los recordatorios (US-004).
+- Registrar que un cliente pagó (US-005).
+
+## Supuestos
+
+- Los recordatorios salen a una misma hora del día, con la zona horaria del negocio.
+- El aviso de un envío fallido se ve en la lista de recordatorios de la web.
+- El cliente pide no recibir más mensajes respondiendo con una palabra fija, que el mensaje le indica.
+- El cliente pide el borrado de sus datos al negocio, y el negocio lo registra.
+- Sin esa solicitud, los datos se conservan mientras el negocio use el producto.
+- Cada negocio cobra en una sola moneda.
