@@ -102,7 +102,8 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - El cliente pide el borrado de sus datos al negocio, y el negocio lo registra.
 - Sin esa solicitud, los datos se conservan mientras el negocio use el producto.
 - Cada negocio cobra en una sola moneda.
-- Un cliente nuevo empieza sin aceptar mensajes. Pasa a aceptar cuando él mismo escribe al número que envía los avisos. Así, borrarlo y registrarlo de nuevo no anula su baja.
+- Al registrar un cliente, el negocio confirma que esa persona aceptó recibir mensajes.
+- Solo la baja del cliente apaga esa aceptación y el negocio no puede volver a encenderla. Si se borra y se registra de nuevo, hay que confirmarla otra vez.
 - Un teléfono no se repite entre los clientes de un mismo negocio.
 - El reintento único vale también cuando WhatsApp avisa que un mensaje enviado no llegó.
 - Si el envío se detiene, se avisa a quien mantiene el producto.

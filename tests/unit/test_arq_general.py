@@ -182,6 +182,37 @@ class GeneralesTest(unittest.TestCase):
                 texto = leer_ejemplo_arquitectura(archivo).replace(buscar, reemplazar)
                 self.assertEqual((), validar(generales(**{archivo: texto})))
 
+    def test_un_comentario_abierto_dentro_de_codigo_en_linea_no_esconde_nada(self):
+        for marca in ("`<!--`", "``<!-- ` ``"):
+            with self.subTest(marca):
+                texto = leer_ejemplo_arquitectura(RFC).replace(
+                    "## Resumen\n", f"## Resumen\n\nLos comentarios se abren con {marca}.\n", 1
+                ).replace("## Supuestos\n", "## Supuestos\n\n- web --> datos\n", 1)
+                self.assertEqual((), validar(generales(**{RFC: texto})))
+
+    def test_restricciones_admite_no_aplica_si_el_prd_no_define_res(self):
+        documentos = generales(**{RFC: rfc_sin_tabla_de_restricciones("No aplica: nada lo limita")})
+        for prd in (parsear("## 7. Requisitos\n"), None):
+            with self.subTest(prd=prd is not None):
+                self.assertEqual((), reglas_generales(documentos, prd, IDS_ADR))
+
+    def test_no_aplica_en_restricciones_no_vale_si_el_prd_define_res_o_falta_la_razon(self):
+        casos = (
+            ("No aplica: nada lo limita, ver RES-001", parsear(leer_ejemplo())),
+            ("No aplica:", parsear("## 7. Requisitos\n")),
+        )
+        for relleno, prd in casos:
+            with self.subTest(relleno):
+                texto = rfc_sin_tabla_de_restricciones(relleno)
+                esperado = [("AQR-01", Path(RFC), linea_de(texto, "## Restricciones"))]
+                self.assertEqual(esperado, hallados_en(reglas_generales(generales(**{RFC: texto}), prd, IDS_ADR)))
+
+
+def rfc_sin_tabla_de_restricciones(relleno):
+    antes, resto = leer_ejemplo_arquitectura(RFC).split("## Restricciones\n", 1)
+    _, despues = resto.split("## Arquitectura general", 1)
+    return f"{antes}## Restricciones\n\n{relleno}\n\n## Arquitectura general{despues}"
+
 
 SIN_DIBUJO = "```text"
 NOMBRES = frozenset({"Negocio", "Cliente", "Recordatorio"})

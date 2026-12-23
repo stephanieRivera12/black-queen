@@ -12,7 +12,8 @@ from arquitectura_validador.constantes import (
     COLUMNAS_CONSTRUIDO, COLUMNAS_RESTRICCIONES, ESTADOS_RFC, MOTIVO_ARCHIVO_VACIO, MOTIVO_RFC_CAMPO,
     MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, MOTIVO_SIN_TABLA_EN_SECCION, MOTIVO_TABLA_SIN_FILAS,
     MOTIVO_TIPO_RESTRICCION, PATRON_CITA_ADR, PATRON_ENLACE_A_ADR, PATRON_ENLACE_AL_RFC, PATRON_ID_COMO_PALABRA,
-    PATRON_SIN_DATOS, PATRON_SIN_RESPUESTA, PREFIJOS_EN_RFC, SECCION_CIMIENTOS, SECCION_CONSTRUIDO, SECCION_ENTIDADES,
+    PATRON_NO_APLICA_CON_RAZON, PATRON_SIN_RESPUESTA, PREFIJO_RESTRICCION, PREFIJOS_EN_RFC, SECCION_CIMIENTOS,
+    SECCION_CONSTRUIDO, SECCION_ENTIDADES,
     SECCION_RESTRICCIONES, SECCIONES_MODELO, SECCIONES_README, SECCIONES_RFC, SEPARADOR_COLUMNAS, SEPARADOR_ESTADOS,
     TABLAS_README, TABLAS_RFC, TIPOS_RESTRICCION,
 )
@@ -40,7 +41,7 @@ def reglas_generales(
     generales: Generales, prd: Optional[Documento], ids_adr: FrozenSet[IdPieza]
 ) -> Tuple[ErrorArq, ...]:
     return (
-        *_estructura(generales),
+        *_estructura(generales, prd),
         *_requisitos_sin_nombrar(generales.rfc, prd),
         *_cimientos_sin_respuesta(generales.rfc),
         *_partes_sin_respaldo(generales.readme, ids_adr),
@@ -56,18 +57,29 @@ def entidades_del_modelo(modelo: DocumentoArq) -> FrozenSet[NombreEntidad]:
 
 
 def modelo_sin_datos(modelo: DocumentoArq) -> bool:
-    """Entidades empieza por "No aplica: <razón>"."""
-    seccion = seccion_de(modelo, SECCION_ENTIDADES)
+    return _dice_no_aplica(modelo, SECCION_ENTIDADES)
+
+
+def _dice_no_aplica(documento: DocumentoArq, titulo: str) -> bool:
+    """La sección empieza por "No aplica: <razón>"."""
+    seccion = seccion_de(documento, titulo)
     cuerpo = seccion.cuerpo if seccion else ()
     primera = next((linea.texto.strip() for linea in cuerpo if linea.texto.strip()), CADENA_VACIA)
-    return re.match(PATRON_SIN_DATOS, sin_enfasis(primera)) is not None
+    return re.match(PATRON_NO_APLICA_CON_RAZON, sin_enfasis(primera)) is not None
 
 
-def _estructura(generales: Generales) -> Tuple[ErrorArq, ...]:
+def _tablas_del_rfc(rfc: DocumentoArq, prd: Optional[Documento]) -> Tuple[Tuple[str, Tuple[str, ...]], ...]:
+    """Sin ningún RES- en el PRD, Restricciones puede decir "No aplica" en lugar de su tabla."""
+    sin_restricciones = not _exigidos(prd, (PREFIJO_RESTRICCION,)) and _dice_no_aplica(rfc, SECCION_RESTRICCIONES)
+    exentas = (SECCION_RESTRICCIONES,) if sin_restricciones else ()
+    return tuple((titulo, columnas) for titulo, columnas in TABLAS_RFC if titulo not in exentas)
+
+
+def _estructura(generales: Generales, prd: Optional[Documento]) -> Tuple[ErrorArq, ...]:
     """AQR-01: secciones, tablas, encabezado del RFC y archivos libres."""
     con_secciones = (
         (generales.readme, SECCIONES_README, TABLAS_README),
-        (generales.rfc, SECCIONES_RFC, TABLAS_RFC),
+        (generales.rfc, SECCIONES_RFC, _tablas_del_rfc(generales.rfc, prd)),
         (generales.modelo, SECCIONES_MODELO, ()),
     )
     return (
@@ -144,16 +156,16 @@ def _requisitos_sin_nombrar(rfc: DocumentoArq, prd: Optional[Documento]) -> Iter
     texto = sin_enfasis(SEPARADOR_LINEAS.join(linea.texto for linea in rfc.visibles))
     return (
         error_arq(rfc.ruta, AQR_02, LINEA_INICIAL, id=identificador)
-        for identificador in _exigidos(prd)
+        for identificador in _exigidos(prd, PREFIJOS_EN_RFC)
         if not re.search(PATRON_ID_COMO_PALABRA.format(id=identificador), texto)
     )
 
 
-def _exigidos(prd: Optional[Documento]) -> Sequence[str]:
-    """Los NFR- y RES- del PRD, ordenados."""
+def _exigidos(prd: Optional[Documento], prefijos: Tuple[str, ...]) -> Sequence[str]:
+    """Los ids del PRD con esos prefijos, ordenados."""
     definidos = ids_definidos(prd) if prd else ()
     ids = ((identificador, IdPrd.desde_texto(identificador)) for identificador in definidos)
-    return sorted(identificador for identificador, leido in ids if leido and leido.prefijo in PREFIJOS_EN_RFC)
+    return sorted(identificador for identificador, leido in ids if leido and leido.prefijo in prefijos)
 
 
 def _cimientos_sin_respuesta(rfc: DocumentoArq) -> Iterator[ErrorArq]:

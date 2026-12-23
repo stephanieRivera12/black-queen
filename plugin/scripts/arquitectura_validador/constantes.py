@@ -34,7 +34,9 @@ PATRON_ETIQUETA_PRE = r"(?i)<pre(?=[\s/>]|$)"
 PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
 MARCA_CITA = ">"
 
-PATRON_COMENTARIO_HTML = r"(?s)<!--.*?-->"
+# Primero el código en línea, que no pasa de su párrafo: un `<!--` ahí dentro no abre un comentario.
+_CODIGO_EN_LINEA = r"(?<!`)(?P<marca>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=marca)(?!`)"
+PATRON_COMENTARIO_O_CODIGO = rf"(?s){_CODIGO_EN_LINEA}|<!--.*?-->"
 PATRON_TITULO = r"^\s*#{1,6}(?:\s|$)"
 # Rachas de `*` o `_` que abren o cierran: las de en medio de una palabra no se tocan.
 PATRON_ENFASIS = r"(?<![\w*])[*_]+|[*_]+(?![\w*])"
@@ -230,7 +232,8 @@ MOTIVO_RFC_CAMPO = "El campo {campo} del RFC falta o no es válido"
 ARREGLO_RFC_ESTADO = "Escribe \"estado: borrador\" o \"estado: aprobado\""
 ARREGLO_RFC_FECHA = "Escribe \"fecha: AAAA-MM-DD\", con una fecha que exista"
 
-PREFIJOS_EN_RFC = ("NFR", "RES")
+PREFIJO_RESTRICCION = "RES"
+PREFIJOS_EN_RFC = ("NFR", PREFIJO_RESTRICCION)
 PATRON_ID_COMO_PALABRA = r"(?<![\w-]){id}(?![\w-])"
 
 # Un cimiento por punto del diseño, en su orden.
@@ -251,7 +254,7 @@ _FIN_DE_ENLACE = r"""(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)"""
 PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?rfc\.md" + _FIN_DE_ENLACE
 PATRON_ENLACE_A_ADR = r"\]\((?:\./)?adr/(ADR-\d{3})-[^)#\s]*\.md" + _FIN_DE_ENLACE
 
-PATRON_SIN_DATOS = r"(?i)^no aplica\s*:\s*\S"
+PATRON_NO_APLICA_CON_RAZON = r"(?i)^no aplica\s*:\s*\S"
 DIAGRAMA_GENERAL = "general (flowchart) en README.md"
 DIAGRAMA_ERD = "de entidades (erDiagram) en modelo-de-datos.md"
 MOTIVO_ERD_SOBRAN = "en el ERD sobran {nombres}"

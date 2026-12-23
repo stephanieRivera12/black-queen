@@ -7,7 +7,7 @@ from typing import Callable, FrozenSet, Iterator, Mapping, Match, Optional, Sequ
 
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_COMENTARIO_HTML, PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
+    PATRON_COMENTARIO_O_CODIGO, PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
 )
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SEPARADOR_LISTA
@@ -51,8 +51,14 @@ def sin_enfasis(texto: str) -> str:
 def _sin_comentarios(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     """Los comentarios HTML cerrados en blanco, sin mover ninguna línea."""
     texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
-    limpio = re.sub(PATRON_COMENTARIO_HTML, lambda c: SEPARADOR_LINEAS * c.group().count(SEPARADOR_LINEAS), texto)
+    limpio = re.sub(PATRON_COMENTARIO_O_CODIGO, _en_blanco_si_es_comentario, texto)
     return tuple(Linea(linea.numero, resto) for linea, resto in zip(lineas, limpio.split(SEPARADOR_LINEAS)))
+
+
+def _en_blanco_si_es_comentario(hallado: Match[str]) -> str:
+    if hallado.group("marca"):
+        return hallado.group()
+    return SEPARADOR_LINEAS * hallado.group().count(SEPARADOR_LINEAS)
 
 
 def _escritas(lineas: Sequence[Linea], visibles: Sequence[Linea]) -> FrozenSet[int]:

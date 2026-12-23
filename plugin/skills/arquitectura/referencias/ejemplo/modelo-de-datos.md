@@ -24,7 +24,7 @@ Persona que debe un pago a un negocio.
 | negocio_id | Negocio al que pertenece |
 | nombre | Cómo lo llama el negocio |
 | telefono | Número de WhatsApp; no se repite dentro del negocio |
-| acepta_mensajes | Empieza en no. Pasa a sí cuando el cliente acepta y vuelve a no si pide la baja |
+| acepta_mensajes | Sí al registrarlo, cuando el negocio confirma que aceptó. Pasa a no si pide la baja |
 
 ### Recordatorio
 
@@ -89,7 +89,8 @@ stateDiagram-v2
 Reglas que siempre se cumplen:
 
 - La fecha de envío es futura al programar.
-- Un cliente nuevo no acepta mensajes hasta que él mismo lo confirma.
+- Para registrar un cliente, el negocio confirma que esa persona aceptó recibir mensajes.
+- Solo la baja del cliente apaga esa aceptación, y el negocio no puede volver a encenderla.
 - No se programa nada para un cliente que no acepta mensajes.
 - Un recordatorio no se envía dos veces con éxito.
 - Marcar un pago cancela los recordatorios pendientes de ese cliente.

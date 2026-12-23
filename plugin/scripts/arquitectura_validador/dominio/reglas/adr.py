@@ -6,10 +6,11 @@ from typing import Iterator, Mapping, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQD_01, AQD_02, AQD_03, ARREGLO_ADR_ESTADO, ARREGLO_ADR_FECHA, ARREGLO_ADR_SIN_CAMPO,
-    ARREGLO_ADR_SIN_SECCION, CAMPO_ESTADO_ADR, CAMPO_FECHA_ADR, CAMPO_ID, CAMPO_REEMPLAZA, CAMPO_REEMPLAZADO_POR,
+    ARREGLO_ADR_SIN_SECCION, ARREGLO_SECCION_VACIA, CAMPO_ESTADO_ADR, CAMPO_FECHA_ADR, CAMPO_ID, CAMPO_REEMPLAZA,
+    CAMPO_REEMPLAZADO_POR,
     CAMPOS_ADR, MOTIVO_ADR_SIN_CAMPO, MOTIVO_ADR_SIN_SECCION, MOTIVO_ADR_VALOR, MOTIVO_REEMPLAZADO_SIN_DESTINO,
     MOTIVO_REEMPLAZO_CICLO, MOTIVO_REEMPLAZO_INEXISTENTE, MOTIVO_REEMPLAZO_UN_SENTIDO, MOTIVO_SUCESOR_SIN_REEMPLAZO,
-    PATRON_ARCHIVO_ADR, SECCIONES_ADR, SEPARADOR_ESTADOS,
+    MOTIVO_SECCION_VACIA, PATRON_ARCHIVO_ADR, SECCIONES_ADR, SEPARADOR_ESTADOS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import linea_de_campo, lista_de, seccion_de, tiene_contenido
@@ -71,20 +72,15 @@ def _valores(adr: DocumentoArq) -> Iterator[ErrorArq]:
 
 
 def _secciones(adr: DocumentoArq) -> Iterator[ErrorArq]:
-    return (
-        error_arq(
-            adr.ruta, AQD_01, LINEA_INICIAL,
-            motivo=MOTIVO_ADR_SIN_SECCION.format(seccion=seccion),
-            arreglo=ARREGLO_ADR_SIN_SECCION.format(seccion=seccion),
-        )
-        for seccion in SECCIONES_ADR
-        if not _completa(adr, seccion)
-    )
-
-
-def _completa(adr: DocumentoArq, titulo: str) -> bool:
-    seccion = seccion_de(adr, titulo)
-    return seccion is not None and tiene_contenido(adr, seccion)
+    for titulo in SECCIONES_ADR:
+        seccion = seccion_de(adr, titulo)
+        if seccion is None:
+            motivo = MOTIVO_ADR_SIN_SECCION.format(seccion=titulo)
+            arreglo = ARREGLO_ADR_SIN_SECCION.format(seccion=titulo)
+            yield error_arq(adr.ruta, AQD_01, LINEA_INICIAL, motivo=motivo, arreglo=arreglo)
+        elif not tiene_contenido(adr, seccion):
+            motivo = MOTIVO_SECCION_VACIA.format(seccion=titulo)
+            yield error_arq(adr.ruta, AQD_01, seccion.linea, motivo=motivo, arreglo=ARREGLO_SECCION_VACIA)
 
 
 def _nombre(adr: DocumentoArq) -> Iterator[ErrorArq]:
