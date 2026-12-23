@@ -129,6 +129,54 @@ ARREGLO_DELIMITADORES = "Ciérralo o pon el texto entre comillas"
 MOTIVO_LLAVES = "Las llaves de los bloques no cuadran"
 ARREGLO_LLAVES = "Cierra cada { con su } en una línea aparte"
 
+CAMPO_UX = "ux"
+CAMPO_VERSION_PRD = "version_prd"
+UX_SIN_INTERFAZ = "sin-interfaz"
+SEPARADOR_CAMPO = ":"
+MOTIVO_UX_AUSENTE = "A entrada.md le falta el campo ux"
+ARREGLO_UX_AUSENTE = "Añade \"ux: docs/ux/<nombre>\" o \"ux: sin-interfaz\""
+MOTIVO_VERSION_INVALIDA = "entrada.md no tiene un version_prd válido"
+ARREGLO_VERSION_INVALIDA = "Añade \"version_prd: N\" con la versión del PRD, un número desde 1"
+
+CAMPO_ID = "id"
+CAMPO_ESTADO_ADR = "estado"
+CAMPO_FECHA_ADR = "fecha"
+CAMPO_DECIDIO = "decidio"
+CAMPO_RESPONDE_A = "responde_a"
+CAMPO_REEMPLAZA = "reemplaza"
+CAMPO_REEMPLAZADO_POR = "reemplazado_por"
+CAMPOS_ADR = (CAMPO_ID, CAMPO_ESTADO_ADR, CAMPO_FECHA_ADR, CAMPO_DECIDIO, CAMPO_RESPONDE_A)
+SECCIONES_ADR = ("Contexto", "Opciones", "Decisión", "Qué cambia para el producto", "Consecuencias")
+PATRON_ARCHIVO_ADR = r"^(ADR-\d{3})-.+\.md$"
+
+MOTIVO_ADR_SIN_CAMPO = "Al ADR le falta el campo {campo}"
+ARREGLO_ADR_SIN_CAMPO = "Añade \"{campo}: ...\" al frontmatter"
+MOTIVO_ADR_SIN_SECCION = "Al ADR le falta la sección \"{seccion}\""
+ARREGLO_ADR_SIN_SECCION = "Añade \"## {seccion}\""
+MOTIVO_ADR_VALOR = "El campo {campo} del ADR tiene el valor \"{valor}\", que no es válido"
+ARREGLO_ADR_ESTADO = "Usa uno de: {permitidos}"
+ARREGLO_ADR_FECHA = "Escribe la fecha como AAAA-MM-DD, y que exista"
+SEPARADOR_ESTADOS = ", "
+MOTIVO_REEMPLAZO_INEXISTENTE = "{campo} nombra {destino}, que no existe"
+MOTIVO_REEMPLAZO_UN_SENTIDO = "{campo} nombra {destino}, pero {destino} no enlaza de vuelta"
+MOTIVO_REEMPLAZADO_SIN_DESTINO = "El ADR está reemplazado y no dice cuál lo reemplaza"
+MOTIVO_REEMPLAZO_CICLO = "La cadena de reemplazos de {id} vuelve a {id}"
+
+COLUMNA_ESTADO_DECISION = "Estado"
+COLUMNA_RESULTADO = "Resultado"
+COLUMNAS_DECISIONES = (
+    "ID", "Tema", "Por qué hace falta", COLUMNA_ESTADO_DECISION, "Decidió", COLUMNA_RESULTADO,
+)
+# Celdas que se leen como "todavía sin resultado".
+SIN_RESULTADO = ("", "-", "—")
+MOTIVO_SIN_TABLA = "decisiones.md no tiene su tabla de decisiones"
+ARREGLO_SIN_TABLA = "Añade una tabla con las columnas {columnas}"
+MOTIVO_ESTADO_DECISION = "El estado \"{valor}\" de la decisión no es válido"
+ARREGLO_ESTADO_DECISION = "Usa uno de: {permitidos}"
+MOTIVO_SIN_RESULTADO = "La decisión está decidida y no tiene resultado"
+ARREGLO_SIN_RESULTADO = "Escribe en Resultado el ADR-NNN o la decisión en una línea"
+SEPARADOR_COLUMNAS = " | "
+
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"
 AQE_03 = "AQE-03"

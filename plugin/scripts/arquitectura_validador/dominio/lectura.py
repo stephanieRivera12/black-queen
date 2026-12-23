@@ -7,10 +7,10 @@ from typing import Callable, Iterator, Mapping, Match, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN,
+    PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, SEPARADOR_CAMPO,
 )
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
-from prd_validador.constantes import CADENA_VACIA, SEPARADOR_LINEAS, SEPARADOR_LISTA
+from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_LINEAS, SEPARADOR_LISTA
 from prd_validador.dominio.markdown import parsear, secciones_tituladas
 from prd_validador.dominio.tipos import Linea
 from ux_validador.constantes import SEPARADOR_CRLF
@@ -25,6 +25,19 @@ def leer_documento(ruta: Path, texto: str) -> DocumentoArq:
 def lista_de(campos: Mapping[str, str], campo: str) -> Tuple[str, ...]:
     partes = (parte.strip() for parte in campos.get(campo, CADENA_VACIA).split(SEPARADOR_LISTA))
     return tuple(parte for parte in partes if parte)
+
+
+def linea_de_campo(documento: DocumentoArq, campo: str) -> int:
+    """La línea del encabezado donde está `campo`; la primera si no está."""
+    if campo not in documento.campos:
+        return LINEA_INICIAL
+    # El encabezado va primero: la primera coincidencia es la suya.
+    return next(linea.numero for linea in documento.lineas if _clave(linea) == campo)
+
+
+def _clave(linea: Linea) -> str:
+    """Como la lee el encabezado: lo que va antes de los dos puntos, sin espacios."""
+    return linea.texto.partition(SEPARADOR_CAMPO)[0].strip()
 
 
 # Devuelve la apertura de cerca de una línea, si la hay.
