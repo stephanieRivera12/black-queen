@@ -75,6 +75,9 @@ PRD_CON_CIFRA_INVENTADA = PRD_BUENO + "Los clientes reciben 120 llamadas por dí
 PRD_SIN_LOS_40_AUTOS = "version: 1\nSe atiende a los clientes del taller.\n"
 FLAGS_JS_A_PYTHON = {"m": re.MULTILINE, "i": re.IGNORECASE}
 PATRON_FLAGS = re.compile(r'^flags: "(\w*)"$', re.MULTILINE)
+PATRON_ENTRADA = re.compile(r"^input_match: '(.*)'$", re.MULTILINE)
+# `(?m)` o `(?i:...)`: Python los admite y el RegExp de JavaScript de la herramienta no.
+PATRON_MODIFICADOR_EN_LINEA = re.compile(r"\(\?[a-zA-Z-]+[):]")
 
 
 def carpetas_de_casos(carpeta):
@@ -107,7 +110,26 @@ def rubricas_llm():
     ]
 
 
+def patrones_de(ruta):
+    """Lo que la herramienta compila de un grader: el cuerpo de un regex y los `input_match`."""
+    cabecera, cuerpo = partir(ruta)
+    cuerpos = [cuerpo.strip()] if "type: regex" in cabecera else []
+    return cuerpos + PATRON_ENTRADA.findall(cabecera)
+
+
 class TestEvals(unittest.TestCase):
+    def test_ningun_patron_usa_modificadores_en_linea(self):
+        for ruta in sorted(CARPETA_EVALS.glob(f"**/{NOMBRE_GRADERS}/*.md")):
+            for patron in patrones_de(ruta):
+                with self.subTest(grader=ruta.relative_to(CARPETA_EVALS).as_posix()):
+                    self.assertNotRegex(patron, PATRON_MODIFICADOR_EN_LINEA)
+
+    def test_reconoce_los_modificadores_en_linea_y_no_los_grupos(self):
+        for patron in ("(?m)^a", "(?i)a", "x(?i:a)", "(?-i:a)"):
+            self.assertRegex(patron, PATRON_MODIFICADOR_EN_LINEA)
+        for patron in ("(?:a)", "(?=a)", "(?!a)", "(?<=a)", "(?<!a)", "(?<n>a)", r"\(a\)?"):
+            self.assertNotRegex(patron, PATRON_MODIFICADOR_EN_LINEA)
+
     def test_carpetas_de_casos_ignora_ocultas_y_resultados(self):
         with tempfile.TemporaryDirectory() as temporal:
             raiz = Path(temporal)
@@ -480,7 +502,7 @@ def validar_con(proyecto, script, ruta):
 
 def patron_de_entrada(caso, nombre):
     cabecera = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / f"{nombre}.md")[0]
-    return re.search(r"^input_match: '(.*)'$", cabecera, re.MULTILINE).group(1)
+    return PATRON_ENTRADA.search(cabecera).group(1)
 
 
 def llamada_write(ruta, contenido):

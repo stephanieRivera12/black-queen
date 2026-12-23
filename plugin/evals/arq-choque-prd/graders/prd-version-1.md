@@ -3,8 +3,8 @@ type: regex
 target:
   source: file
   path: docs/prd/taller/prd.md
-flags: ""
+flags: "m"
 match: contains
 ---
 
-(?m)^version: 1\s*$
+^version: 1\s*$
