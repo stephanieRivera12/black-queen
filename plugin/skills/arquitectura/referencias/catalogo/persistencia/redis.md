@@ -5,7 +5,7 @@ revisado: 2026-12-23
 ---
 
 ## En una frase
-Almacén en memoria de claves y estructuras, usado sobre todo como caché delante de la base principal.
+Almacén en memoria que sirve de base, caché, transmisión o mensajería; aquí se propone sobre todo como caché delante de la base principal.
 
 ## Conviene cuando
 - Forma de datos: valores sueltos por clave: sesiones, contadores, resultados ya calculados.

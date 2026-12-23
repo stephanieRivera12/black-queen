@@ -13,7 +13,7 @@ Plataforma administrada, como Render, que construye y mantiene encendidos progra
 - Hay procesos que deben seguir corriendo.
 
 ## No conviene cuando
-- Un sitio solo de archivos estáticos: sobra un proceso encendido.
+- Un sitio solo de archivos estáticos no necesita un programa encendido: se publica como sitio estático (la plataforma puede ofrecerlo) o en `alojamiento/cloudflare.md`.
 - Se necesitan redes, permisos o servicios que solo una nube grande ofrece.
 
 ## Qué cuesta
@@ -36,5 +36,6 @@ Plataforma administrada, como Render, que construye y mantiene encendidos progra
 ## Fuentes
 - Render, Web Services: https://render.com/docs/web-services (consultado el 2026-12-23)
 - Render, Background Workers: https://render.com/docs/background-workers (consultado el 2026-12-23)
+- Render, Static Sites: https://render.com/docs/static-sites (consultado el 2026-12-23)
 - The Twelve-Factor App, Processes: https://12factor.net/processes (consultado el 2026-12-23)
 - Docker, What is a container?: https://docs.docker.com/learn/content/what-is-a-container/ (consultado el 2026-12-23)

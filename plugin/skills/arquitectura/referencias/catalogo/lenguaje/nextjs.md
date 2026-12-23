@@ -29,7 +29,7 @@ Framework de React donde las pantallas y la parte de servidor viven en un mismo 
 - Aviso: una tarea tarda demasiado dentro de un pedido. Siguiente paso: sacarla a una cola con un proceso aparte.
 
 ## Combina con
-- `alojamiento/vercel.md`: publicación sin configurar servidores, si no hay procesos que sigan corriendo.
+- `alojamiento/vercel.md`: publicación sin configurar servidores; si hace falta un proceso continuo, revisar en la ficha qué está en beta.
 - `alojamiento/contenedores.md`: cuando se necesita además un proceso trabajador.
 - `persistencia/postgresql.md`: se consulta desde el servidor.
 

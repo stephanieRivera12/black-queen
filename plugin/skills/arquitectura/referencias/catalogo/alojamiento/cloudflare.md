@@ -8,14 +8,13 @@ revisado: 2026-12-23
 Red mundial que sirve sitios y ejecuta código pequeño (Workers) cerca de quien visita, con bases propias como D1.
 
 ## Conviene cuando
-- Sitios mayormente estáticos o de contenido con lectores en muchos lugares.
+- Sitios estáticos o de contenido, con lectores cerca o lejos.
 - Pedidos cortos que sobre todo esperan a otros servicios.
 - Datos pequeños que caben en D1, con la semántica de SQLite.
 
 ## No conviene cuando
-- El código necesita partes de Node que Workers no cubre.
-- Hay cálculo largo: cada ejecución tiene un tope de procesador.
-- La normativa exige que el código y los datos se procesen en una región concreta y no se ha comprobado cómo lograrlo.
+- El código necesita partes de Node que Workers no cubre o hace cálculo largo, y no se quiere sumar Containers, otro producto aparte.
+- La normativa exige fijar la región donde corre el código: es un complemento para clientes de empresa. Los datos de D1 sí permiten fijar jurisdicción.
 
 ## Qué cuesta
 - Te ata: el entorno de Workers y sus servicios propios, como D1.
@@ -24,7 +23,7 @@ Red mundial que sirve sitios y ejecuta código pequeño (Workers) cerca de quien
 ## Hasta dónde escala y qué se cambia después
 - El código corre en su red global sin elegir servidores.
 - La memoria entre pedidos no es fiable: el estado va a un servicio de almacenamiento.
-- Aviso: se agota el tiempo de procesador. Siguiente paso: mover ese trabajo a otro sitio.
+- Aviso: se agota el tiempo de procesador. Siguiente paso: mover ese trabajo a Containers.
 
 ## Combina con
 - `lenguaje/astro.md`.
@@ -40,3 +39,8 @@ Red mundial que sirve sitios y ejecuta código pequeño (Workers) cerca de quien
 - Cloudflare, Node.js compatibility: https://developers.cloudflare.com/workers/runtime-apis/nodejs/ (consultado el 2026-12-23)
 - Cloudflare, Workers limits: https://developers.cloudflare.com/workers/platform/limits/ (consultado el 2026-12-23)
 - Cloudflare, D1: https://developers.cloudflare.com/d1/ (consultado el 2026-12-23)
+- Cloudflare, D1 data location: https://developers.cloudflare.com/d1/configuration/data-location/ (consultado el 2026-12-23)
+- Cloudflare, Static Assets: https://developers.cloudflare.com/workers/static-assets/ (consultado el 2026-12-23)
+- Cloudflare, Containers: https://developers.cloudflare.com/containers/ (consultado el 2026-12-23)
+- Cloudflare, Data Localization Suite: https://developers.cloudflare.com/data-localization/ (consultado el 2026-12-23)
+- Cloudflare, Regional Services: https://developers.cloudflare.com/data-localization/regional-services/ (consultado el 2026-12-23)

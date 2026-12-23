@@ -164,7 +164,8 @@ class IndiceTest(unittest.TestCase):
                     frozenset(re.findall(PATRON_RUTA_FICHA, fila.celdas[COLUMNA_CANDIDATAS]))
                     for fila in self.tabla(titulo, COLUMNAS_GRUPO).filas
                 }
-                self.assertGreaterEqual(len(elecciones), MIN_ELECCIONES_DISTINTAS)
+                # Una fila sin ficha no es una elección del catálogo.
+                self.assertGreaterEqual(len(elecciones - {frozenset()}), MIN_ELECCIONES_DISTINTAS)
 
     def test_toda_ficha_nombrada_existe(self):
         for titulo, _ in GRUPOS.values():

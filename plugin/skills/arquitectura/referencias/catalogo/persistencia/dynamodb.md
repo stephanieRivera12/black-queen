@@ -9,7 +9,7 @@ Base clave-valor y de documentos de AWS, sin servidores que administrar, diseña
 
 ## Conviene cuando
 - Forma de datos: elementos que se piden por clave, con pocas consultas conocidas de antemano.
-- Consistencia: las lecturas pueden ir atrasadas por defecto; se puede pedir lectura fuerte en la tabla.
+- Consistencia: transacciones de todo o nada entre varios elementos y tablas; las lecturas pueden ir atrasadas por defecto y en la tabla se puede pedir lectura fuerte.
 - Picos grandes e irregulares en un producto que ya vive en AWS.
 
 ## No conviene cuando
@@ -36,5 +36,6 @@ Base clave-valor y de documentos de AWS, sin servidores que administrar, diseña
 
 ## Fuentes
 - AWS, What is Amazon DynamoDB?: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html (consultado el 2026-12-23)
+- AWS, DynamoDB transactions: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html (consultado el 2026-12-23)
 - AWS, DynamoDB read consistency: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html (consultado el 2026-12-23)
 - AWS, NoSQL design for DynamoDB: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-general-nosql-design.html (consultado el 2026-12-23)

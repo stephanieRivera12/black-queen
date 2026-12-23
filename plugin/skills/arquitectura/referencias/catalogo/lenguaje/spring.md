@@ -11,6 +11,7 @@ Spring Boot arma aplicaciones de la máquina virtual de Java que arrancan solas,
 - El equipo sabe Java o Kotlin, o la organización ya opera esa plataforma.
 - Hay reglas y transacciones en varios pasos: el framework las maneja de forma declarada.
 - Hay que integrarse con bibliotecas o sistemas que ya son de Java.
+- Cambios en vivo, con WebSocket.
 
 ## No conviene cuando
 - Un prototipo o una web sencilla hecha por alguien que no conoce Java: hay mucho que aprender.
@@ -36,4 +37,5 @@ Spring Boot arma aplicaciones de la máquina virtual de Java que arrancan solas,
 ## Fuentes
 - Spring, Spring Boot: https://spring.io/projects/spring-boot/ (consultado el 2026-12-23)
 - Spring Framework, Transaction Management: https://docs.spring.io/spring-framework/reference/data-access/transaction.html (consultado el 2026-12-23)
+- Spring Framework, WebSockets: https://docs.spring.io/spring-framework/reference/web/websocket.html (consultado el 2026-12-23)
 - Spring Boot, Kotlin Support: https://docs.spring.io/spring-boot/reference/features/kotlin.html (consultado el 2026-12-23)

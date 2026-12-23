@@ -19,7 +19,7 @@ Un programa de Node que solo expone una API, en el mismo lenguaje que el navegad
 - El equipo espera que el framework traiga cuentas, panel de administración y acceso a datos resueltos.
 
 ## Qué cuesta
-- Elegir y unir aparte el framework web (por ejemplo, Fastify), la validación y el acceso a datos.
+- Elegir y unir aparte el framework web y el acceso a datos; algunos, como Fastify, ya traen validación por esquema.
 - No bloquear el hilo principal es responsabilidad de quien programa.
 
 ## Hasta dónde escala y qué se cambia después
@@ -40,4 +40,4 @@ Un programa de Node que solo expone una API, en el mismo lenguaje que el navegad
 ## Fuentes
 - Node.js, Introduction to Node.js: https://nodejs.org/learn/getting-started/introduction-to-nodejs (consultado el 2026-12-23)
 - Node.js, Don't Block the Event Loop: https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop (consultado el 2026-12-23)
-- Fastify, documentación: https://fastify.dev/docs/latest/ (consultado el 2026-12-23)
+- Fastify, Validation and Serialization: https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/ (consultado el 2026-12-23)

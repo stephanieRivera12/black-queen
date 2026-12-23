@@ -13,7 +13,7 @@ Base de datos relacional con transacciones, relaciones que la propia base hace c
 - Todavía no se sabe qué preguntas se le harán a los datos.
 
 ## No conviene cuando
-- La aplicación va entera en un dispositivo o en un solo programa sin quien administre.
+- La aplicación va entera en un dispositivo, o nadie puede operar un servidor y tampoco habrá uno administrado.
 - Solo se guarda y se lee por una clave, con picos que un solo servidor no aguanta.
 
 ## Qué cuesta
@@ -23,7 +23,7 @@ Base de datos relacional con transacciones, relaciones que la propia base hace c
 ## Hasta dónde escala y qué se cambia después
 - Aviso: se agotan las conexiones, típico con funciones. Siguiente paso: un reparto de conexiones delante.
 - Aviso: una consulta de texto se vuelve lenta. Siguiente paso: índices y la búsqueda de texto incluida.
-- Siempre: copias de seguridad que se prueban restaurando.
+- Siempre: copias de seguridad; los cimientos del proyecto piden además probarlas restaurando.
 
 ## Combina con
 - `lenguaje/django.md` y los demás frameworks de servidor.
