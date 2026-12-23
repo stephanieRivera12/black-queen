@@ -1,6 +1,7 @@
 """Constantes del paquete arquitectura_validador."""
 from __future__ import annotations
 
+import re
 from typing import Mapping
 
 FASE_GENERAL = "general"
@@ -138,6 +139,13 @@ ARREGLO_DELIMITADORES = "Ciérralo o pon el texto entre comillas"
 MOTIVO_LLAVES = "Las llaves de los bloques no cuadran"
 ARREGLO_LLAVES = "Cierra cada { con su } en una línea aparte"
 
+ARCHIVO_README = "README.md"
+ARCHIVO_RFC = "rfc.md"
+ARCHIVO_FICHA = "ficha.md"
+
+# El mismo límite para toda cita: un ID más largo o pegado a un guion no es una cita.
+_FORMA_DE_CITA = r"(?<![\w-])((?:{prefijos})-\d{{3}})(?![\w-])"
+
 CAMPO_UX = "ux"
 CAMPO_VERSION_PRD = "version_prd"
 UX_SIN_INTERFAZ = "sin-interfaz"
@@ -249,10 +257,10 @@ CIMIENTOS: Mapping[str, str] = {
 # Una evasiva no responde: nada, rayas, N/A, TBD o "No aplica" sin la razón.
 PATRON_SIN_RESPUESTA = r"(?i)^(?:no aplica|n/a|tbd)?[\s:.—–-]*$"
 
-PATRON_CITA_ADR = r"(?<![\w-])ADR-\d{3}(?![\w-])"
+PATRON_CITA_ADR = _FORMA_DE_CITA.format(prefijos="ADR")
 # El resto de un destino: ancla y título, los dos opcionales.
 _FIN_DE_ENLACE = r"""(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)"""
-PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?rfc\.md" + _FIN_DE_ENLACE
+PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?" + re.escape(ARCHIVO_RFC) + _FIN_DE_ENLACE
 PATRON_ENLACE_A_ADR = r"\]\((?:\./)?adr/(ADR-\d{3})-[^)#\s]*\.md" + _FIN_DE_ENLACE
 
 PATRON_NO_APLICA_CON_RAZON = r"(?i)^no aplica\s*:\s*\S"
@@ -285,20 +293,28 @@ TIPO_ENTIDAD = "la entidad"
 MOTIVO_FICHA_SIN_CAMPO = "A la ficha le falta el campo {campo}"
 ARREGLO_FICHA_SIN_CAMPO = "Añade \"{campo}: ...\" al frontmatter"
 MOTIVO_FICHA_ESTADO = "El estado \"{valor}\" de la ficha no es válido"
+MOTIVO_FICHA_VALOR = "El campo {campo} de la ficha tiene \"{valor}\", que no es válido"
+# (campo, forma de cada elemento, cómo arreglarlo)
+FORMAS_DE_FICHA = (
+    (CAMPO_CUBRE, r"(?:US|FR|T)-\d{3}", "Usa IDs US-NNN, FR-NNN o T-NNN separados por comas"),
+    (CAMPO_ADR, r"ADR-\d{3}", "Usa IDs ADR-NNN separados por comas"),
+)
 MOTIVO_FICHA_ID = "El id {id} no coincide con el de la carpeta de la ficha"
 ARREGLO_FICHA_ID = "Guarda la ficha en funcionalidades/{id}-<titulo>/ficha.md o corrige el id"
 MOTIVO_FICHA_REPETIDA = "El id {id} está repetido en otra ficha"
 ARREGLO_FICHA_REPETIDA = "Usa un id único"
 
 # Los documentos que cuentan lo que hoy vale: no pueden apoyarse en un ADR reemplazado.
-ARCHIVOS_SIN_ADR_REEMPLAZADO = ("README.md", "rfc.md", "ficha.md")
+ARCHIVOS_SIN_ADR_REEMPLAZADO = (ARCHIVO_README, ARCHIVO_RFC, ARCHIVO_FICHA)
 MOTIVO_CITA_INEXISTENTE = "Cita {id}, que no existe"
 ARREGLO_CITA_INEXISTENTE = "Corrige el ID o crea la pieza"
 MOTIVO_CITA_REEMPLAZADA = "Cita {id}, que está reemplazado"
 ARREGLO_CITA_REEMPLAZADA = "Cita {vigente}, que es el vigente"
 ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigente"
 
-PATRON_CITA = r"(?<![\w-])((?:ADR|F|US|FR|NFR|RES|T)-\d{3})(?![\w-])"
+# Lo que hay en una URL es de otro sitio, no de esta carpeta.
+PATRON_URL = r"(?i)https?://[^\s<>\]|\"'`]+"
+PATRON_CITA = _FORMA_DE_CITA.format(prefijos="ADR|F|US|FR|NFR|RES|T")
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"

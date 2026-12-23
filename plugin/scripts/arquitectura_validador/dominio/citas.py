@@ -6,12 +6,13 @@ from typing import FrozenSet, Iterator, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQR_05, ARCHIVOS_SIN_ADR_REEMPLAZADO, ARREGLO_CITA_INEXISTENTE, ARREGLO_CITA_REEMPLAZADA,
-    ARREGLO_CITA_SIN_VIGENTE, CAMPO_ESTADO_ADR, MOTIVO_CITA_INEXISTENTE, MOTIVO_CITA_REEMPLAZADA, PATRON_CITA,
+    ARREGLO_CITA_SIN_VIGENTE, CAMPO_ESTADO_ADR, MOTIVO_CITA_INEXISTENTE, MOTIVO_CITA_REEMPLAZADA, PATRON_CITA, PATRON_URL,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import id_de, sin_enfasis
 from arquitectura_validador.dominio.reglas.adr import vigente
 from arquitectura_validador.dominio.tipos import DocumentoArq, EstadoAdr, IdPieza
+from prd_validador.constantes import CADENA_VACIA
 
 
 def citas(documento: DocumentoArq) -> Tuple[Tuple[IdPieza, int], ...]:
@@ -19,8 +20,13 @@ def citas(documento: DocumentoArq) -> Tuple[Tuple[IdPieza, int], ...]:
     return tuple(
         (IdPieza(identificador), linea.numero)
         for linea in documento.visibles
-        for identificador in re.findall(PATRON_CITA, sin_enfasis(linea.texto))
+        for identificador in re.findall(PATRON_CITA, _sin_urls(linea.texto))
     )
+
+
+def _sin_urls(texto: str) -> str:
+    """El texto sin URLs ni énfasis, donde se buscan las citas."""
+    return sin_enfasis(re.sub(PATRON_URL, CADENA_VACIA, texto))
 
 
 def reglas_citas(

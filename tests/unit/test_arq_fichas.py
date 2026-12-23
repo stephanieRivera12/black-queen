@@ -44,7 +44,7 @@ class Ejemplo:
         piezas = (pieza.campos["id"] for pieza in (*self.adrs, *self.fichas) if "id" in pieza.campos)
         self.ids = frozenset((*ids_definidos(prd), *piezas))
         entidades = entidades_del_modelo(documento(MODELO, textos.get(MODELO)))
-        self.contexto = Contexto(self.ids, entidades, PANTALLAS.__contains__)
+        self.contexto = Contexto(entidades, PANTALLAS.__contains__)
 
     def errores(self):
         return (
@@ -91,9 +91,13 @@ class CitasTest(unittest.TestCase):
             citas(leer_documento(RUTA, texto)),
         )
 
-    def test_el_destino_de_un_enlace_no_es_otra_cita(self):
-        documento = leer_documento(RUTA, "[ficha](funcionalidades/F-001-alta/ficha.md)")
-        self.assertEqual((), citas(documento))
+    def test_en_un_enlace_relativo_el_id_cuenta_salvo_que_sea_parte_de_un_nombre_con_guion(self):
+        texto = "[a](x/F-001/ficha.md)\n[b](adr/ADR-001.md)\n[c](funcionalidades/F-002-alta/ficha.md)"
+        self.assertEqual((("F-001", 1), ("ADR-001", 2)), citas(leer_documento(RUTA, texto)))
+
+    def test_un_id_dentro_de_una_url_no_es_una_cita(self):
+        texto = "[FR-001](https://x.com/issues/F-001), <HTTP://x.com/ADR-009> y http://x.com/a_(1)/T-800\nUS-001"
+        self.assertEqual((("FR-001", 1), ("US-001", 2)), citas(leer_documento(RUTA, texto)))
 
 
 class FichasTest(unittest.TestCase):
@@ -142,6 +146,25 @@ class FichasTest(unittest.TestCase):
         texto, ejemplo = mutado(FICHA_PROGRAMAR, "estado: aprobado", "estado: listo")
         self.assertEqual([("AQF-01", Path(FICHA_PROGRAMAR), 3)], hallados_en(ejemplo.errores()))
 
+    def test_cubre_y_adr_solo_admiten_ids_de_su_tipo(self):
+        casos = (
+            ("cubre: US-001, FR-001", "cubre: US-001, FR-001, NFR-001", "cubre:"),
+            ("cubre: US-001, FR-001", "cubre: US-001 y FR-001", "cubre:"),
+            ("cubre: US-001, FR-001", "cubre: US-001, FR-001, US-1", "cubre:"),
+            ("adr: ADR-001, ADR-002", "adr: ADR-001, ADR-9", "adr:"),
+            ("adr: ADR-001, ADR-002", "adr: postgres", "adr:"),
+            ("adr: ADR-001, ADR-002", "adr: ADR-001 y ADR-002", "adr:"),
+        )
+        for buscar, reemplazar, marca in casos:
+            with self.subTest(reemplazar):
+                texto = aplicar(leer_ejemplo_arquitectura(FICHA_PROGRAMAR), Mutacion(buscar, reemplazar))
+                errores = reglas_fichas((documento(FICHA_PROGRAMAR, texto),), Ejemplo().contexto)
+                self.assertEqual([("AQF-01", Path(FICHA_PROGRAMAR), linea_de(texto, marca))], hallados_en(errores))
+
+    def test_cubre_admite_tareas(self):
+        texto = aplicar(leer_ejemplo_arquitectura(FICHA_PROGRAMAR), Mutacion("cubre: US-001", "cubre: T-001, US-001"))
+        self.assertEqual((), reglas_fichas((documento(FICHA_PROGRAMAR, texto),), Ejemplo().contexto))
+
     def test_pantallas_adr_y_entidades_pueden_quedar_vacios(self):
         for linea in ("pantallas: inicio.html", "adr: ADR-001, ADR-002", "entidades: Negocio, Cliente, Recordatorio"):
             with self.subTest(linea):
@@ -164,7 +187,7 @@ class FichasTest(unittest.TestCase):
                     leer_ejemplo_arquitectura(FICHA_PROGRAMAR), Mutacion("Recordatorio\n---", en_la_ficha + "\n---")
                 )
                 modelo = documento(MODELO, f"## Entidades\n\n### {en_el_modelo}\n\n### Negocio\n\n### Cliente\n")
-                contexto_ = Contexto(frozenset(), entidades_del_modelo(modelo), PANTALLAS.__contains__)
+                contexto_ = Contexto(entidades_del_modelo(modelo), PANTALLAS.__contains__)
                 self.assertEqual((), reglas_fichas((documento(ruta, texto),), contexto_))
 
 
