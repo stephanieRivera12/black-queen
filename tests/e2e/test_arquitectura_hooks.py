@@ -117,6 +117,7 @@ class TestPuertaArquitecto(ProyectoArq):
 
     def test_la_puerta_solo_escribe_su_puntero(self):
         self.romper()
+
         def foto():
             return {
                 p.relative_to(self.proyecto).as_posix(): p.read_bytes()
