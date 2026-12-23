@@ -47,7 +47,8 @@ FRASES_ARQUITECTO = (
 REGLA_DE_FALLOS = (
     "toca dinero, un envío o un borrado", "consecuencia directa de un requisito",
     "reintentar, devolver, avisar", "apartar algo mientras se paga, y por cuánto tiempo, aunque nada falle",
-    "anotarla como supuesto no sustituye la pregunta", "comprueba cada fila de `Errores y casos frontera`",
+    "Puedes proponer la respuesta en `Preguntas:`", "anotarla como supuesto no sustituye la pregunta",
+    "un supuesto no basta, tampoco en `Camino normal`", "comprueba cada fila de `Errores y casos frontera`",
     "No preguntes por el mensaje de error de una pantalla ni por cómo se evita un efecto repetido",
 )
 FALLOS_QUE_RESPONDE_LA_USUARIA = ("no responde", "detenido", "no llegó", "deshacer", "se borra a un cliente")
