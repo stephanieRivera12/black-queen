@@ -74,7 +74,7 @@ Terminas cuando ninguna fila está `pendiente`.
 1. Escribe `docs/arquitectura/.arquitectura-activo.json`, para que la puerta sepa qué validar:
    `{"carpeta": "docs/arquitectura/<nombre>", "activo": true, "fase": "general", "fallos": 0, "errores_restantes": []}`
    `fase` es `general` en este paso y `funcionalidad` en los demás, también para un cambio.
-2. Lanza `black-queen:arquitecto` con la fase, la fecha de hoy y rutas absolutas: la carpeta, el PRD, la carpeta de UX, `${CLAUDE_SKILL_DIR}/referencias/guia-documentos.md`, `${CLAUDE_SKILL_DIR}/referencias/guia-diagramas.md` y `${CLAUDE_SKILL_DIR}/referencias/ejemplo/`.
+2. Lanza `black-queen:arquitecto` con la fase, la fecha de hoy y rutas absolutas: la carpeta, el PRD, la carpeta de UX, `${CLAUDE_SKILL_DIR}/referencias/guia-documentos.md`, `${CLAUDE_SKILL_DIR}/referencias/guia-diagramas.md`, `${CLAUDE_SKILL_DIR}/referencias/ejemplo/` y, si la hay, una ficha ya aprobada como muestra del nivel de detalle.
 3. Cuando termine, lee `errores_restantes` y reescribe el puntero con `"activo": false`. Los errores de `entrada.md`, `decisiones.md` y `adr/` los corriges tú, salvo que avisen de una versión nueva del PRD, que va por el paso 10; con los demás lo relanzas una vez. Si aún queda alguno, explícale a la usuaria qué falta y decide con ella.
 
 **Si vuelve con preguntas** (`Preguntas:`), hazlas en lenguaje llano: los datos, juntos en un mensaje, a `## Respuestas`; lo que haya que elegir, como en el paso 5, a `decisiones.md`. Si ella tampoco lo sabe, propón un supuesto y guárdalo con su sí. Después relánzalo en la fase de ese documento para que complete solo esas marcas.
@@ -122,7 +122,7 @@ Si lo que choca es solo una pantalla, la pregunta es la misma con "En el diseño
 
 1. Anótalo en `cambios.md` al recibir su respuesta, en una tabla `Fecha | Antes | Ahora | Respuesta | Falta`. `Falta` dice qué queda por corregir o reaprobar; al cerrar, o si dijo que no, `nada`.
 2. Saca la lista de lo afectado con `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/impacto_arquitectura.py" docs/arquitectura/<nombre> <ID o entidad>`. Si el PRD subió de versión, usa `--desde-version <version_prd>` en lugar del ID, y actualiza `version_prd` solo después de mostrar la lista, que parte de la versión anterior. Muéstrasela: "Cambiar esto obliga a repasar 2 documentos: … El resto queda igual".
-3. Lo de tus archivos lo cambias tú. Si cambia una decisión, vuelve a decidirla como en el paso 5. Si aparece o desaparece una `US-`, `FR-` o `T-`, ajusta la lista del paso 7: la ficha nueva se hace como en el 8, y la que sobra se borra con el permiso de ella.
+3. Lo de tus archivos lo cambias tú. Si cambia una decisión, vuelve a decidirla como en el paso 5. Si aparece o desaparece una `US-`, `FR-` o `T-`, confirma con ella la lista del paso 7 al día: la ficha nueva se hace como en el 8, y la que sobra se borra con el permiso de ella.
 4. Lanza al arquitecto en la fase **cambio** con el pedido, la pieza que cambia y la lista, que no incluye esa pieza. Si avisa que hay que tocar otro documento, repite desde el punto 2 con ese.
 5. Muéstrale solo lo que cambió, también en los documentos sin estado. Con su sí, `rfc.md` y las fichas que estaban aprobados y volvieron a `borrador` pasan otra vez a `aprobado`.
 

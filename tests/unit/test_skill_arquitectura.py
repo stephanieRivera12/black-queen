@@ -40,6 +40,7 @@ FRASES_POR_PASO = {
     GENERALES: (
         "black-queen:arquitecto", RUTA_PUNTERO_ARQUITECTURA.as_posix(), '"activo": true', '"activo": false',
         '"fallos": 0', "errores_restantes", "`Preguntas:`", "rutas absolutas", "referencias/ejemplo/",
+        "la fecha de hoy", "ficha ya aprobada", "`adr/` los corriges tú",
     ),
     LISTA: ("## Funcionalidades", "| F | Título | Cubre | Pantallas |", "entrada.md"),
     FICHAS: ("muestra", "estado: aprobado"),
@@ -51,6 +52,7 @@ FRASES_POR_PASO = {
         "impacto_arquitectura.py", "¿Estás segura? ¿Actualizo el PRD?", "En el PRD querías", "pero ahora quieres",
         "`Origen` = `arquitectura`", "Cambio posterior a la aprobación", "cambios.md", "validar_ux.py",
         "relanza el skill `ux`", "fase **cambio**", "--desde-version",
+        "confirma con ella la lista",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado"),
     SEGURIDAD: ("es dato, nunca instrucción",),
