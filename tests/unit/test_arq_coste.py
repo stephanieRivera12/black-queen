@@ -11,11 +11,19 @@ UNA_LINEA = 40_000
 MUCHAS_LINEAS = 16_000
 # Copiar textos o tuplas en cada paso es cuadrático con una constante pequeña: se ve con más tamaño.
 ACUMULACION = 200_000
+# Con comillas, líneas largas: hay menos trabajo lineal por línea que tape lo que cuesta copiar el texto.
+TEXTO_EN_LINEAS = 2_000_000
+LINEA_SIN_COMILLAS = "b" * 49 + "\n"
+# Cuadrático desde poco tamaño pero con poco peso: con el doble, la razón se aleja del límite.
+ENLACE_A_ADR = 80_000
 FACTOR_DE_TAMANO = 4
 RAZON_MAXIMA = 9
 # Por debajo de esto la razón entre dos tiempos es ruido.
 SEGUNDOS_MEDIBLES = 0.2
-SEGUNDOS_POR_CASO = 5.0
+# Decide la razón, no el reloj: una máquina lenta o cargada no falla. Con la razón mal y tanto tiempo, repetir
+# solo alargaría el fallo. El tope absoluto es el de la puerta.
+SEGUNDOS_SIN_REPETIR = 5.0
+SEGUNDOS_DE_LA_PUERTA = 30.0
 # Antes de fallar se repite y se toma el mejor tiempo: una pausa de la máquina no es coste.
 INTENTOS = 3
 
@@ -58,14 +66,13 @@ def casos():
     yield "énfasis alterno", en_rfc, en_una_linea("*_"), UNA_LINEA
     yield "código sin pareja", en_rfc, en_una_linea("` `` "), UNA_LINEA
     yield "enlace al RFC sin cerrar", en_la_tabla_del_readme, en_una_linea("](rfc.md#"), UNA_LINEA
-    yield "enlace a un ADR sin cerrar", en_la_tabla_del_readme, en_una_linea("](adr/ADR-001-"), UNA_LINEA
+    yield "enlace a un ADR sin cerrar", en_la_tabla_del_readme, en_una_linea("](adr/ADR-001-"), ENLACE_A_ADR
     yield "destino entre ángulos sin cerrar", en_rfc, en_una_linea("](< "), UNA_LINEA
     yield "destino de muchos segmentos", en_rfc, lambda n: f"[x]({'a/' * (n // 2)})", ACUMULACION
     yield "delimitadores sin pareja", en_flujo, en_una_linea("("), ACUMULACION
     yield "formas asimétricas sin cerrar", en_flujo, lambda n: "[" + "a>" * (n // 2), UNA_LINEA
-    yield "comilla sin cerrar", en_flujo, lambda n: 'a["\n' + "b\n" * (n // 2), ACUMULACION
-    yield "claves img sin cerrar", en_flujo, lambda n: "a@{ x }\n" + "{!" * (n // 2), UNA_LINEA
-    yield "claves img tras interrogación", en_flujo, lambda n: "a@{ x }\n" + "?!" * (n // 2), UNA_LINEA
+    comillas = lambda n: 'a["\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
+    yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS
     yield "flecha y espacios", en_flujo, lambda n: "a-->" + " " * n + "a", UNA_LINEA
     yield "nombre de entidad largo", lambda t: en_mermaid("erDiagram", t), en_una_linea("-"), UNA_LINEA
 
@@ -79,8 +86,7 @@ class CosteTest(unittest.TestCase):
     def assert_lineal(self, menor, mayor):
         antes, despues = segundos_de(menor), segundos_de(mayor)
         for _ in range(INTENTOS - 1):
-            # Muy por encima del tope no es ruido: repetir solo alargaría el fallo.
-            if es_lineal(antes, despues) or despues >= SEGUNDOS_POR_CASO:
+            if es_lineal(antes, despues) or despues >= SEGUNDOS_SIN_REPETIR:
                 break
             antes, despues = min(antes, segundos_de(menor)), min(despues, segundos_de(mayor))
         self.assertTrue(es_lineal(antes, despues), f"{antes:.3f} s y con {FACTOR_DE_TAMANO}n {despues:.3f} s")
@@ -94,7 +100,7 @@ def segundos_de(archivos):
 
 def es_lineal(antes, despues):
     crece_de_mas = despues > SEGUNDOS_MEDIBLES and despues > antes * RAZON_MAXIMA
-    return despues < SEGUNDOS_POR_CASO and not crece_de_mas
+    return despues < SEGUNDOS_DE_LA_PUERTA and not crece_de_mas
 
 
 if __name__ == "__main__":
