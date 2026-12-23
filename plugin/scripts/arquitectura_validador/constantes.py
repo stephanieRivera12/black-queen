@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Mapping
 
 FASE_GENERAL = "general"
@@ -315,6 +316,54 @@ ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigent
 # Lo que hay en una URL es de otro sitio, no de esta carpeta.
 PATRON_URL = r"(?i)https?://[^\s)<>\]|\"'`]+"
 PATRON_CITA = _FORMA_DE_CITA.format(prefijos="ADR|F|US|FR|NFR|RES|T")
+
+# --- Carpeta, entradas y puerta -----------------------------------------------------------------
+
+RAIZ_ARQUITECTURA = Path("docs/arquitectura")
+ARCHIVO_DECISIONES = "decisiones.md"
+ARCHIVO_MODELO = "modelo-de-datos.md"
+ARCHIVO_SEGURIDAD = "seguridad.md"
+ARCHIVO_CONTRATOS = "contratos.md"
+# En el orden de `Generales`.
+ARCHIVOS_GENERALES = (ARCHIVO_README, ARCHIVO_RFC, ARCHIVO_MODELO, ARCHIVO_SEGURIDAD, ARCHIVO_CONTRATOS)
+ARCHIVOS_DE_BITACORA = (ARCHIVO_DECISIONES, "cambios.md", "revision.md")
+CARPETA_ADR = "adr"
+PATRON_ADRS = "*.md"
+PATRON_FICHAS = f"*/{ARCHIVO_FICHA}"
+PATRON_DOCUMENTOS = "*.md"
+
+MOTIVO_NO_SE_LEE = "No se pudo leer {archivo}: {motivo}"
+ARREGLO_NO_SE_LEE = "Escribe {archivo} como texto UTF-8 dentro de la carpeta de arquitectura"
+
+PREFIJO_CUBIERTO_ADEMAS = "FR"
+PREFIJO_FUNCIONALIDAD = "F-"
+
+# Destinos de enlaces `[x](destino)` y definiciones `[x]: destino`; el destino puede ir entre <>.
+PATRON_DESTINO = r"(?:\]\(\s*|^ {0,3}\[[^\]]+\]:\s*)(?:<(?P<angulos>[^>]*)>|(?P<simple>[^)\s]+))"
+# Con esquema (https:, mailto:) o relativo al protocolo: no es un archivo.
+PATRON_DESTINO_EXTERNO = r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//)"
+PATRON_ANCLA_Y_CONSULTA = r"[#?].*$"
+MOTIVO_ENLACE_ROTO = "Enlaza {destino}, que no existe"
+ARREGLO_ENLACE_ROTO = "Corrige la ruta o crea el archivo"
+MOTIVO_ENLACE_FUERA = "Enlaza {destino}, que sale del proyecto"
+ARREGLO_ENLACE_FUERA = "Enlaza un archivo del proyecto"
+
+MOTIVO_ADR_SIN_CERRAR = "El ADR sigue {estado}"
+ARREGLO_ADR_SIN_CERRAR = "Ciérralo como aceptado o reemplazado antes de aprobar"
+MOTIVO_DECISION_PENDIENTE = "Hay una decisión pendiente"
+ARREGLO_DECISION_PENDIENTE = "Decídela o descártala antes de aprobar"
+MOTIVO_MARCA = "Queda una marca [POR ACLARAR"
+ARREGLO_MARCA = "Resuelve la duda y quita la marca"
+MOTIVO_PRD_SIN_APROBAR = "El PRD no está aprobado"
+ARREGLO_PRD_SIN_APROBAR = "Aprueba el PRD antes de aprobar la arquitectura"
+
+FORMATO_LINEA_ARQUITECTURA = "{archivo}: {linea}"
+FORMATO_EXITO_ARQUITECTURA = (
+    "OK: arquitectura válida · {adrs} ADR · {fichas} funcionalidades · {cubiertos}/{obligatorios} cubiertos"
+)
+ARGUMENTO_CARPETA_AYUDA = "Carpeta de arquitectura dentro del proyecto, por ejemplo docs/arquitectura/taller"
+OPCION_ESTRICTO = "--estricto"
+AYUDA_ESTRICTO = "Exige además lo necesario para aprobar"
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"

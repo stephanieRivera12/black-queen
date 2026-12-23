@@ -77,15 +77,33 @@ def sin_enfasis(texto: str) -> str:
 
 def _sin_comentarios(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     """Los comentarios HTML cerrados en blanco, sin mover ninguna línea."""
+    return _reemplazar_tramos(lineas, _en_blanco_si_es_comentario)
+
+
+def _reemplazar_tramos(lineas: Sequence[Linea], reemplazo: Callable[[Match[str]], str]) -> Tuple[Linea, ...]:
+    """Aplica `reemplazo` a cada comentario o código en línea; este no debe quitar saltos."""
     texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
-    limpio = re.sub(PATRON_COMENTARIO_O_CODIGO, _en_blanco_si_es_comentario, texto)
+    limpio = re.sub(PATRON_COMENTARIO_O_CODIGO, reemplazo, texto)
     return tuple(Linea(linea.numero, resto) for linea, resto in zip(lineas, limpio.split(SEPARADOR_LINEAS)))
+
+
+def sin_codigo_en_linea(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
+    """Las líneas sin los tramos entre `, sin mover ninguna."""
+    return _reemplazar_tramos(lineas, _en_blanco_si_es_codigo)
+
+
+def _en_blanco_si_es_codigo(hallado: Match[str]) -> str:
+    return _solo_saltos(hallado) if hallado.group("marca") else hallado.group()
+
+
+def _solo_saltos(hallado: Match[str]) -> str:
+    return SEPARADOR_LINEAS * hallado.group().count(SEPARADOR_LINEAS)
 
 
 def _en_blanco_si_es_comentario(hallado: Match[str]) -> str:
     if hallado.group("marca"):
         return hallado.group()
-    return SEPARADOR_LINEAS * hallado.group().count(SEPARADOR_LINEAS)
+    return _solo_saltos(hallado)
 
 
 def _escritas(lineas: Sequence[Linea], visibles: Sequence[Linea]) -> FrozenSet[int]:

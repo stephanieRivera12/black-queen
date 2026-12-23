@@ -16,6 +16,8 @@ LLAMADAS_DE_IMPORT_DINAMICO = frozenset({"__import__", "import_module"})
 PAQUETE_DISCOVERY = "discovery_validador"
 PAQUETE_UX = "ux_validador"
 SCRIPTS_DE_ENTRADA_UX = ("validar_ux.py", "puerta_disenador.py")
+PAQUETE_ARQUITECTURA = "arquitectura_validador"
+SCRIPTS_DE_ENTRADA_ARQUITECTURA = ("validar_arquitectura.py",)
 SCRIPTS_DE_ENTRADA = ("validar_discovery.py", "puerta_investigador.py", "bloqueo_busqueda.py")
 MODULOS_RESTRINGIDOS = frozenset({"urllib"})
 SUBMODULOS_PERMITIDOS = frozenset({"urllib.parse"})
@@ -181,6 +183,13 @@ class TestSeguridadDelCodigo(unittest.TestCase):
                 self.assertEqual(importaciones_dinamicas(arbol), [])
                 self.assertEqual(submodulos_no_permitidos(arbol), set())
                 self.assertNotIn(MODULO_DE_PROCESOS, modulos_importados(arbol))
+
+    def test_el_barrido_cubre_arquitectura_y_sus_scripts_de_entrada(self):
+        barridos = {ruta for ruta, _ in arboles()}
+        self.assertTrue(any(PAQUETE_ARQUITECTURA in ruta.parts for ruta in barridos))
+        for nombre in SCRIPTS_DE_ENTRADA_ARQUITECTURA:
+            with self.subTest(script=nombre):
+                self.assertIn(SCRIPTS / nombre, barridos)
 
     def test_no_se_importa_subprocess(self):
         usan = [ruta.name for ruta, arbol in arboles() if MODULO_DE_PROCESOS in modulos_importados(arbol)]

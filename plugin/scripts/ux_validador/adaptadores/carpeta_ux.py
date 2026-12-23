@@ -24,14 +24,14 @@ def confinar(raiz: Path, relativa: Relativa) -> Optional[Path]:
     return ruta if ruta.is_relative_to(raiz) else None
 
 
-def carpeta_del_proyecto(proyecto: Path, texto: str) -> Optional[CarpetaUx]:
-    """La carpeta de UX relativa al proyecto: un hijo directo de docs/ux que exista; si no, None."""
+def carpeta_del_proyecto(proyecto: Path, texto: str, raiz_de_carpetas: Path = RAIZ_UX) -> Optional[CarpetaUx]:
+    """La carpeta relativa al proyecto: un hijo directo de `raiz_de_carpetas` que exista; si no, None."""
     raiz = proyecto.resolve()
     destino = confinar(raiz, texto)
     if destino is None or not destino.is_dir():
         return None
     relativa = destino.relative_to(raiz)
-    return CarpetaUx(relativa) if relativa.parent == RAIZ_UX else None
+    return CarpetaUx(relativa) if relativa.parent == raiz_de_carpetas else None
 
 
 class CarpetaUxEnDisco:

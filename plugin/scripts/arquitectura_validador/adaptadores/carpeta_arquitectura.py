@@ -1,0 +1,89 @@
+"""Lectura de la carpeta de arquitectura y de lo que nombra fuera: el único código que toca el disco para leer."""
+from __future__ import annotations
+
+import unicodedata
+from pathlib import Path
+from typing import Iterable, Optional, Tuple
+
+from arquitectura_validador.constantes import (
+    CARPETA_ADR, CARPETA_FICHAS, PATRON_ADRS, PATRON_DOCUMENTOS, PATRON_FICHAS,
+)
+from arquitectura_validador.dominio.tipos import CarpetaArquitectura
+from prd_validador.constantes import FORMA_UNICODE
+from ux_validador.adaptadores.carpeta_ux import CarpetaUxEnDisco, LectorPrdDelProyecto, confinar
+
+
+def localizar(raiz: Path, relativa: str) -> Optional[Path]:
+    """La ruta que existe dentro de `raiz`, aunque el disco guarde sus tildes descompuestas (NFD)."""
+    ruta = confinar(raiz, relativa)
+    if ruta is None or ruta.exists():
+        return ruta
+    actual = raiz
+    for parte in ruta.relative_to(raiz).parts:
+        actual = _hijo(actual, parte)
+        if actual is None:
+            return None
+    return confinar(raiz, actual)
+
+
+def _hijo(carpeta: Path, nombre: str) -> Optional[Path]:
+    try:
+        return next((h for h in carpeta.iterdir() if _compuesto(h.name) == _compuesto(nombre)), None)
+    except OSError:
+        return None
+
+
+def _compuesto(texto: str) -> str:
+    return unicodedata.normalize(FORMA_UNICODE, texto)
+
+
+class CarpetaArquitecturaEnDisco:
+    """La carpeta de arquitectura: nunca lee ni sigue un enlace simbólico que salga de ella."""
+
+    def __init__(self, proyecto: Path, carpeta: CarpetaArquitectura) -> None:
+        self._raiz = (proyecto.resolve() / carpeta).resolve()
+        # La lectura confinada es la misma que la de la carpeta de UX.
+        self._confinada = CarpetaUxEnDisco(proyecto, carpeta)
+
+    def texto(self, relativa: Path) -> str:
+        return self._confinada.texto(relativa)
+
+    def existe(self, relativa: Path) -> bool:
+        ruta = localizar(self._raiz, relativa.as_posix())
+        return ruta is not None and ruta.exists()
+
+    def adrs(self) -> Tuple[Path, ...]:
+        return self._listar(CARPETA_ADR, PATRON_ADRS)
+
+    def fichas(self) -> Tuple[Path, ...]:
+        return self._listar(CARPETA_FICHAS, PATRON_FICHAS)
+
+    def documentos(self) -> Tuple[Path, ...]:
+        return self._ordenadas(self._raiz.rglob(PATRON_DOCUMENTOS))
+
+    def _listar(self, subcarpeta: str, patron: str) -> Tuple[Path, ...]:
+        base = confinar(self._raiz, subcarpeta)
+        if base is None:
+            return ()
+        # Con la subcarpeta escrita como en el proyecto, aunque sea un enlace interno.
+        return self._ordenadas(self._raiz / subcarpeta / r.relative_to(base) for r in base.glob(patron))
+
+    def _ordenadas(self, rutas: Iterable[Path]) -> Tuple[Path, ...]:
+        relativas = (ruta.relative_to(self._raiz) for ruta in rutas)
+        return tuple(sorted(relativas, key=Path.as_posix))
+
+
+class ProyectoEnDisco:
+    """El PRD y la carpeta de UX que nombra entrada.md: solo dentro del proyecto."""
+
+    def __init__(self, proyecto: Path) -> None:
+        self._raiz = proyecto.resolve()
+        self._leer_prd = LectorPrdDelProyecto(proyecto)
+
+    def prd(self, fuente: str) -> Optional[str]:
+        ruta = localizar(self._raiz, fuente)
+        return None if ruta is None else self._leer_prd(str(ruta))
+
+    def existe(self, relativa: str) -> bool:
+        ruta = localizar(self._raiz, relativa)
+        return ruta is not None and ruta.exists()
