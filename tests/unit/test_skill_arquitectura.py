@@ -1,7 +1,7 @@
 import re
 import unittest
 
-from tests.contexto import RAIZ
+from tests.contexto import RAIZ, leer_ejemplo_arquitectura
 from tests.unit.test_agentes_arquitectura import GUIA_DECISIONES, GUIA_DIAGRAMAS, GUIA_DOCUMENTOS, GUIAS
 from tests.unit.test_skill_ux import CODIFICACION, LANZADOR, PATRON_REFERENCIA, SEPARADOR_HERRAMIENTAS, partir_skill
 from arquitectura_validador.constantes import FASE_FUNCIONALIDAD, FASE_GENERAL, RUTA_PUNTERO_ARQUITECTURA
@@ -131,6 +131,9 @@ class TestSkillArquitectura(unittest.TestCase):
             with self.subTest(senal=senal):
                 self.assertIn(senal, reconoce)
                 self.assertTrue(sigue.startswith(destino), sigue)
+
+    def test_el_ejemplo_guarda_el_si_a_la_arquitectura_completa(self):
+        self.assertIn(f'- {PREGUNTA_FINAL} "Sí', leer_ejemplo_arquitectura("entrada.md"))
 
     def test_retomar_no_reescribe_lo_escrito(self):
         for frase in ("muéstraselo sin relanzar al arquitecto", "quedó a medias"):

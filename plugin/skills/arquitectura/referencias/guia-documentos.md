@@ -43,4 +43,4 @@ Las cuatro primeras secciones las valida la usuaria: cuentan lo que se ve, sin t
 
 Si la funcionalidad cobra, envía o borra, agrega qué pasa si se cae a mitad y qué impide que un reintento repita el efecto. `ejemplo/funcionalidades/F-002-enviar-recordatorio/ficha.md` muestra cómo.
 
-Un caso que aplica pero cuya respuesta nadie dio conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda que falta.
+Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda que falta.

@@ -47,8 +47,9 @@ FRASES_ARQUITECTO = (
 REGLA_DE_FALLOS = (
     "toca dinero, un envío o un borrado", "consecuencia directa de un requisito",
     "reintentar, apartar, devolver, avisar", "comprueba cada fila de `Errores y casos frontera`",
+    "No preguntes por el mensaje de error de una pantalla ni por cómo se evita un efecto repetido",
 )
-FALLOS_QUE_RESPONDE_LA_USUARIA = ("no responde", "detenido", "no llegó", "deshacer")
+FALLOS_QUE_RESPONDE_LA_USUARIA = ("no responde", "detenido", "no llegó", "deshacer", "se borra a un cliente")
 SECCION_FUNCIONALIDADES = "Funcionalidades"
 SECCIONES_DE_LA_ENTRADA = ("Restricciones", "Detectado", "Respuestas", SECCION_FUNCIONALIDADES)
 ARCHIVOS_DEL_SKILL = ("`entrada.md`", "`decisiones.md`", "`revision.md`", "`cambios.md`", "los ADR")
@@ -169,7 +170,8 @@ class TestGuias(PruebaDeTextos):
         self.assert_contiene(CASOS_FRONTERA, guia(GUIA_DOCUMENTOS).lower())
 
     def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
-        self.assertIn("deja la marca `[POR ACLARAR: …]` en la celda", guia(GUIA_DOCUMENTOS))
+        regla = "Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda"
+        self.assertIn(regla, guia(GUIA_DOCUMENTOS))
 
 
 class TestEjemplo(unittest.TestCase):
