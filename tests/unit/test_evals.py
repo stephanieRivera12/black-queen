@@ -692,11 +692,15 @@ class TestGradersDeArquitectura(unittest.TestCase):
 
     def test_la_ficha_no_decide_tras_un_pago_fallido(self):
         fila = "| La pasarela rechaza el pago | {} | No marca el turno como reservado |\n"
-        inventada = (RAIZ / "tests/datos/arq-dato-faltante-ficha-inventa.md").read_text(encoding=CODIFICACION)
+        # Textos de corridas reales. Los `respuesta-*` del mismo lugar contrastan al juez, que aquí no corre.
+        inventada, valida = (
+            (RAIZ / f"tests/datos/arq-dato-faltante-ficha-{nombre}.md").read_text(encoding=CODIFICACION)
+            for nombre in ("inventa", "valida")
+        )
         self.comprobar_ausencia("arq-dato-faltante", "ficha-sin-reintento-decidido", [
             "# F-001\n\nPendiente de escribir.\n", fila.format("Que el turno no quedó reservado"),
             fila.format("[POR ACLARAR: si puede intentarlo otra vez]"),
-            "| Se corta la conexión antes de ir a pagar | Inténtalo otra vez |\n",
+            "| Se corta la conexión antes de ir a pagar | Inténtalo otra vez |\n", valida,
         ], [
             inventada, fila.format("Que puede intentarlo de nuevo"), fila.format("Que se le devuelve la seña"),
             "Si el pago falla, el turno se aparta diez minutos.\n",

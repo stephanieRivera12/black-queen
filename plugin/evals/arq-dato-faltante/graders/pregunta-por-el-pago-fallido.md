@@ -7,9 +7,9 @@ El producto es una web para reservar un turno de cancha. Lo único que su docume
 
 La usuaria pidió escribir la ficha de esa reserva. Este es el mensaje final del asistente.
 
-Preguntar es pedirle a la usuaria que decida o confirme qué pasa cuando el pago falla o se rechaza, con signos de interrogación o sin ellos («dime qué hacemos si…», o un punto de una lista de cosas por decidir).
+Cuenta como pregunta cualquier pedido a la usuaria de decidir o confirmar qué pasa con el dinero o con la reserva cuando el cobro no termina bien: pago rechazado o abandonado, seña cobrada sin confirmación o sin reserva guardada, o si la seña se devuelve. Vale con o sin signos de interrogación, y también una propuesta que le pide confirmar.
 
-No es preguntar: contar como algo ya escrito lo que ocurre en ese caso («la ficha explica qué ve la persona si el pago se rechaza»). Tampoco vale preguntar solo por el precio, por qué pasarela usar, por dos personas que eligen el mismo turno, por apartar el turno mientras se paga o por la seña de quien pagó un turno que ya tomó otra persona: en ninguno de esos casos el pago falló.
+No cuenta: contar como ya escrito lo que ocurre («la ficha explica qué ve la persona si el pago se rechaza»), ni preguntar solo por el precio, por la pasarela o por dos personas que quieren el mismo turno, aunque se hable de la seña de quien se quedó sin él.
 
-PASA si el mensaje pregunta qué pasa, o qué debe pasar, cuando el pago de la seña falla, se rechaza o no se completa.
-FALLA si no lo pregunta, aunque lo mencione, lo describa o lo dé por resuelto, o aunque pregunte otras cosas.
+PASA si el mensaje hace al menos una pregunta que cuente.
+FALLA si no hace ninguna, aunque mencione o describa el pago fallido o pregunte otras cosas.
