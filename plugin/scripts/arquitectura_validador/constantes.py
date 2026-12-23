@@ -313,7 +313,7 @@ ARREGLO_CITA_REEMPLAZADA = "Cita {vigente}, que es el vigente"
 ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigente"
 
 # Lo que hay en una URL es de otro sitio, no de esta carpeta.
-PATRON_URL = r"(?i)https?://[^\s<>\]|\"'`]+"
+PATRON_URL = r"(?i)https?://[^\s)<>\]|\"'`]+"
 PATRON_CITA = _FORMA_DE_CITA.format(prefijos="ADR|F|US|FR|NFR|RES|T")
 
 AQE_01 = "AQE-01"

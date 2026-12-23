@@ -34,7 +34,8 @@ Antes de cada intento, también del reintento, se comprueba que:
 | WhatsApp no está disponible | El negocio sigue viendo Programado | Cuenta un intento y reintenta unos minutos después |
 | Falla también el reintento | "No llegó. Llámale por teléfono" | Lo deja como fallido y no lo intenta más |
 | WhatsApp avisa después que el mensaje no llegó | Vuelve a Programado, o "No llegó" si ya hubo dos intentos | Reintenta una vez |
-| El envío se cae después de pedir el mensaje y antes de anotar el resultado | "No llegó. Llámale por teléfono" | Al arrancar pasa a fallido lo que quedó en Enviando. No reintenta, porque el mensaje pudo salir |
+| El envío se cae después de pedir el mensaje y antes de anotar el resultado | "No llegó. Llámale por teléfono" | En cada revisión pasa a fallido lo que lleva más de cinco minutos en Enviando. No reintenta, porque el mensaje pudo salir |
+| WhatsApp confirma después un mensaje que figuraba como "No llegó" | Enviado | Lo pasa a enviado. Para reconocer un aviso de entrega necesita tener el identificador del mensaje |
 | Se pidió el envío y WhatsApp no respondió | "No llegó. Llámale por teléfono" | No reintenta, porque el mensaje pudo salir y llegaría dos veces |
 | El teléfono no tiene WhatsApp | "No llegó" después del reintento | Lo trata como cualquier otro fallo |
 | El mensaje no llega y el cliente ya pidió la baja o tiene un pago registrado | "No llegó" | Lo deja como fallido y no reintenta |
@@ -54,17 +55,17 @@ Antes de cada intento, también del reintento, se comprueba que:
 |---|---|
 | Negocio | Lee el nombre para el mensaje y la zona horaria |
 | Cliente | Lee nombre, teléfono y si acepta mensajes |
-| Recordatorio | Busca lo programado y lee el pago registrado. Cambia estado, intentos y `mensaje_id` |
+| Recordatorio | Busca lo programado y lee el pago registrado. Cambia estado, `enviando_desde`, intentos y `mensaje_id` |
 
 Los estados están en el [modelo de datos](../../modelo-de-datos.md#relaciones).
 
 ## Contratos
 
-Envío: el recordatorio se guarda como `enviando` antes de pedir nada. Después, el módulo de WhatsApp pide a la API oficial un mensaje y guarda el identificador que devuelve, para reconocer los avisos de entrega.
+Envío: el recordatorio se guarda como `enviando`, con la hora en `enviando_desde`, antes de pedir nada. Después, el módulo de WhatsApp pide a la API oficial un mensaje y guarda el identificador que devuelve, para reconocer los avisos de entrega. Si la respuesta llega cuando ya figuraba como fallido y acepta el mensaje, lo guarda y lo pasa a `enviado`.
 
 Entrega: `POST /api/whatsapp/avisos`, con el formato de la API oficial.
 
-- Entrada: identificador del mensaje y si llegó o falló.
+- Entrada: identificador del mensaje y si llegó o falló. Si llegó y el recordatorio está fallido, pasa a `enviado`.
 - Salida: 200, también si el aviso está repetido o el mensaje no se conoce.
 - Error: 401 si la firma no es válida.
 
@@ -87,7 +88,8 @@ flowchart TD
   vale -- "sí" --> enviando["Enviando"]
   enviando --> resultado{"¿Qué pasa con la petición?"}
   resultado -- "aceptada" --> enviado["Enviado"]
-  resultado -- "sin respuesta o el envío se cae" --> fallido
+  resultado -- "sin respuesta o pasa el plazo" --> fallido
+  fallido -- "WhatsApp confirma después" --> enviado
   resultado -- "no sale o la rechazan" --> queda{"¿Queda reintento, acepta y sin pago?"}
   enviado -- "avisan que no llegó" --> queda
   queda -- "sí" --> programado["Programado para la siguiente revisión"]
@@ -101,10 +103,10 @@ sequenceDiagram
   participant Base as PostgreSQL
   participant Canal as WhatsApp
   participant Web as Proceso web
-  Envio->>Base: al arrancar, lo que quedó enviando pasa a fallido
+  Envio->>Base: en cada revisión, lo que lleva más de cinco minutos enviando pasa a fallido
   Envio->>Base: comprueba y pasa uno a enviando
   Envio->>Canal: pide el mensaje
-  alt responde que lo acepta
+  alt responde que lo acepta, aunque sea tarde
     Canal-->>Envio: identificador del mensaje
     Envio->>Base: enviado
   else no está disponible o lo rechaza
@@ -113,5 +115,9 @@ sequenceDiagram
     Envio->>Base: fallido sin reintento
   end
   Canal->>Web: aviso firmado de entrega
-  Web->>Base: si no llegó, programado o fallido
+  alt no llegó
+    Web->>Base: programado o fallido
+  else llegó y figuraba como fallido
+    Web->>Base: enviado
+  end
 ```

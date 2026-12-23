@@ -6,7 +6,8 @@ from typing import FrozenSet, Iterator, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQR_05, ARCHIVOS_SIN_ADR_REEMPLAZADO, ARREGLO_CITA_INEXISTENTE, ARREGLO_CITA_REEMPLAZADA,
-    ARREGLO_CITA_SIN_VIGENTE, CAMPO_ESTADO_ADR, MOTIVO_CITA_INEXISTENTE, MOTIVO_CITA_REEMPLAZADA, PATRON_CITA, PATRON_URL,
+    ARREGLO_CITA_SIN_VIGENTE, CAMPO_ESTADO_ADR, MOTIVO_CITA_INEXISTENTE,
+    MOTIVO_CITA_REEMPLAZADA, PATRON_CITA, PATRON_URL,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import id_de, sin_enfasis

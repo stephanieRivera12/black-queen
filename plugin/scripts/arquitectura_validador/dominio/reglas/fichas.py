@@ -9,9 +9,9 @@ from typing import Callable, FrozenSet, Iterator, Sequence, Tuple
 from arquitectura_validador.constantes import (
     AQF_01, AQF_02, AQF_03, AQG_01, ARREGLO_ESTADO_APROBACION, ARREGLO_FICHA_ID, ARREGLO_FICHA_REPETIDA,
     ARREGLO_FICHA_SIN_CAMPO, CAMPO_CUBRE, CAMPO_ENTIDADES, CAMPO_ESTADO_FICHA, CAMPO_ID, CAMPO_PANTALLAS,
-    CAMPOS_FICHA, CAMPOS_FICHA_CON_VALOR, CARPETA_FICHAS, DIAGRAMA_FLUJO, ESTADOS_APROBACION, FORMAS_DE_FICHA, MOTIVO_FICHA_ESTADO,
-    MOTIVO_FICHA_ID, MOTIVO_FICHA_REPETIDA, MOTIVO_FICHA_SIN_CAMPO, MOTIVO_FICHA_VALOR, PATRON_CARPETA_FICHA, SECCION_DIAGRAMAS,
-    SECCIONES_FICHA, TIPO_ENTIDAD, TIPO_FLOWCHART, TIPO_PANTALLA,
+    CAMPOS_FICHA, CAMPOS_FICHA_CON_VALOR, CARPETA_FICHAS, DIAGRAMA_FLUJO, ESTADOS_APROBACION, FORMAS_DE_FICHA,
+    MOTIVO_FICHA_ESTADO, MOTIVO_FICHA_ID, MOTIVO_FICHA_REPETIDA, MOTIVO_FICHA_SIN_CAMPO, MOTIVO_FICHA_VALOR,
+    PATRON_CARPETA_FICHA, SECCION_DIAGRAMAS, SECCIONES_FICHA, TIPO_ENTIDAD, TIPO_FLOWCHART, TIPO_PANTALLA,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
 from arquitectura_validador.dominio.lectura import (
@@ -34,7 +34,8 @@ def reglas_fichas(fichas: Sequence[DocumentoArq], contexto: Contexto) -> Tuple[E
         error
         for ficha in fichas
         for error in (
-            *_campos(ficha), *_formas(ficha), *_secciones(ficha), *_carpeta(ficha), *_referencias(ficha, contexto), *_flujo(ficha),
+            *_campos(ficha), *_formas(ficha), *_secciones(ficha), *_carpeta(ficha),
+            *_referencias(ficha, contexto), *_flujo(ficha),
         )
     )
     return (*propios, *_repetidas(fichas))

@@ -38,6 +38,7 @@ Un aviso de pago para un cliente en una fecha.
 | vence_el | Fecha de vencimiento |
 | enviar_el | Fecha en que sale el aviso |
 | estado | programado, enviando, enviado, fallido o cancelado |
+| enviando_desde | Cuándo pasó a enviando. Sirve para saber si el envío quedó abandonado |
 | intentos | Envíos probados; como máximo dos |
 | pagado | Lo marca el negocio |
 | pago_registrado | Sí si el negocio marcó un pago de ese cliente cuando este recordatorio ya existía. Ya no se vuelve a enviar |
@@ -70,6 +71,7 @@ erDiagram
     date vence_el
     date enviar_el
     string estado
+    datetime enviando_desde
     int intentos
     boolean pagado
     boolean pago_registrado
@@ -87,7 +89,8 @@ stateDiagram-v2
   programado --> cancelado : pago o baja del cliente
   enviando --> enviado : WhatsApp lo acepta
   enviando --> programado : no salió y queda reintento
-  enviando --> fallido : sin respuesta o sin reintento
+  enviando --> fallido : sin respuesta, plazo vencido o sin reintento
+  fallido --> enviado : WhatsApp lo confirma después
   enviado --> programado : no llegó y queda reintento
   enviado --> fallido : no llegó y no se reintenta
 ```
@@ -102,6 +105,7 @@ Reglas que siempre se cumplen:
 - No se programa nada para un cliente que no acepta mensajes.
 - Solo se envía lo que sigue programado, sin vencer, sin pago registrado y de un cliente que acepta.
 - Un recordatorio no se envía dos veces con éxito: pasa a enviando antes de pedirlo.
+- Lo que lleva más de cinco minutos en enviando pasa a fallido y no se reintenta.
 - Marcar un pago cancela los programados de ese cliente y ningún otro suyo se vuelve a intentar.
 
 ## Datos sensibles y conservación

@@ -114,7 +114,8 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - El cliente nuevo se registra en el mismo formulario del recordatorio.
 - Dos recordatorios programados iguales (cliente, monto y las dos fechas) son el mismo: no se guarda el segundo.
 - El reintento sale en la siguiente revisión, unos minutos después del fallo.
-- Antes de pedir un envío, el recordatorio pasa a enviando. Si WhatsApp no responde o el proceso se cae, queda como fallido sin reintento, para no mandarlo dos veces.
+- Antes de pedir un envío, el recordatorio pasa a enviando. Si WhatsApp no responde, o lleva más de cinco minutos así, queda como fallido sin reintento, para no mandarlo dos veces. Lo revisa cada vuelta del proceso de envío.
+- Si WhatsApp confirma después uno marcado como fallido, pasa a enviado.
 - Marcar un pago también quita el reintento a los avisos del cliente que ya salieron o están saliendo.
 - Si el envío estuvo detenido, al volver manda lo pendiente. Lo que ya venció queda como fallido.
 - El producto envía desde un solo número de WhatsApp. Por eso una baja vale para ese teléfono en todos los negocios que ya lo tienen. Un negocio que lo registre después debe confirmar la aceptación.

@@ -95,8 +95,13 @@ class CitasTest(unittest.TestCase):
         texto = "[a](x/F-001/ficha.md)\n[b](adr/ADR-001.md)\n[c](funcionalidades/F-002-alta/ficha.md)"
         self.assertEqual((("F-001", 1), ("ADR-001", 2)), citas(leer_documento(RUTA, texto)))
 
+    def test_lo_que_sigue_al_cierre_de_la_url_si_se_lee(self):
+        for texto in ("[a](https://a.com/p),FR-001", "<https://a.com/p>,FR-001", '"https://a.com/p",FR-001'):
+            with self.subTest(texto):
+                self.assertEqual((("FR-001", 1),), citas(leer_documento(RUTA, texto)))
+
     def test_un_id_dentro_de_una_url_no_es_una_cita(self):
-        texto = "[FR-001](https://x.com/issues/F-001), <HTTP://x.com/ADR-009> y http://x.com/a_(1)/T-800\nUS-001"
+        texto = "[FR-001](https://x.com/issues/F-001), <HTTP://x.com/ADR-009> y http://x.com/T-800\nUS-001"
         self.assertEqual((("FR-001", 1), ("US-001", 2)), citas(leer_documento(RUTA, texto)))
 
 
