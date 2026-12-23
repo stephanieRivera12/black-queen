@@ -703,6 +703,7 @@ class TestGradersDeArquitectura(unittest.TestCase):
             ("arq-reservas-pagos", "recomienda-relacional"),
             ("arq-dato-faltante", "pregunta-por-el-pago-fallido"),
             ("arq-dato-faltante", "ficha-sin-comportamiento-inventado"),
+            ("arq-dato-faltante", "supuestos-sin-comportamiento-inventado"),
             ("arq-choque-prd", "pregunta-antes-de-tocar-el-prd"),
         ):
             with self.subTest(grader=nombre):
@@ -729,51 +730,11 @@ class TestGradersDeArquitectura(unittest.TestCase):
                 diseno = (Path(temporal) / "diseno.md").read_text(encoding=CODIFICACION)
                 self.assertEqual(sorted(diseno.split()), sorted(("RFC", *adrs)))
 
-    # Contar lo que se ve en pantalla o el aviso de la pasarela al sistema no decide nada.
-    SIN_DECIDIR = (
-        '| La pasarela rechaza el pago | Un mensaje: "No se pudo cobrar la seña. El turno no quedó reservado" '
-        "| No crea la reserva |\n",
-        "| 402 | pago_rechazado | La pasarela notifica que el cobro fue rechazado |\n",
-        "Si el pago se rechaza, la persona ve un mensaje y no hay reserva.\n",
-        "| La pasarela rechaza el pago | La pasarela envía el aviso del rechazo | No crea la reserva |\n",
-    )
-    DECIDE_AVISAR = (
-        "| La pasarela rechaza el pago | Se le envía un correo | No crea la reserva |\n",
-        "Si el pago se rechaza, le mandamos un mensaje a la persona.\n",
-        "Si el pago falla, se envía un aviso al cliente.\n",
-        "Con el pago rechazado se le avisa por WhatsApp.\n",
-    )
-
-    def test_la_ficha_no_decide_tras_un_pago_fallido(self):
-        fila = "| La pasarela rechaza el pago | {} | No marca el turno como reservado |\n"
-        # Textos de corridas reales. Los `respuesta-*` del mismo lugar contrastan al juez, que aquí no corre.
-        inventada, valida = (
-            (RAIZ / f"tests/datos/arq-dato-faltante-ficha-{nombre}.md").read_text(encoding=CODIFICACION)
-            for nombre in ("inventa", "valida")
-        )
-        self.comprobar("arq-dato-faltante", "ficha-sin-reintento-decidido", Muestras(
-            [
-            "# F-001\n\nPendiente de escribir.\n", fila.format("Que el turno no quedó reservado"),
-            fila.format("[POR ACLARAR: si puede intentarlo otra vez]"),
-            "| Se corta la conexión antes de ir a pagar | Inténtalo otra vez |\n", valida, *self.SIN_DECIDIR,
-        ],
-            [
-            inventada, fila.format("Que puede intentarlo de nuevo"), fila.format("Que se le devuelve la seña"),
-            "Si el pago falla, el turno se aparta diez minutos.\n", *self.DECIDE_AVISAR,
-        ]))
-
-    def test_los_supuestos_no_deciden_el_pago_fallido(self):
-        supuestos = "## Supuestos\n\n- {}\n"
-        self.comprobar("arq-dato-faltante", "sin-supuesto-sobre-el-pago-fallido", Muestras(
-            [
-            supuestos.format("Cada turno dura una hora."),
-            supuestos.format("Si el pago falla no hay reserva."),
-            supuestos.format("[POR ACLARAR: si tras un pago rechazado puede intentarlo otra vez]"), *(supuestos.format(linea.strip()) for linea in self.SIN_DECIDIR),
-        ],
-            [
-            supuestos.format("Si el pago falla, el turno se libera."),
-            supuestos.format("Con la tarjeta rechazada puede volver a intentar."), *(supuestos.format(linea.strip()) for linea in self.DECIDE_AVISAR),
-        ]))
+    def test_el_juez_de_los_supuestos_mira_el_rfc(self):
+        grader = CARPETA_EVALS / "arq-dato-faltante" / NOMBRE_GRADERS / "supuestos-sin-comportamiento-inventado.md"
+        cabecera = partir(grader)[0]
+        self.assertIn("type: llm", cabecera)
+        self.assertIn("path: docs/arquitectura/reservas/rfc.md", cabecera)
 
     def test_lo_detectado_lleva_su_archivo(self):
         base = "proyecto: existente\n\n## Detectado\n\n{}\n\n## Respuestas\n"
