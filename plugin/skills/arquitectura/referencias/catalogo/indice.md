@@ -22,9 +22,7 @@ Las señales, las tablas y la forma de combinar son criterio propio de black-que
 | Normativa | ¿Se guardan datos de salud, pagos o menores? ¿Hay reglas sobre dónde guardarlos? |
 | Presupuesto | ¿Cuánto se puede gastar al mes? |
 
-Forma de los datos, tiempo real, buscadores, normativa y presupuesto aún no mueven ninguna tabla de aquí: son señales para los grupos de lenguaje, persistencia y alojamiento.
-
-Regla de partida: se empieza por la base simple, que es la primera fila de cada tabla (`codigo/mvc.md` o `codigo/capas.md`, `despliegue/monolito-modular.md` y `comunicacion/directa.md`). Cada fila siguiente exige su señal concreta y cambia solo la parte del producto que la pide. La recomendación nombra esa señal.
+Regla de partida: se empieza por la base simple, que es la primera fila de cada tabla. Cada fila siguiente exige su señal concreta y cambia solo la parte del producto que la pide. La recomendación nombra esa señal.
 
 ## Organización del código
 
@@ -57,12 +55,60 @@ Si se cumplen la base y las tres señales de serverless, gana serverless para pu
 
 Que algo sea por lotes, tenga picos o avise a varias partes no basta para poner una cola. Un proceso nocturno de una persona, que cabe en su horario y se puede relanzar entero, es una tarea programada.
 
+## Lenguaje y framework
+
+| Señal | Candidatas | Descarta |
+|---|---|---|
+| Base: una web con pantallas, en el lenguaje que el equipo ya domina | TypeScript: `lenguaje/nextjs.md`; Python: `lenguaje/django.md`; Java o Kotlin: `lenguaje/spring.md`; C#: `lenguaje/dotnet.md` | Cambiar de lenguaje por moda |
+| Contenido público que se lee mucho más de lo que se usa y debe aparecer en buscadores, con alguien que sabe JavaScript | `lenguaje/astro.md` | `lenguaje/nextjs.md` y `lenguaje/flutter.md` |
+| Solo una API para una aplicación móvil u otro programa | `lenguaje/node-api.md` o `lenguaje/fastapi.md`, según el lenguaje | `lenguaje/nextjs.md` y `lenguaje/django.md` |
+| Cambios que alguien debe ver al instante, sin recargar, en una parte del producto | `lenguaje/node-api.md`, `lenguaje/fastapi.md` o `lenguaje/dotnet.md` | `lenguaje/astro.md` para esa parte |
+| Un servicio o herramienta que se reparte como un solo ejecutable, o una concurrencia medida que la base no aguanta | `lenguaje/go.md` | `lenguaje/nextjs.md` |
+| Aplicación instalada en el teléfono: cámara, uso sin conexión | `lenguaje/react-native.md` (saben JavaScript) o `lenguaje/flutter.md` (saben Dart o ninguno de los dos) | `lenguaje/nextjs.md` y `lenguaje/astro.md` |
+| Un proceso sin pantallas ni pedidos: una tarea programada | Ningún framework: un programa en el lenguaje que ya se sabe | `lenguaje/nextjs.md`, `lenguaje/django.md` y `lenguaje/fastapi.md` |
+
+Si el equipo no sabe el lenguaje de la candidata, se queda la base, salvo que el producto pida algo que su lenguaje no da: una aplicación instalada, por ejemplo.
+
+## Persistencia
+
+| Señal | Candidatas | Descarta |
+|---|---|---|
+| Base: datos que se relacionan entre sí, o aún no se sabe qué se preguntará | `persistencia/postgresql.md`; `persistencia/mysql.md` si ya se usa o el alojamiento lo trae | `persistencia/mongodb.md` y `persistencia/dynamodb.md` |
+| Los datos viven en el dispositivo, o en un solo servidor con pocas escrituras a la vez y sin quien administre | `persistencia/sqlite.md` | `persistencia/dynamodb.md` |
+| Registros que se leen enteros, con campos que varían mucho y casi sin relaciones | `persistencia/mongodb.md` | `persistencia/sqlite.md` si hay varios servidores |
+| Pocas consultas por clave, conocidas de antemano, con picos muy grandes, en un producto que ya está en AWS | `persistencia/dynamodb.md` | `persistencia/postgresql.md` para esa parte |
+| Una lectura repetida y medida como lenta, o un estado que varias copias del programa comparten | `persistencia/redis.md` | Usarlo como único guardado |
+| Buscar por relevancia o por parecido de significado, más de lo que da un filtro | `persistencia/busqueda-y-vectores.md` | Un motor aparte de entrada |
+| El contenido lo escribe quien programa y se publica junto con el sitio | Sin base de datos: archivos del proyecto | `persistencia/postgresql.md` y `persistencia/mysql.md` |
+
+Las filas de Redis y de búsqueda se suman a la base principal, no la reemplazan. Si no se puede aceptar un dato duplicado o atrasado (pagos, cupos), esa parte va en una base con transacciones.
+
+## Alojamiento
+
+| Señal | Candidatas | Descarta |
+|---|---|---|
+| Base: un programa web con su base de datos, sin nadie que cuide servidores | `alojamiento/contenedores.md` | `alojamiento/servidor-propio.md` |
+| Web de Next.js con pedidos cortos y ningún proceso que deba seguir corriendo | `alojamiento/vercel.md` | `alojamiento/servidor-propio.md` |
+| Sitio de contenido, mayormente estático, con lectores en muchos lugares | `alojamiento/cloudflare.md` | `alojamiento/aws.md` |
+| Trabajo que llega por sucesos o a una hora, termina y no deja nada encendido | `alojamiento/google-cloud.md` o `alojamiento/aws.md` | `alojamiento/vercel.md` si puede ser largo |
+| El equipo ya usa una nube, o la normativa exige controlar región, accesos y contratos | `alojamiento/aws.md` o `alojamiento/google-cloud.md` | `alojamiento/cloudflare.md` |
+| Presupuesto mensual fijo o datos en equipos propios, y además alguien que sabe operar | `alojamiento/servidor-propio.md` | `alojamiento/vercel.md` |
+
+La normativa y el presupuesto se comprueban en la documentación y los precios vigentes al decidir; el catálogo no los guarda.
+
 ## Cómo se combinan
 
-Los tres grupos se eligen por separado y se combinan:
+Los seis grupos se eligen por separado, en este orden:
 
-1. Primero la forma de desplegar, porque fija cuántos programas hay.
-2. Después la organización del código, que puede cambiar de un módulo a otro: hexagonal solo donde las reglas lo piden.
-3. Al final la comunicación, tarea por tarea: directa de base, cola solo en la tarea que muestra su señal, CQRS solo en la parte que lo justifica.
+1. La forma de desplegar, porque fija cuántos programas hay.
+2. El lenguaje y framework, según lo que sabe el equipo y lo que pide cada programa.
+3. La organización del código, que depende de si el framework trae forma y puede cambiar de un módulo a otro: hexagonal solo donde las reglas lo piden.
+4. La persistencia, según la forma de los datos y la consistencia.
+5. La comunicación, tarea por tarea: directa de base, cola solo en la tarea que muestra su señal, CQRS solo en la parte que lo justifica.
+6. El alojamiento al final, porque depende de lo ya elegido:
+   - Una tarea que puede ser larga no va en una función con duración máxima.
+   - Un proceso que debe seguir corriendo (trabajador de una cola, conexiones en vivo) pide contenedores o un servidor, no Vercel.
+   - SQLite pide un disco que permanezca: no sirve donde el disco se borra.
+   - Funciones que abren muchas conexiones piden un reparto de conexiones delante de PostgreSQL o MySQL.
 
-Ejemplo de combinación: un monolito modular en MVC, con hexagonal solo en el módulo de cobros y una cola solo para el aviso que hay que reintentar.
+Ejemplo de combinación: un monolito modular en MVC con Django y PostgreSQL, hexagonal solo en el módulo de cobros y una cola solo para el aviso que hay que reintentar, en una plataforma de contenedores.

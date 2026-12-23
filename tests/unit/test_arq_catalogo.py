@@ -14,6 +14,15 @@ GRUPOS = {
     "codigo": ("Organización del código", ("capas", "hexagonal", "slices-verticales", "mvc")),
     "despliegue": ("Forma de desplegar", ("monolito-modular", "microservicios", "serverless")),
     "comunicacion": ("Comunicación", ("directa", "eventos-y-colas", "cqrs")),
+    "lenguaje": ("Lenguaje y framework", (
+        "nextjs", "node-api", "astro", "django", "fastapi", "spring", "dotnet", "go", "react-native", "flutter",
+    )),
+    "persistencia": ("Persistencia", (
+        "postgresql", "mysql", "sqlite", "mongodb", "dynamodb", "redis", "busqueda-y-vectores",
+    )),
+    "alojamiento": ("Alojamiento", (
+        "vercel", "cloudflare", "aws", "google-cloud", "contenedores", "servidor-propio",
+    )),
 }
 APARTADOS = (
     "En una frase", "Conviene cuando", "No conviene cuando", "Qué cuesta",
@@ -22,13 +31,20 @@ APARTADOS = (
 APARTADO_CARPETAS = "Carpetas"
 APARTADOS_PROPIOS = {"codigo": (APARTADO_CARPETAS,)}
 APARTADO_FUENTES = "Fuentes"
+# Lo que cada grupo de tecnología debe decir además (plan, Tarea 9).
+MARCAS_PROPIAS = {
+    "persistencia": ("Forma de datos:", "Consistencia:"),
+    "alojamiento": ("Te ata:", "Cómo se sale:"),
+}
 CAMPO_NOMBRE, CAMPO_GRUPO, CAMPO_REVISADO = "nombre", "grupo", "revisado"
 
 SECCION_SENALES = "Señales y qué preguntar"
 COLUMNAS_SENALES = ("Señal", "Qué preguntar si el PRD no lo dice")
 COLUMNAS_GRUPO = ("Señal", "Candidatas", "Descarta")
-COLUMNA_CANDIDATAS, COLUMNA_DESCARTA = "Candidatas", "Descarta"
+COLUMNA_SENAL, COLUMNA_CANDIDATAS, COLUMNA_DESCARTA = COLUMNAS_GRUPO
 SECCION_COMBINAR = "Cómo se combinan"
+PREFIJO_BASE = "Base"
+MIN_ELECCIONES_DISTINTAS = 2
 
 MAX_LINEAS_FICHA = 60
 PATRON_PRECIO = r"(?:US\$|\$|€)\s?\d"
@@ -75,6 +91,14 @@ class FichasTest(unittest.TestCase):
             for titulo in APARTADOS + APARTADOS_PROPIOS.get(ruta.parent.name, ()):
                 seccion = seccion_de(ficha, titulo)
                 self.assertTrue(seccion and tiene_contenido(ficha, seccion), titulo)
+
+        self.por_ficha(comprobar)
+
+    def test_datos_y_alojamiento_dicen_lo_propio_de_su_grupo(self):
+        def comprobar(ruta, _):
+            texto = ruta.read_text(encoding="utf-8")
+            for marca in MARCAS_PROPIAS.get(ruta.parent.name, ()):
+                self.assertIn(marca, texto)
 
         self.por_ficha(comprobar)
 
@@ -126,6 +150,21 @@ class IndiceTest(unittest.TestCase):
             with self.subTest(grupo=grupo):
                 candidatas = candidatas_de(self.tabla(titulo, COLUMNAS_GRUPO), COLUMNA_CANDIDATAS)
                 self.assertEqual(candidatas, {f"{grupo}/{ficha}.md" for ficha in fichas})
+
+    def test_cada_grupo_parte_de_una_base(self):
+        for titulo, _ in GRUPOS.values():
+            with self.subTest(grupo=titulo):
+                filas = self.tabla(titulo, COLUMNAS_GRUPO).filas
+                self.assertTrue(filas[0].celdas[COLUMNA_SENAL].startswith(PREFIJO_BASE))
+
+    def test_la_recomendacion_cambia_segun_la_senal(self):
+        for titulo, _ in GRUPOS.values():
+            with self.subTest(grupo=titulo):
+                elecciones = {
+                    frozenset(re.findall(PATRON_RUTA_FICHA, fila.celdas[COLUMNA_CANDIDATAS]))
+                    for fila in self.tabla(titulo, COLUMNAS_GRUPO).filas
+                }
+                self.assertGreaterEqual(len(elecciones), MIN_ELECCIONES_DISTINTAS)
 
     def test_toda_ficha_nombrada_existe(self):
         for titulo, _ in GRUPOS.values():
