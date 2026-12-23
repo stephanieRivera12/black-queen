@@ -17,6 +17,11 @@
             "type": "command",
             "timeout": 30,
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/lanzador\" \"${CLAUDE_PLUGIN_ROOT}/scripts/puerta_disenador.py\""
+          },
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/lanzador\" \"${CLAUDE_PLUGIN_ROOT}/scripts/puerta_arquitecto.py\""
           }
         ]
       }

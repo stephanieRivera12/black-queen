@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import FrozenSet, Mapping, Optional, Tuple
 
-from arquitectura_validador.aplicacion.puertos import LecturaArq
+from arquitectura_validador.aplicacion.puertos import LecturaArq, LectorArquitectura
 from arquitectura_validador.constantes import (
     AQD_01, AQD_04, AQE_01, AQF_01, AQR_01, ARCHIVO_DECISIONES, ARCHIVO_FICHA, ARCHIVOS_GENERALES,
     ARREGLO_NO_SE_LEE, CARPETA_ADR, CARPETA_FICHAS, MOTIVO_NO_SE_LEE, PREFIJO_CUBIERTO_ADEMAS,
@@ -77,15 +77,19 @@ def _es_funcional(identificador: str) -> bool:
 def leer_carpeta(lectura: LecturaArq) -> Carpeta:
     lector = lectura.lector
     rutas = tuple(dict.fromkeys((*_SIEMPRE, *lector.documentos(), *lector.adrs(), *lector.fichas())))
-    textos, fallos = {}, []
-    for ruta in rutas:
-        try:
-            textos[ruta] = lector.texto(ruta)
-        except ArchivoIlegible as problema:
-            fallos.append(_ilegible(ruta, problema.motivo))
+    lecturas = tuple((ruta, *_leer(lector, ruta)) for ruta in rutas)
+    textos = {ruta: texto for ruta, texto, _ in lecturas if texto is not None}
+    fallos = tuple(fallo for _, _, fallo in lecturas if fallo is not None)
     documentos = {ruta: leer_documento(ruta, texto) for ruta, texto in textos.items()}
     adrs, fichas = (_presentes(documentos, rutas) for rutas in (lector.adrs(), lector.fichas()))
-    return Carpeta(textos, documentos, tuple(fallos), adrs, fichas)
+    return Carpeta(textos, documentos, fallos, adrs, fichas)
+
+
+def _leer(lector: LectorArquitectura, ruta: Path) -> Tuple[Optional[str], Optional[ErrorArq]]:
+    try:
+        return lector.texto(ruta), None
+    except ArchivoIlegible as problema:
+        return None, _ilegible(ruta, problema.motivo)
 
 
 def leer_requisitos(carpeta: Carpeta, lectura: LecturaArq) -> Requisitos:

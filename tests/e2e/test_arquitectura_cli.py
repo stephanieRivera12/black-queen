@@ -113,6 +113,19 @@ class TestCliArquitectura(ProyectoArq):
         self.editar(F_001, "pantallas: inicio.html", "pantallas: atención.html")
         r = self.validar()
         self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+    def test_enlaces_hostiles_y_carpeta_vacia_no_dejan_traza(self):
+        hostiles = f"\n[a]({'x' * 5000}.md) [b](%00.md) [c](%2e%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd)\n"
+        with (self.carpeta / "rfc.md").open("a", encoding="utf-8") as rfc:
+            rfc.write(hostiles)
+        vacia = self.proyecto / "docs" / "arquitectura" / "vacia"
+        vacia.mkdir()
+        for carpeta, esperado in ((CARPETA, "rfc.md: AQR-05"), (vacia, "entrada.md: AQE-01")):
+            with self.subTest(carpeta=carpeta):
+                r = self.validar(carpeta)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(esperado, r.stdout)
+                self.assertNotIn(AVISO_TRAZA, r.stdout + r.stderr)
+
 
 class TestCliImpacto(ProyectoArq):
     def impacto(self, *argumentos):

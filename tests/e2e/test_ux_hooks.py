@@ -196,7 +196,6 @@ class TestPuertaDisenador(unittest.TestCase):
     def test_el_hook_esta_registrado_como_tercero_de_subagent_stop(self):
         hooks = json.loads((SCRIPTS.parent / "hooks" / "hooks.json").read_text(encoding="utf-8"))
         comandos = [h["command"] for h in hooks["hooks"]["SubagentStop"][0]["hooks"]]
-        self.assertEqual(len(comandos), 3)
         self.assertTrue(comandos[2].endswith('scripts/puerta_disenador.py"'))
         self.assertEqual(hooks["hooks"]["SubagentStop"][0]["hooks"][2]["timeout"], 30)
 

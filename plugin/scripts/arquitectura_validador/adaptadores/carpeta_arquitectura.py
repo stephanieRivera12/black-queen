@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unicodedata
 from pathlib import Path
-from typing import Iterable, Optional, Tuple
+from typing import Iterable, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     CARPETA_ADR, CARPETA_FICHAS, PATRON_ADRS, PATRON_DOCUMENTOS, PATRON_FICHAS,
@@ -16,10 +16,21 @@ from ux_validador.adaptadores.carpeta_ux import CarpetaUxEnDisco, LectorPrdDelPr
 def localizar(raiz: Path, relativa: str) -> Optional[Path]:
     """La ruta que existe dentro de `raiz`, aunque el disco guarde sus tildes descompuestas (NFD)."""
     ruta = confinar(raiz, relativa)
-    if ruta is None or ruta.exists():
-        return ruta
+    if ruta is None:
+        return None
+    return ruta if _hay(ruta) else _por_nombres_compuestos(raiz, ruta.relative_to(raiz).parts)
+
+
+def _hay(ruta: Path) -> bool:
+    try:
+        return ruta.exists()
+    except OSError:  # Por ejemplo, un nombre demasiado largo antes de Python 3.12.
+        return False
+
+
+def _por_nombres_compuestos(raiz: Path, partes: Sequence[str]) -> Optional[Path]:
     actual = raiz
-    for parte in ruta.relative_to(raiz).parts:
+    for parte in partes:
         actual = _hijo(actual, parte)
         if actual is None:
             return None
@@ -49,8 +60,7 @@ class CarpetaArquitecturaEnDisco:
         return self._confinada.texto(relativa)
 
     def existe(self, relativa: Path) -> bool:
-        ruta = localizar(self._raiz, relativa.as_posix())
-        return ruta is not None and ruta.exists()
+        return localizar(self._raiz, relativa.as_posix()) is not None
 
     def adrs(self) -> Tuple[Path, ...]:
         return self._listar(CARPETA_ADR, PATRON_ADRS)
@@ -85,5 +95,4 @@ class ProyectoEnDisco:
         return None if ruta is None else self._leer_prd(str(ruta))
 
     def existe(self, relativa: str) -> bool:
-        ruta = localizar(self._raiz, relativa)
-        return ruta is not None and ruta.exists()
+        return localizar(self._raiz, relativa) is not None
