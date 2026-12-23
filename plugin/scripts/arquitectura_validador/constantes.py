@@ -34,6 +34,11 @@ PATRON_ETIQUETA_PRE = r"(?i)<pre(?=[\s/>]|$)"
 PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
 MARCA_CITA = ">"
 
+PATRON_COMENTARIO_HTML = r"(?s)<!--.*?-->"
+PATRON_TITULO = r"^\s*#{1,6}(?:\s|$)"
+# Rachas de `*` o `_` que abren o cierran: las de en medio de una palabra no se tocan.
+PATRON_ENFASIS = r"(?<![\w*])[*_]+|[*_]+(?![\w*])"
+
 LENGUAJE_MERMAID = "mermaid"
 TIPO_FLOWCHART = "flowchart"
 TIPO_ER = "erDiagram"
@@ -196,7 +201,9 @@ SECCIONES_MODELO = (SECCION_ENTIDADES, "Relaciones", "Datos sensibles y conserva
 COLUMNA_PARTE = "Parte"
 COLUMNA_DECISION = "Decisión"
 COLUMNAS_CONSTRUIDO = (COLUMNA_PARTE, "Qué usamos", "Por qué", "Qué descartamos", COLUMNA_DECISION)
-COLUMNAS_RESTRICCIONES = ("ID", "Restricción", "Origen", "Tipo")
+COLUMNA_TIPO = "Tipo"
+COLUMNAS_RESTRICCIONES = ("ID", "Restricción", "Origen", COLUMNA_TIPO)
+TIPOS_RESTRICCION = ("obligatoria", "preferida")
 COLUMNA_COMO_SE_CUMPLE = "Cómo se cumple aquí"
 COLUMNAS_CIMIENTOS = ("ID", "Cimiento", COLUMNA_COMO_SE_CUMPLE)
 COLUMNAS_CRECE = ("Qué se queda corto", "Qué medida lo avisa", "Siguiente paso")
@@ -213,6 +220,10 @@ ARREGLO_SIN_SECCION = "Añade \"## {seccion}\" con su contenido"
 MOTIVO_SECCION_VACIA = "La sección \"{seccion}\" está vacía"
 ARREGLO_SECCION_VACIA = "Escribe su contenido o \"No aplica: <razón>\""
 MOTIVO_SIN_TABLA_EN_SECCION = "La sección \"{seccion}\" no tiene su tabla"
+MOTIVO_TABLA_SIN_FILAS = "La tabla de la sección \"{seccion}\" no tiene filas"
+ARREGLO_TABLA_SIN_FILAS = "Añade sus filas"
+MOTIVO_TIPO_RESTRICCION = "El tipo \"{valor}\" de la restricción no es válido"
+ARREGLO_TIPO_RESTRICCION = "Usa uno de: {permitidos}"
 MOTIVO_ARCHIVO_VACIO = "El archivo está vacío"
 ARREGLO_ARCHIVO_VACIO = "Escribe las reglas generales o \"No aplica: <razón>\""
 MOTIVO_RFC_CAMPO = "El campo {campo} del RFC falta o no es válido"
@@ -231,11 +242,14 @@ CIMIENTOS: Mapping[str, str] = {
     "CIM-005": "Los errores tienen un formato común y los registros no llevan datos personales",
     "CIM-006": "Hay pruebas y revisión automática en cada cambio, y un entorno local reproducible",
 }
-# "No aplica" solo, sin la razón, no responde.
-PATRON_NO_APLICA_SIN_RAZON = r"(?i)^no aplica\s*:?\s*\.?$"
+# Una evasiva no responde: nada, rayas, N/A, TBD o "No aplica" sin la razón.
+PATRON_SIN_RESPUESTA = r"(?i)^(?:no aplica|n/a|tbd)?[\s:.—–-]*$"
 
 PATRON_CITA_ADR = r"(?<![\w-])ADR-\d{3}(?![\w-])"
-PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?rfc\.md(?:#[^)]*)?\)"
+# El resto de un destino: ancla y título, los dos opcionales.
+_FIN_DE_ENLACE = r"""(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)"""
+PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?rfc\.md" + _FIN_DE_ENLACE
+PATRON_ENLACE_A_ADR = r"\]\((?:\./)?adr/(ADR-\d{3})-[^)#\s]*\.md" + _FIN_DE_ENLACE
 
 PATRON_SIN_DATOS = r"(?i)^no aplica\s*:\s*\S"
 DIAGRAMA_GENERAL = "general (flowchart) en README.md"

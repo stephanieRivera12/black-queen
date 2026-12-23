@@ -3,28 +3,28 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import FrozenSet, Iterator, Mapping, Optional, Sequence, Tuple
+from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQR_01, AQR_02, AQR_03, AQR_04, ARREGLO_ARCHIVO_VACIO, ARREGLO_RFC_ESTADO, ARREGLO_RFC_FECHA,
-    ARREGLO_SECCION_VACIA, ARREGLO_SIN_SECCION, ARREGLO_SIN_TABLA, CIMIENTOS, COLUMNA_COMO_SE_CUMPLE,
-    COLUMNA_DECISION, COLUMNA_PARTE, COLUMNAS_CIMIENTOS, COLUMNAS_CONSTRUIDO, ESTADOS_RFC, MOTIVO_ARCHIVO_VACIO,
-    MOTIVO_RFC_CAMPO, MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, MOTIVO_SIN_TABLA_EN_SECCION, PATRON_CITA_ADR,
-    PATRON_ENLACE_AL_RFC, PATRON_ID_COMO_PALABRA, PATRON_NO_APLICA_SIN_RAZON, PATRON_SIN_DATOS, PREFIJOS_EN_RFC,
-    SECCION_CIMIENTOS, SECCION_CONSTRUIDO, SECCION_ENTIDADES, SECCIONES_MODELO, SECCIONES_README, SECCIONES_RFC, SEPARADOR_COLUMNAS, SIN_RESULTADO,
-    TABLAS_README, TABLAS_RFC,
+    ARREGLO_SECCION_VACIA, ARREGLO_SIN_SECCION, ARREGLO_SIN_TABLA, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TIPO_RESTRICCION,
+    CIMIENTOS, COLUMNA_COMO_SE_CUMPLE, COLUMNA_DECISION, COLUMNA_PARTE, COLUMNA_TIPO, COLUMNAS_CIMIENTOS,
+    COLUMNAS_CONSTRUIDO, COLUMNAS_RESTRICCIONES, ESTADOS_RFC, MOTIVO_ARCHIVO_VACIO, MOTIVO_RFC_CAMPO,
+    MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, MOTIVO_SIN_TABLA_EN_SECCION, MOTIVO_TABLA_SIN_FILAS,
+    MOTIVO_TIPO_RESTRICCION, PATRON_CITA_ADR, PATRON_ENLACE_A_ADR, PATRON_ENLACE_AL_RFC, PATRON_ID_COMO_PALABRA,
+    PATRON_SIN_DATOS, PATRON_SIN_RESPUESTA, PREFIJOS_EN_RFC, SECCION_CIMIENTOS, SECCION_CONSTRUIDO, SECCION_ENTIDADES,
+    SECCION_RESTRICCIONES, SECCIONES_MODELO, SECCIONES_README, SECCIONES_RFC, SEPARADOR_COLUMNAS, SEPARADOR_ESTADOS,
+    TABLAS_README, TABLAS_RFC, TIPOS_RESTRICCION,
 )
-from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import linea_de_campo, sin_codigo
+from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
+from arquitectura_validador.dominio.lectura import linea_de_campo, seccion_de, sin_enfasis, tabla_de, tiene_contenido
 from arquitectura_validador.dominio.tipos import DocumentoArq, IdPieza, NombreEntidad
 from prd_validador.constantes import (
     CADENA_VACIA, CAMPO_ESTADO, CAMPO_FECHA, COLUMNA_ID, LINEA_INICIAL, SEPARADOR_LINEAS,
 )
-from prd_validador.dominio.markdown import (
-    Tabla, es_fecha_valida, normalizar_comparacion, secciones_tituladas, subsecciones, tablas,
-)
+from prd_validador.dominio.markdown import es_fecha_valida, subsecciones
 from prd_validador.dominio.reglas.ids import ids_definidos
-from prd_validador.dominio.tipos import Documento, IdPrd, Linea, Seccion
+from prd_validador.dominio.tipos import Documento, IdPrd
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ def reglas_generales(
 
 def entidades_del_modelo(modelo: DocumentoArq) -> FrozenSet[NombreEntidad]:
     """Las `###` de Entidades; ninguna si el producto no guarda datos."""
-    seccion = _seccion(modelo, SECCION_ENTIDADES)
+    seccion = seccion_de(modelo, SECCION_ENTIDADES)
     if seccion is None or modelo_sin_datos(modelo):
         return frozenset()
     return frozenset(NombreEntidad(entidad.titulo) for entidad in subsecciones(seccion))
@@ -57,10 +57,10 @@ def entidades_del_modelo(modelo: DocumentoArq) -> FrozenSet[NombreEntidad]:
 
 def modelo_sin_datos(modelo: DocumentoArq) -> bool:
     """Entidades empieza por "No aplica: <razón>"."""
-    seccion = _seccion(modelo, SECCION_ENTIDADES)
+    seccion = seccion_de(modelo, SECCION_ENTIDADES)
     cuerpo = seccion.cuerpo if seccion else ()
     primera = next((linea.texto.strip() for linea in cuerpo if linea.texto.strip()), CADENA_VACIA)
-    return re.match(PATRON_SIN_DATOS, primera) is not None
+    return re.match(PATRON_SIN_DATOS, sin_enfasis(primera)) is not None
 
 
 def _estructura(generales: Generales) -> Tuple[ErrorArq, ...]:
@@ -72,61 +72,52 @@ def _estructura(generales: Generales) -> Tuple[ErrorArq, ...]:
     )
     return (
         *(e for doc, titulos, _ in con_secciones for e in _secciones_incompletas(doc, titulos)),
-        *(e for doc, _, pedidas in con_secciones for e in _tablas_ausentes(doc, pedidas)),
+        *(e for doc, _, pedidas in con_secciones for e in _tablas_incompletas(doc, pedidas)),
+        *_tipos_de_restriccion(generales.rfc),
         *_encabezado_del_rfc(generales.rfc),
         *_archivos_vacios((generales.seguridad, generales.contratos)),
     )
 
 
-def _secciones(documento: DocumentoArq) -> Mapping[str, Seccion]:
-    """Un `##` dentro de un bloque de código no abre una sección."""
-    return secciones_tituladas(sin_codigo(documento.lineas))
-
-
-def _seccion(documento: DocumentoArq, titulo: str) -> Optional[Seccion]:
-    return _secciones(documento).get(normalizar_comparacion(titulo))
-
-
-def _tabla(documento: DocumentoArq, titulo: str, columnas: Tuple[str, ...]) -> Optional[Tabla]:
-    seccion = _seccion(documento, titulo)
-    propias = tablas(seccion.cuerpo) if seccion else ()
-    return next((tabla for tabla in propias if tabla.encabezados == columnas), None)
-
-
-def _falta(documento: DocumentoArq, linea: int, motivo: str, arreglo: str) -> ErrorArq:
+def _falta(documento: DocumentoArq, hallazgo: Hallazgo) -> ErrorArq:
+    linea, motivo, arreglo = hallazgo
     return error_arq(documento.ruta, AQR_01, linea, motivo=motivo, arreglo=arreglo)
 
 
 def _secciones_incompletas(documento: DocumentoArq, titulos: Sequence[str]) -> Iterator[ErrorArq]:
-    escritas = _lineas_escritas(documento)
     for titulo in titulos:
-        seccion = _seccion(documento, titulo)
+        seccion = seccion_de(documento, titulo)
         if seccion is None:
-            yield _falta(
-                documento, LINEA_INICIAL,
-                MOTIVO_SIN_SECCION.format(seccion=titulo), ARREGLO_SIN_SECCION.format(seccion=titulo),
-            )
-        elif not _tiene_contenido(seccion.cuerpo, escritas):
-            yield _falta(documento, seccion.linea, MOTIVO_SECCION_VACIA.format(seccion=titulo), ARREGLO_SECCION_VACIA)
+            motivo = MOTIVO_SIN_SECCION.format(seccion=titulo)
+            yield _falta(documento, (LINEA_INICIAL, motivo, ARREGLO_SIN_SECCION.format(seccion=titulo)))
+        elif not tiene_contenido(documento, seccion):
+            motivo = MOTIVO_SECCION_VACIA.format(seccion=titulo)
+            yield _falta(documento, (seccion.linea, motivo, ARREGLO_SECCION_VACIA))
 
 
-def _lineas_escritas(documento: DocumentoArq) -> FrozenSet[int]:
-    """Del texto original: una sección que solo lleva un diagrama tiene contenido."""
-    return frozenset(linea.numero for linea in documento.lineas if linea.texto.strip())
-
-
-def _tiene_contenido(cuerpo: Sequence[Linea], escritas: FrozenSet[int]) -> bool:
-    return any(linea.numero in escritas for linea in cuerpo)
-
-
-def _tablas_ausentes(documento: DocumentoArq, pedidas: Sequence[Tuple[str, Tuple[str, ...]]]) -> Iterator[ErrorArq]:
-    """De una sección ausente o vacía ya se informó: aquí solo las que tienen contenido y no su tabla."""
-    escritas = _lineas_escritas(documento)
+def _tablas_incompletas(documento: DocumentoArq, pedidas: Sequence[Tuple[str, Tuple[str, ...]]]) -> Iterator[ErrorArq]:
+    """De una sección ausente o vacía ya se informó: aquí, las escritas sin su tabla o sin filas."""
     for titulo, columnas in pedidas:
-        seccion = _seccion(documento, titulo)
-        if seccion and _tiene_contenido(seccion.cuerpo, escritas) and _tabla(documento, titulo, columnas) is None:
+        seccion = seccion_de(documento, titulo)
+        if seccion is None or not tiene_contenido(documento, seccion):
+            continue
+        tabla = tabla_de(documento, titulo, columnas)
+        if tabla is None:
             arreglo = ARREGLO_SIN_TABLA.format(columnas=SEPARADOR_COLUMNAS.join(columnas))
-            yield _falta(documento, seccion.linea, MOTIVO_SIN_TABLA_EN_SECCION.format(seccion=titulo), arreglo)
+            yield _falta(documento, (seccion.linea, MOTIVO_SIN_TABLA_EN_SECCION.format(seccion=titulo), arreglo))
+        elif not tabla.filas:
+            motivo = MOTIVO_TABLA_SIN_FILAS.format(seccion=titulo)
+            yield _falta(documento, (seccion.linea, motivo, ARREGLO_TABLA_SIN_FILAS))
+
+
+def _tipos_de_restriccion(rfc: DocumentoArq) -> Iterator[ErrorArq]:
+    tabla = tabla_de(rfc, SECCION_RESTRICCIONES, COLUMNAS_RESTRICCIONES)
+    arreglo = ARREGLO_TIPO_RESTRICCION.format(permitidos=SEPARADOR_ESTADOS.join(TIPOS_RESTRICCION))
+    return (
+        _falta(rfc, (fila.linea, MOTIVO_TIPO_RESTRICCION.format(valor=fila.celdas[COLUMNA_TIPO]), arreglo))
+        for fila in (tabla.filas if tabla else ())
+        if sin_enfasis(fila.celdas[COLUMNA_TIPO]) not in TIPOS_RESTRICCION
+    )
 
 
 def _encabezado_del_rfc(rfc: DocumentoArq) -> Iterator[ErrorArq]:
@@ -135,7 +126,7 @@ def _encabezado_del_rfc(rfc: DocumentoArq) -> Iterator[ErrorArq]:
         (CAMPO_FECHA, es_fecha_valida, ARREGLO_RFC_FECHA),
     )
     return (
-        _falta(rfc, linea_de_campo(rfc, campo), MOTIVO_RFC_CAMPO.format(campo=campo), arreglo)
+        _falta(rfc, (linea_de_campo(rfc, campo), MOTIVO_RFC_CAMPO.format(campo=campo), arreglo))
         for campo, es_valido, arreglo in revisiones
         if not es_valido(rfc.campos.get(campo, CADENA_VACIA))
     )
@@ -143,14 +134,14 @@ def _encabezado_del_rfc(rfc: DocumentoArq) -> Iterator[ErrorArq]:
 
 def _archivos_vacios(documentos: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
     return (
-        _falta(documento, LINEA_INICIAL, MOTIVO_ARCHIVO_VACIO, ARREGLO_ARCHIVO_VACIO)
+        _falta(documento, (LINEA_INICIAL, MOTIVO_ARCHIVO_VACIO, ARREGLO_ARCHIVO_VACIO))
         for documento in documentos
-        if not _lineas_escritas(documento)
+        if not documento.escritas
     )
 
 
 def _requisitos_sin_nombrar(rfc: DocumentoArq, prd: Optional[Documento]) -> Iterator[ErrorArq]:
-    texto = SEPARADOR_LINEAS.join(linea.texto for linea in sin_codigo(rfc.lineas))
+    texto = sin_enfasis(SEPARADOR_LINEAS.join(linea.texto for linea in rfc.visibles))
     return (
         error_arq(rfc.ruta, AQR_02, LINEA_INICIAL, id=identificador)
         for identificador in _exigidos(prd)
@@ -166,11 +157,11 @@ def _exigidos(prd: Optional[Documento]) -> Sequence[str]:
 
 
 def _cimientos_sin_respuesta(rfc: DocumentoArq) -> Iterator[ErrorArq]:
-    tabla = _tabla(rfc, SECCION_CIMIENTOS, COLUMNAS_CIMIENTOS)
-    if tabla is None:  # Ya es AQR-01.
+    tabla = tabla_de(rfc, SECCION_CIMIENTOS, COLUMNAS_CIMIENTOS)
+    if tabla is None or not tabla.filas:  # Ya es AQR-01.
         return
-    filas = {fila.celdas[COLUMNA_ID]: fila for fila in tabla.filas}
-    seccion = _seccion(rfc, SECCION_CIMIENTOS)
+    filas = {sin_enfasis(fila.celdas[COLUMNA_ID]): fila for fila in tabla.filas}
+    seccion = seccion_de(rfc, SECCION_CIMIENTOS)
     for cimiento in CIMIENTOS:
         fila = filas.get(cimiento)
         if fila is None or not _responde(fila.celdas[COLUMNA_COMO_SE_CUMPLE]):
@@ -178,11 +169,11 @@ def _cimientos_sin_respuesta(rfc: DocumentoArq) -> Iterator[ErrorArq]:
 
 
 def _responde(celda: str) -> bool:
-    return celda not in SIN_RESULTADO and not re.match(PATRON_NO_APLICA_SIN_RAZON, celda)
+    return re.match(PATRON_SIN_RESPUESTA, sin_enfasis(celda)) is None
 
 
 def _partes_sin_respaldo(readme: DocumentoArq, ids_adr: FrozenSet[IdPieza]) -> Iterator[ErrorArq]:
-    tabla = _tabla(readme, SECCION_CONSTRUIDO, COLUMNAS_CONSTRUIDO)
+    tabla = tabla_de(readme, SECCION_CONSTRUIDO, COLUMNAS_CONSTRUIDO)
     return (
         error_arq(readme.ruta, AQR_04, fila.linea, parte=fila.celdas[COLUMNA_PARTE])
         for fila in (tabla.filas if tabla else ())
@@ -191,5 +182,6 @@ def _partes_sin_respaldo(readme: DocumentoArq, ids_adr: FrozenSet[IdPieza]) -> I
 
 
 def _respaldada(decision: str, ids_adr: FrozenSet[IdPieza]) -> bool:
-    cita_un_adr = not ids_adr.isdisjoint(re.findall(PATRON_CITA_ADR, decision))
-    return cita_un_adr or re.search(PATRON_ENLACE_AL_RFC, decision) is not None
+    """Nombra un ADR que existe, en el texto o en el destino del enlace, o enlaza el RFC."""
+    nombrados = (*re.findall(PATRON_CITA_ADR, sin_enfasis(decision)), *re.findall(PATRON_ENLACE_A_ADR, decision))
+    return not ids_adr.isdisjoint(nombrados) or re.search(PATRON_ENLACE_AL_RFC, decision) is not None

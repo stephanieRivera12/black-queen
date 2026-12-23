@@ -35,6 +35,10 @@ def linea_de(texto, marca):
     return next(numero for numero, linea in enumerate(texto.split("\n"), start=1) if marca in linea)
 
 
+def codigos(errores):
+    return [error.error.codigo for error in errores]
+
+
 def validar(documentos, prd=None):
     return reglas_generales(documentos, prd or parsear(leer_ejemplo()), IDS_ADR)
 
@@ -110,6 +114,74 @@ class GeneralesTest(unittest.TestCase):
                 _, documentos = mutado(README, "| ADR-001 |", f"| {decision} |")
                 self.assertEqual((), validar(documentos))
 
+    def test_un_adr_nombrado_en_el_destino_o_un_rfc_con_titulo_bastan(self):
+        ruta = "adr/ADR-001-monolito-modular.md"
+        for decision in (
+            f"[Monolito modular]({ruta})", f"[ADR 1](./{ruta}#decisión)", f'[Ver]({ruta} "Monolito")',
+            '[RFC](rfc.md "Cómo funciona")', "[RFC](rfc.md#decisiones 'Ir')", "**ADR-001**", "_ADR-001_",
+        ):
+            with self.subTest(decision):
+                _, documentos = mutado(README, "| ADR-001 |", f"| {decision} |")
+                self.assertEqual((), validar(documentos))
+
+    def test_el_destino_de_un_adr_inexistente_es_aqr_04(self):
+        _, documentos = mutado(README, "| ADR-001 |", "| [Otro](adr/ADR-009-otro.md) |")
+        self.assertEqual(["AQR-04"], codigos(validar(documentos)))
+
+    def test_un_tipo_de_restriccion_fuera_de_lo_permitido_es_aqr_01_en_su_fila(self):
+        for tipo in ("opcional", ""):
+            with self.subTest(tipo):
+                texto, documentos = mutado(RFC, "| obligatoria |", f"| {tipo} |")
+                esperado = [("AQR-01", Path(RFC), linea_de(texto, "| RES-001 |"))]
+                self.assertEqual(esperado, hallados_en(validar(documentos)))
+        for tipo in ("preferida", "**obligatoria**"):
+            with self.subTest(tipo):
+                _, documentos = mutado(RFC, "| obligatoria |", f"| {tipo} |")
+                self.assertEqual((), validar(documentos))
+
+    def test_una_tabla_sin_filas_es_aqr_01_y_nada_mas(self):
+        for archivo, seccion in ((README, "## Cómo está construido"), (RFC, "## Cimientos")):
+            with self.subTest(seccion):
+                texto = leer_ejemplo_arquitectura(archivo)
+                cabecera = texto.index("|---|", texto.index(seccion))
+                fin_cabecera = texto.index("\n", cabecera) + 1
+                fin_tabla = texto.index("\n\n", fin_cabecera) + 1
+                sin_filas = texto[:fin_cabecera] + texto[fin_tabla:]
+                errores = validar(generales(**{archivo: sin_filas}))
+                self.assertEqual([("AQR-01", Path(archivo), linea_de(sin_filas, seccion))], hallados_en(errores))
+
+    def test_un_comentario_o_un_subtitulo_no_son_contenido(self):
+        for relleno in ("<!-- pendiente -->", "<!--\npendiente\n-->", "### Pendiente", "```\n```"):
+            with self.subTest(relleno):
+                texto, documentos = mutado(RFC, "## Supuestos\n", f"## Supuestos\n\n{relleno}\n\n## Anexo\n")
+                esperado = [("AQR-01", Path(RFC), linea_de(texto, "## Supuestos"))]
+                self.assertEqual(esperado, hallados_en(validar(documentos)))
+
+    def test_un_archivo_libre_con_solo_titulo_o_comentario_esta_vacio(self):
+        errores = validar(generales(**{SEGURIDAD: "# Seguridad\n\n<!-- pendiente -->\n"}))
+        self.assertEqual([("AQR-01", Path(SEGURIDAD), 1)], hallados_en(errores))
+
+    def test_un_id_dentro_de_un_comentario_no_cuenta(self):
+        texto = leer_ejemplo_arquitectura(RFC).replace("NFR-001", "<!-- NFR-001 -->")
+        self.assertEqual(["AQR-02"], codigos(validar(generales(**{RFC: texto}))))
+
+    def test_un_cimiento_con_una_evasiva_es_aqr_03(self):
+        fila = "Migraciones versionadas; copias que se prueban restaurándolas"
+        for evasiva in ("**No aplica**", "_No aplica:_", "no aplica —", "N/A", "TBD", "–", "-", "<!-- -->"):
+            with self.subTest(evasiva):
+                _, documentos = mutado(RFC, fila, evasiva)
+                self.assertEqual(["AQR-03"], codigos(validar(documentos)))
+
+    def test_el_enfasis_alrededor_de_un_id_no_lo_esconde(self):
+        for archivo, buscar, reemplazar in (
+            (RFC, "NFR-001", "_NFR-001_"),
+            (RFC, "| CIM-001 |", "| **CIM-001** |"),
+            (RFC, "Migraciones versionadas; copias que se prueban restaurándolas", "**No aplica:** sin base"),
+        ):
+            with self.subTest(reemplazar):
+                texto = leer_ejemplo_arquitectura(archivo).replace(buscar, reemplazar)
+                self.assertEqual((), validar(generales(**{archivo: texto})))
+
 
 SIN_DIBUJO = "```text"
 NOMBRES = frozenset({"Negocio", "Cliente", "Recordatorio"})
@@ -119,7 +191,8 @@ def modelo_sin_datos(entidades="No aplica: no guarda datos"):
     texto = leer_ejemplo_arquitectura(MODELO)
     antes, resto = texto.split("## Entidades\n", 1)
     _, despues = resto.split("## Relaciones\n", 1)
-    return f"{antes}## Entidades\n\n{entidades}\n\n## Relaciones\n\nNo aplica: no guarda datos\n\n## Datos" + despues.split("## Datos", 1)[1]
+    nuevas = f"## Entidades\n\n{entidades}\n\n## Relaciones\n\nNo aplica: no guarda datos\n\n## Datos"
+    return antes + nuevas + despues.split("## Datos", 1)[1]
 
 
 class DiagramasGeneralesTest(unittest.TestCase):
@@ -127,7 +200,7 @@ class DiagramasGeneralesTest(unittest.TestCase):
         documentos = generales()
         self.assertEqual((), reglas_diagramas_generales(documentos))
         self.assertEqual(NOMBRES, entidades_del_modelo(documentos.modelo))
-        for documento in (documentos.readme, documentos.rfc, documentos.modelo, documentos.seguridad, documentos.contratos):
+        for documento in vars(documentos).values():
             self.assertEqual((), reglas_mermaid(documento))
 
     def test_sin_el_diagrama_obligatorio_es_aqg_01(self):
@@ -167,6 +240,15 @@ class DiagramasGeneralesTest(unittest.TestCase):
                 documentos = generales(**{MODELO: texto})
                 self.assertEqual({compuesta}, entidades_del_modelo(documentos.modelo))
                 self.assertEqual((), reglas_diagramas_generales(documentos))
+
+    def test_sin_la_seccion_entidades_solo_sale_aqr_01(self):
+        _, documentos = mutado(MODELO, "## Entidades", "## Tablas")
+        self.assertEqual((), reglas_diagramas_generales(documentos))
+        self.assertEqual(["AQR-01"], codigos(validar(documentos)))
+
+    def test_no_aplica_en_negrita_tampoco_pide_erd(self):
+        documentos = generales(**{MODELO: modelo_sin_datos("**No aplica:** no guarda datos")})
+        self.assertEqual((), reglas_diagramas_generales(documentos))
 
 
 if __name__ == "__main__":

@@ -12,10 +12,10 @@ from arquitectura_validador.constantes import (
     PATRON_ARCHIVO_ADR, SECCIONES_ADR, SEPARADOR_ESTADOS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import linea_de_campo, lista_de
+from arquitectura_validador.dominio.lectura import linea_de_campo, lista_de, seccion_de, tiene_contenido
 from arquitectura_validador.dominio.tipos import DocumentoArq, EstadoAdr, IdPieza
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL
-from prd_validador.dominio.markdown import es_fecha_valida, normalizar_comparacion
+from prd_validador.dominio.markdown import es_fecha_valida
 
 Indice = Mapping[IdPieza, DocumentoArq]
 
@@ -78,8 +78,13 @@ def _secciones(adr: DocumentoArq) -> Iterator[ErrorArq]:
             arreglo=ARREGLO_ADR_SIN_SECCION.format(seccion=seccion),
         )
         for seccion in SECCIONES_ADR
-        if normalizar_comparacion(seccion) not in adr.secciones
+        if not _completa(adr, seccion)
     )
+
+
+def _completa(adr: DocumentoArq, titulo: str) -> bool:
+    seccion = seccion_de(adr, titulo)
+    return seccion is not None and tiene_contenido(adr, seccion)
 
 
 def _nombre(adr: DocumentoArq) -> Iterator[ErrorArq]:

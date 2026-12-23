@@ -16,19 +16,17 @@ from arquitectura_validador.constantes import (
     PATRON_CLAVE_IMG, PATRON_CLICK_MERMAID, PATRON_END, PATRON_END_SECUENCIA, PATRON_ESTEREOTIPO_MERMAID,
     PATRON_ETIQUETA, PATRON_ETIQUETA_PRE, PATRON_FLECHA_AL_FINAL, PATRON_FORMA_ASIMETRICA,
     PATRON_INSTRUCCION_SECUENCIA, PATRON_NO_DELIMITADOR, PATRON_PRIMERA_COLUMNA, PATRON_SUBGRAPH,
-    PATRON_TEXTO_ENTRE_COMILLAS, SEPARADOR_MENSAJE_MERMAID, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES, SEPARADOR_TIPOS,
+    PATRON_TEXTO_ENTRE_COMILLAS, SEPARADOR_MENSAJE_MERMAID, SECCION_ENTIDADES, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
+    SEPARADOR_TIPOS,
     TIPOS_MERMAID, TIPO_ER, TIPO_ESTADOS, TIPO_FLOWCHART, TIPO_SECUENCIA, TRAMO_NOTA,
 )
-from arquitectura_validador.dominio.errores import ErrorArq, error_arq
+from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
+from arquitectura_validador.dominio.lectura import seccion_de, tiene_contenido
 from arquitectura_validador.dominio.mermaid import bloques_mermaid, entidades_del_erd, lineas_con_contenido, sin_tramos
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, modelo_sin_datos
 from arquitectura_validador.dominio.tipos import BloqueMermaid, DocumentoArq, NombreEntidad
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_LINEAS
 from prd_validador.dominio.tipos import Linea
-
-# (línea, motivo, arreglo)
-Hallazgo = Tuple[int, str, str]
-
 
 def reglas_mermaid(documento: DocumentoArq) -> Tuple[ErrorArq, ...]:
     hallazgos = (*_hallazgos_de_bloques(documento.lineas), *_etiquetas_pre(documento.lineas))
@@ -49,6 +47,9 @@ def _diagrama_general(readme: DocumentoArq) -> Iterator[ErrorArq]:
 
 
 def _erd_del_modelo(modelo: DocumentoArq) -> Iterator[ErrorArq]:
+    entidades = seccion_de(modelo, SECCION_ENTIDADES)
+    if entidades is None or not tiene_contenido(modelo, entidades):  # Ya es AQR-01.
+        return
     bloques = _bloques_de_tipo(modelo, TIPO_ER)
     descritas = entidades_del_modelo(modelo)
     if not bloques:

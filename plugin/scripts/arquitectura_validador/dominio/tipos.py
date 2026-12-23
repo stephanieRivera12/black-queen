@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Mapping, NewType, Tuple
+from typing import FrozenSet, Mapping, NewType, Tuple
 
 from arquitectura_validador.constantes import (
     ADR_ACEPTADO, ADR_EN_PRUEBA, ADR_PROPUESTO, ADR_REEMPLAZADO, DECISION_DECIDIDA, DECISION_DESCARTADA,
@@ -44,6 +44,10 @@ class DocumentoArq:
     # Clave: título normalizado con `normalizar_comparacion`.
     secciones: Mapping[str, Seccion]
     lineas: Tuple[Linea, ...]
+    # Las líneas sin código ni comentarios HTML, con su numeración.
+    visibles: Tuple[Linea, ...]
+    # Números de las líneas que son contenido: ni en blanco, ni título, ni comentario.
+    escritas: FrozenSet[int]
 
 
 @dataclass(frozen=True)

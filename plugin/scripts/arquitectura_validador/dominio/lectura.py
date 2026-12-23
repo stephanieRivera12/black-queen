@@ -3,23 +3,62 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Callable, Iterator, Mapping, Match, Optional, Sequence, Tuple
+from typing import Callable, FrozenSet, Iterator, Mapping, Match, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, LENGUAJE_MERMAID, MARCA_CITA, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN,
+    PATRON_COMENTARIO_HTML, PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
 )
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SEPARADOR_LISTA
-from prd_validador.dominio.markdown import parsear, secciones_tituladas
-from prd_validador.dominio.tipos import Linea
+from prd_validador.dominio.markdown import Tabla, normalizar_comparacion, parsear, secciones_tituladas, tablas
+from prd_validador.dominio.tipos import Linea, Seccion
 from ux_validador.constantes import SEPARADOR_CRLF
 
 
 def leer_documento(ruta: Path, texto: str) -> DocumentoArq:
     documento = parsear(texto.replace(SEPARADOR_CRLF, SEPARADOR_LINEAS))
-    cuerpo = documento.lineas[documento.linea_fin_encabezado:]
-    return DocumentoArq(ruta, documento.encabezado or {}, secciones_tituladas(cuerpo), documento.lineas)
+    visibles = _sin_comentarios(sin_codigo(documento.lineas))
+    # Un `##` dentro de código o de un comentario no abre una sección.
+    secciones = secciones_tituladas(visibles[documento.linea_fin_encabezado:])
+    return DocumentoArq(
+        ruta, documento.encabezado or {}, secciones, documento.lineas, visibles,
+        _escritas(documento.lineas, visibles),
+    )
+
+
+def seccion_de(documento: DocumentoArq, titulo: str) -> Optional[Seccion]:
+    return documento.secciones.get(normalizar_comparacion(titulo))
+
+
+def tiene_contenido(documento: DocumentoArq, seccion: Seccion) -> bool:
+    """Un diagrama o un bloque de código cuentan; un subtítulo o un comentario solos, no."""
+    return any(linea.numero in documento.escritas for linea in seccion.cuerpo)
+
+
+def tabla_de(documento: DocumentoArq, titulo: str, columnas: Tuple[str, ...]) -> Optional[Tabla]:
+    """La tabla con esas columnas dentro de la sección `titulo`."""
+    seccion = seccion_de(documento, titulo)
+    propias = tablas(seccion.cuerpo) if seccion else ()
+    return next((tabla for tabla in propias if tabla.encabezados == columnas), None)
+
+
+def sin_enfasis(texto: str) -> str:
+    """Sin los `*` y `_` de negrita o cursiva; los que van dentro de una palabra se quedan."""
+    return re.sub(PATRON_ENFASIS, CADENA_VACIA, texto)
+
+
+def _sin_comentarios(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
+    """Los comentarios HTML cerrados en blanco, sin mover ninguna línea."""
+    texto = SEPARADOR_LINEAS.join(linea.texto for linea in lineas)
+    limpio = re.sub(PATRON_COMENTARIO_HTML, lambda c: SEPARADOR_LINEAS * c.group().count(SEPARADOR_LINEAS), texto)
+    return tuple(Linea(linea.numero, resto) for linea, resto in zip(lineas, limpio.split(SEPARADOR_LINEAS)))
+
+
+def _escritas(lineas: Sequence[Linea], visibles: Sequence[Linea]) -> FrozenSet[int]:
+    prosa = (linea for linea in visibles if not re.match(PATRON_TITULO, linea.texto))
+    codigo = (linea for bloque in bloques_de_codigo(lineas) for linea in bloque.lineas)
+    return frozenset(linea.numero for linea in (*prosa, *codigo) if linea.texto.strip())
 
 
 def lista_de(campos: Mapping[str, str], campo: str) -> Tuple[str, ...]:

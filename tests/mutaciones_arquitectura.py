@@ -79,24 +79,23 @@ SEGURIDAD = "seguridad.md"
 CONTRATOS = "contratos.md"
 
 
-def _general(archivo: str, codigo: str, buscar: str, reemplazar: str, marca: Optional[str] = None) -> CasoArq:
-    return CasoArq(archivo, Mutacion(buscar, reemplazar), codigo, marca)
+def _incompleto(archivo: str, mutacion: Mutacion, marca: Optional[str] = None) -> CasoArq:
+    """Un caso AQR-01."""
+    return CasoArq(archivo, mutacion, "AQR-01", marca)
 
 
 CASOS_GENERALES: Mapping[str, CasoArq] = {
-    "AQR-01:sin-seccion-readme": _general(README, "AQR-01", "## Dónde seguir", "## Enlaces"),
-    "AQR-01:sin-seccion-rfc": _general(RFC, "AQR-01", "## Observabilidad", "## Registros"),
-    "AQR-01:sin-seccion-modelo": _general(MODELO, "AQR-01", "## Relaciones", "## Diagrama"),
-    "AQR-01:seccion-vacia": _general(
-        RFC, "AQR-01", "## Supuestos\n", "## Supuestos\n\n## Anexo\n", "## Supuestos"
+    "AQR-01:sin-seccion-readme": _incompleto(README, Mutacion("## Dónde seguir", "## Enlaces")),
+    "AQR-01:sin-seccion-rfc": _incompleto(RFC, Mutacion("## Observabilidad", "## Registros")),
+    "AQR-01:sin-seccion-modelo": _incompleto(MODELO, Mutacion("## Relaciones", "## Diagrama")),
+    "AQR-01:seccion-vacia": _incompleto(RFC, Mutacion("## Supuestos\n", "## Supuestos\n\n## Anexo\n"), "## Supuestos"),
+    "AQR-01:tabla-readme": _incompleto(
+        README, Mutacion("| Qué descartamos |", "| Alternativas |"), "## Cómo está construido"
     ),
-    "AQR-01:tabla-readme": _general(
-        README, "AQR-01", "| Qué descartamos |", "| Alternativas |", "## Cómo está construido"
-    ),
-    "AQR-01:tabla-restricciones": _general(RFC, "AQR-01", "| Origen | Tipo |", "| Origen |", "## Restricciones"),
-    "AQR-01:tabla-cimientos": _general(RFC, "AQR-01", "| Cimiento |", "| Base |", "## Cimientos"),
-    "AQR-01:tabla-crece": _general(RFC, "AQR-01", "| Siguiente paso |", "| Después |", "## Cómo crece"),
-    "AQR-01:campo-rfc": _general(RFC, "AQR-01", "estado: aprobado\n", ""),
-    "AQR-01:estado-rfc": _general(RFC, "AQR-01", "estado: aprobado", "estado: listo", "estado: listo"),
-    "AQR-01:fecha-rfc": _general(RFC, "AQR-01", "fecha: 2026-12-22", "fecha: ayer", "fecha: ayer"),
+    "AQR-01:tabla-restricciones": _incompleto(RFC, Mutacion("| Origen | Tipo |", "| Origen |"), "## Restricciones"),
+    "AQR-01:tabla-cimientos": _incompleto(RFC, Mutacion("| Cimiento |", "| Base |"), "## Cimientos"),
+    "AQR-01:tabla-crece": _incompleto(RFC, Mutacion("| Siguiente paso |", "| Después |"), "## Cómo crece"),
+    "AQR-01:campo-rfc": _incompleto(RFC, Mutacion("estado: aprobado\n", "")),
+    "AQR-01:estado-rfc": _incompleto(RFC, Mutacion("estado: aprobado", "estado: listo"), "estado: listo"),
+    "AQR-01:fecha-rfc": _incompleto(RFC, Mutacion("fecha: 2026-12-22", "fecha: ayer"), "fecha: ayer"),
 }

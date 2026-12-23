@@ -126,6 +126,17 @@ class AdrTest(unittest.TestCase):
                 hallados = [(e.error.codigo, e.ruta, e.error.linea) for e in reglas_adr(adrs)]
                 self.assertEqual([(caso.codigo, Path(caso.archivo), linea_de(texto, caso.marca))], hallados)
 
+    def test_una_seccion_vacia_o_escondida_en_codigo_es_aqd_01(self):
+        for reemplazo in (
+            "## Consecuencias\n\n<!-- pendiente -->\n\n## Anexo",
+            "## Consecuencias\n\n### A favor\n\n## Anexo",
+            "```\n## Consecuencias\n```",
+        ):
+            with self.subTest(reemplazo):
+                mutado, _ = documento_de(ADR_001, Mutacion("## Consecuencias", reemplazo))
+                errores = reglas_adr((mutado, documento_de(ADRS[1])[0]))
+                self.assertEqual(["AQD-01"], codigos_de(errores))
+
     def test_un_id_repetido_es_aqd_02_en_el_segundo(self):
         errores = reglas_adr((adr("ADR-001"), adr("ADR-001")))
         self.assertEqual([("AQD-02", 2)], [(e.error.codigo, e.error.linea) for e in errores])
