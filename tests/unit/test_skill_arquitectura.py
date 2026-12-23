@@ -57,6 +57,7 @@ FRASES_POR_PASO = {
         "`Origen` = `arquitectura`", "Cambio posterior a la aprobación", "cambios.md", "validar_ux.py",
         "relanza el skill `ux`", "fase **cambio**", "--desde-version",
         "confirma con ella la lista", "Grep", "terminas aquí", "Si aún no hay documentos generales", "`revisar`",
+        "`revision.md` ya existe sin puntos abiertos", "los cambios del paso 9 no lo llevan",
         "--estricto", "skills/prd/SKILL.md",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
@@ -80,7 +81,7 @@ FILAS_PARA_RETOMAR = (
     ("No hay `## Funcionalidades`", "Paso 7"),
     ("Solo existe la primera ficha", "Paso 8"),
     ("sin ficha", "Paso 8"),
-    ("No hay `revision.md`", "Paso 9"),
+    ("No hay `revision.md`", "Paso 9; con puntos sin corregir, desde el punto 3"),
     (PREGUNTA_FINAL, "Paso 11"),
     ("Nada de lo anterior", "Pregúntale qué quiere cambiar"),
 )

@@ -24,7 +24,7 @@ Si pide algo concreto sobre una arquitectura que ya existe ("revisemos ADR-002",
 | No hay `## Funcionalidades` | Paso 7 |
 | Solo existe la primera ficha, en `borrador`, y no hay `revision.md` | Paso 8, a la espera de su sí |
 | Una `F-` de la lista sin ficha | Paso 8, en esa ficha |
-| No hay `revision.md`, o tiene un punto abierto | Paso 9 |
+| No hay `revision.md`, o tiene un punto abierto | Paso 9; con puntos sin corregir, desde el punto 3 |
 | `rfc.md` o una ficha en `borrador`, o `## Respuestas` no tiene su sí a "¿Apruebas la arquitectura completa?" | Paso 11 |
 | Nada de lo anterior | Pregúntale qué quiere cambiar |
 
@@ -122,7 +122,7 @@ Si lo que choca es solo una pantalla, la pregunta es la misma con "En el diseño
 **Todo cambio**, con choque o sin él:
 
 1. Anótalo en `cambios.md` antes de seguir, en una tabla `Fecha | Antes | Ahora | Respuesta | Falta`; sin choque, `Respuesta` es `—`. `Falta` dice qué queda por corregir, revisar o reaprobar, y lo actualizas al avanzar. Si dijo que no, `Falta` es `nada` y terminas aquí.
-   Incluye `revisar` si ella ya aprobó la arquitectura completa y cambia una decisión o lo que hace el producto; un cambio de redacción no lo lleva.
+   Incluye `revisar` si `revision.md` ya existe sin puntos abiertos y cambia una decisión o lo que hace el producto. Un cambio de redacción y los cambios del paso 9 no lo llevan.
 2. Saca la lista de lo afectado con `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/impacto_arquitectura.py" docs/arquitectura/<nombre> <ID o entidad>`. Muéstrasela: "Cambiar esto obliga a repasar 2 documentos: … El resto queda igual".
    - Si el PRD subió de versión, espera a que esté `aprobado` y usa `--desde-version <version_prd>` en lugar del ID. Actualiza `version_prd` solo después de mostrar la lista, que parte de la versión anterior.
    - El script conoce los `ADR-`, las `F-`, los IDs del PRD o del pedido y las entidades. Si no encuentra uno de esos, confirma con ella cuál es.
