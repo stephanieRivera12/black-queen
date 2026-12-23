@@ -52,6 +52,11 @@ class TestSinDatosPersonales(unittest.TestCase):
         self.assertIn(("skills", "ux"), revisadas)
         self.assertIn(("scripts", "ux_validador"), revisadas)
 
+    def test_el_barrido_incluye_la_skill_arquitectura_y_su_validador(self):
+        revisadas = {r.relative_to(PLUGIN).parts[:2] for r in textos_del_plugin()}
+        self.assertIn(("skills", "arquitectura"), revisadas)
+        self.assertIn(("scripts", "arquitectura_validador"), revisadas)
+
     def test_ningun_correo_salvo_el_del_autor_documentado(self):
         halladas = {f"{r.relative_to(RAIZ)}: {c}" for r in textos_del_plugin() for c in correos_ajenos(leer_si_es_texto(r))}
         self.assertEqual(halladas, set())

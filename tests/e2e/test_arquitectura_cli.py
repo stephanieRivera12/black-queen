@@ -22,6 +22,14 @@ F_002 = "funcionalidades/F-002-enviar-recordatorio/ficha.md"
 AVISO_TRAZA = "Traceback"
 # La puerta dispone de 30 s: con este margen queda holgura en una máquina lenta.
 SEGUNDOS_DE_SOBRA = 10
+CIEN_FICHAS = 100
+# (patrón, reemplazo): cada cita de un ADR pasa a ser una decisión de una línea del RFC.
+SIN_CITAS_DE_ADR = (
+    (r"\[ADR-\d{3}\]\([^)]*\)", "Decisión"),
+    (r"(?m)^adr: .*$", "adr:"),
+    (r"\| ADR-\d{3} \|", "| [RFC](rfc.md#decisiones) |"),
+    (r" ?\(ADR-\d{3}\)", ""),
+)
 
 
 class ProyectoArq(unittest.TestCase):
@@ -151,6 +159,116 @@ class TestCliArquitectura(ProyectoArq):
         r = self.validar()
         self.assertIn("cambios.md: AQG-02", r.stdout)
         self.assertIn("decisiones.md: AQR-05", r.stdout)
+
+
+class TestCasosFrontera(ProyectoArq):
+    def validar(self, *argumentos):
+        return self.ejecutar(CLI, *(argumentos or (CARPETA,)), limite=SEGUNDOS_DE_SOBRA)
+
+    def assert_rechaza(self, resultado, *esperados):
+        self.assertEqual((resultado.returncode, resultado.stderr), (2, ""), resultado.stdout)
+        for linea in resultado.stdout.splitlines():
+            self.assertRegex(linea, LINEA_DE_ERROR)
+        for esperado in esperados:
+            self.assertIn(esperado, resultado.stdout)
+
+    def test_cada_archivo_vacio_se_nombra_con_su_codigo(self):
+        casos = {
+            "entrada.md": "UXE-01", "decisiones.md": "AQD-04", "README.md": "AQR-01", "rfc.md": "AQR-01",
+            "modelo-de-datos.md": "AQR-01", "seguridad.md": "AQR-01", "contratos.md": "AQR-01",
+            ADR_1: "AQD-01", F_001: "AQF-01",
+        }
+        for archivo, codigo in casos.items():
+            with self.subTest(archivo=archivo):
+                ruta = self.carpeta / archivo
+                original = ruta.read_bytes()
+                ruta.write_bytes(b"")
+                self.assert_rechaza(self.validar(), f"{archivo}: {codigo} ")
+                ruta.write_bytes(original)
+
+    def test_todos_los_archivos_vacios_a_la_vez(self):
+        for ruta in self.carpeta.rglob("*.md"):
+            ruta.write_bytes(b"")
+        self.assert_rechaza(self.validar(), "entrada.md: UXE-01 ", f"{ADR_1}: AQD-01 ", f"{F_001}: AQF-01 ")
+
+    def test_sin_la_carpeta_de_adr_se_senala_a_quien_los_cita(self):
+        shutil.rmtree(self.carpeta / "adr")
+        self.assert_rechaza(self.validar(), "README.md: AQR-04 ", "rfc.md: AQR-05 ", f"{F_001}: AQR-05 ")
+
+    def test_una_arquitectura_sin_ningun_adr_es_valida(self):
+        shutil.rmtree(self.carpeta / "adr")
+        for ruta in self.carpeta.rglob("*.md"):
+            texto = ruta.read_text(encoding="utf-8")
+            for patron, reemplazo in SIN_CITAS_DE_ADR:
+                texto = re.sub(patron, reemplazo, texto)
+            ruta.write_text(texto, encoding="utf-8")
+        r = self.validar()
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO.replace("2 ADR", "0 ADR")))
+
+    def test_con_el_prd_borrado_solo_se_informa_la_fuente(self):
+        self.prd.unlink()
+        for argumentos in ((CARPETA,), (CARPETA, "--estricto")):
+            with self.subTest(argumentos=argumentos):
+                r = self.validar(*argumentos)
+                self.assert_rechaza(r, 'entrada.md: UXE-02 línea 3: La fuente "docs/prd/taller/prd.md" no existe')
+                self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)
+
+    def test_una_ficha_sin_encabezado_dice_que_campos_faltan(self):
+        ruta = self.carpeta / F_001
+        _, _, cuerpo = ruta.read_text(encoding="utf-8").split("---\n", 2)
+        ruta.write_text(cuerpo, encoding="utf-8")
+        campos = ("id", "estado", "cubre", "pantallas", "adr", "entidades")
+        self.assert_rechaza(
+            self.validar(), *(f"{F_001}: AQF-01 línea 1: A la ficha le falta el campo {campo}." for campo in campos)
+        )
+
+    def test_un_documento_de_mas_de_1_mb_no_se_lee_y_se_nombra(self):
+        relleno = b"a" * TAMANO_MAXIMO_BYTES
+        for archivo, codigo in (("rfc.md", "AQR-01"), (F_001, "AQF-01"), ("notas.md", "AQR-01")):
+            with self.subTest(archivo=archivo):
+                ruta = self.carpeta / archivo
+                original = ruta.read_bytes() if ruta.exists() else b"Notas.\n"
+                ruta.write_bytes(original + relleno)
+                self.assert_rechaza(self.validar(), f"{archivo}: {codigo} línea 1: No se pudo leer {archivo}: ")
+                ruta.write_bytes(original)
+
+    def test_carpetas_con_espacios_y_tildes(self):
+        self.proyecto = self.proyecto.rename(self.proyecto.with_name("Mi proyecto ñandú"))
+        for raiz in ("arquitectura", "prd", "ux"):
+            (self.proyecto / "docs" / raiz / "taller").rename(self.proyecto / "docs" / raiz / "Taller de José")
+        self.carpeta = self.proyecto / "docs" / "arquitectura" / "Taller de José"
+        fichas = self.carpeta / "funcionalidades"
+        (fichas / "F-001-programar-recordatorio").rename(fichas / "F-001-atención rápida")
+        for ruta in self.carpeta.rglob("*.md"):
+            texto = ruta.read_text(encoding="utf-8").replace("/taller", "/Taller de José")
+            texto = texto.replace("F-001-programar-recordatorio", "F-001-atenci%C3%B3n%20r%C3%A1pida")
+            ruta.write_text(texto, encoding="utf-8")
+        carpeta = "docs/arquitectura/Taller de José"
+        r = self.validar(carpeta)
+        self.assertEqual((r.returncode, r.stdout.strip(), r.stderr), (0, EXITO, ""))
+        r = self.ejecutar(IMPACTO, carpeta, "Negocio")
+        self.assertEqual(r.stdout.splitlines(), ["funcionalidades/F-001-atención rápida/ficha.md", F_002])
+
+    def test_con_fin_de_linea_de_windows_da_lo_mismo(self):
+        for ruta in (*self.carpeta.rglob("*.md"), self.prd):
+            unix = ruta.read_bytes().replace(b"\r\n", b"\n")
+            ruta.write_bytes(unix.replace(b"\n", b"\r\n"))
+        r = self.validar()
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+        ruta = self.carpeta / ADR_1
+        ruta.write_bytes(ruta.read_bytes().replace(b"estado: aceptado", b"estado: firme"))
+        self.assert_rechaza(self.validar(), f"{ADR_1}: AQD-01 línea 3: ")
+
+    def test_cien_fichas_se_validan_a_tiempo(self):
+        modelo = (self.carpeta / F_001).read_text(encoding="utf-8")
+        existentes = len(list((self.carpeta / "funcionalidades").iterdir()))
+        for numero in range(existentes + 1, CIEN_FICHAS + 1):
+            ruta = self.carpeta / "funcionalidades" / f"F-{numero:03}-copia" / "ficha.md"
+            ruta.parent.mkdir()
+            ruta.write_text(modelo.replace("F-001", f"F-{numero:03}"), encoding="utf-8")
+        r = self.validar()
+        esperado = EXITO.replace("5 funcionalidades", f"{CIEN_FICHAS} funcionalidades")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, esperado))
 
 
 class TestCarpetaDeUx(ProyectoArq):
