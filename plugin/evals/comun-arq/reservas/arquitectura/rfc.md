@@ -1,0 +1,72 @@
+---
+estado: aprobado
+fecha: 2026-12-22
+---
+
+# RFC — Turnos de Cancha Las Acacias
+
+## Resumen
+
+Una aplicación web en Next.js (ADR-001) sobre PostgreSQL (ADR-002).
+
+## Restricciones
+
+| ID | Restricción | Origen | Tipo |
+|---|---|---|---|
+| RT-001 | Gasto de hasta 30 dólares al mes | Respuesta de la usuaria | obligatoria |
+
+## Arquitectura general
+
+El diagrama está en la [página de entrada](README.md#cómo-está-construido).
+
+## Tecnologías
+
+| Para qué | Qué usamos |
+|---|---|
+| Web | Next.js con TypeScript |
+| Datos | PostgreSQL |
+
+## Infraestructura y despliegue
+
+Una plataforma administrada con la base incluida.
+
+## Rendimiento y disponibilidad
+
+| Requisito | Cómo se cumple | Cómo se mide |
+|---|---|---|
+| NFR-001 | La base admite una sola reserva por turno | Turnos dobles por mes: cero |
+| NFR-002 | La tarjeta se escribe en la página de la pasarela | Revisión de la base: ningún dato de tarjeta |
+
+## Observabilidad
+
+Cada reserva queda registrada con su identificador y su hora, sin nombres.
+
+## Cimientos
+
+| ID | Cimiento | Cómo se cumple aquí |
+|---|---|---|
+| CIM-001 | Reglas de negocio independientes | Las reglas de turnos usan la base y la pasarela por abstracciones |
+| CIM-002 | Límites claros entre módulos | Turnos y pagos son módulos separados |
+| CIM-003 | Entradas, permisos y secretos | Se valida en el servidor y las claves van en variables de entorno |
+| CIM-004 | Migraciones y copias | Migraciones versionadas y copias que se prueban |
+| CIM-005 | Errores y registros | Formato común de errores y registros sin datos personales |
+| CIM-006 | Pruebas y entorno local | Pruebas en cada cambio y PostgreSQL local |
+
+## Cómo crece
+
+| Qué se queda corto | Qué medida lo avisa | Siguiente paso |
+|---|---|---|
+| La plataforma inicial | La agenda tarda en abrir | Subir de plan |
+
+## Decisiones
+
+- [ADR-001](adr/ADR-001-nextjs.md): Next.js.
+- [ADR-002](adr/ADR-002-postgresql.md): PostgreSQL.
+
+## Funcionalidades
+
+Por definir
+
+## Supuestos
+
+- Cada turno dura una hora.
