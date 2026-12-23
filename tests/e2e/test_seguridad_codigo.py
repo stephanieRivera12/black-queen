@@ -8,7 +8,7 @@ from typing import FrozenSet, Iterator, List, Set, Tuple
 from tests.contexto import SCRIPTS
 
 PAQUETE_PROPIO = "prd_validador"
-PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador", "ux_validador"})
+PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador", "ux_validador", "arquitectura_validador"})
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
 MODULO_DE_PROCESOS = "subprocess"
 MODULO_DE_IMPORT = "importlib"

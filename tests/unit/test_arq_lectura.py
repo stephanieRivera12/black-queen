@@ -1,0 +1,82 @@
+import unittest
+from pathlib import Path
+
+import tests.contexto  # noqa: F401
+from arquitectura_validador.dominio.errores import ErrorArq, error_arq
+from arquitectura_validador.dominio.lectura import bloques_de_codigo, leer_documento, lista_de
+
+RUTA = Path("docs/arquitectura/taller/rfc.md")
+TEXTO = "---\nestado: borrador\nadr: ADR-001, ADR-002\n---\n# Taller\n\n## Resumen\nUn taller.\n"
+
+
+class LeerDocumentoTest(unittest.TestCase):
+    def test_lee_campos_secciones_y_todas_las_lineas(self):
+        documento = leer_documento(RUTA, TEXTO)
+        self.assertEqual(documento.ruta, RUTA)
+        self.assertEqual(documento.campos, {"estado": "borrador", "adr": "ADR-001, ADR-002"})
+        self.assertEqual(documento.secciones["resumen"].linea, 7)
+        self.assertEqual(documento.lineas[0].texto, "---")
+
+    def test_sin_encabezado_no_hay_campos(self):
+        documento = leer_documento(RUTA, "## Resumen\nx")
+        self.assertEqual(documento.campos, {})
+        self.assertIn("resumen", documento.secciones)
+
+    def test_normaliza_crlf_y_tildes_descompuestas(self):
+        documento = leer_documento(RUTA, "## Decisio\u0301n\r\nx\r\n")
+        self.assertEqual(documento.secciones["decisi\u00f3n"].cuerpo[0].texto, "x")
+
+
+class ListaDeTest(unittest.TestCase):
+    def test_separa_por_comas(self):
+        self.assertEqual(lista_de({"adr": "ADR-001 , ADR-002,"}, "adr"), ("ADR-001", "ADR-002"))
+
+    def test_lista_de_campo_vacio(self):
+        self.assertEqual(lista_de({"adr": ""}, "adr"), ())
+
+    def test_lista_de_campo_ausente(self):
+        self.assertEqual(lista_de({}, "adr"), ())
+
+
+class BloquesDeCodigoTest(unittest.TestCase):
+    def bloques(self, texto):
+        return [
+            (b.lenguaje, b.linea, [l.texto for l in b.lineas], b.cerrado)
+            for b in bloques_de_codigo(leer_documento(RUTA, texto).lineas)
+        ]
+
+    def test_una_cerca_mas_larga_contiene_a_una_mas_corta(self):
+        self.assertEqual(
+            self.bloques("````markdown\n```mermaid\nx\n```\n````"),
+            [("markdown", 1, ["```mermaid", "x", "```"], True)],
+        )
+
+    def test_virgulillas_sangria_cita_y_vineta(self):
+        self.assertEqual(self.bloques("~~~Mermaid\na\n~~~"), [("mermaid", 1, ["a"], True)])
+        self.assertEqual(self.bloques("    ```mermaid\n    a\n    ```"), [("mermaid", 1, ["    a"], True)])
+        self.assertEqual(self.bloques("> ```mermaid\n> a\n> ```"), [("mermaid", 1, ["a"], True)])
+        self.assertEqual(self.bloques("- ```mermaid {x}\n  a\n  ```"), [("mermaid", 1, ["  a"], True)])
+
+    def test_una_cita_termina_su_bloque_sin_tragarse_lo_siguiente(self):
+        self.assertEqual(
+            self.bloques("> ```\n> a\n\n```mermaid\nb\n```"),
+            [("", 1, ["a"], False), ("mermaid", 4, ["b"], True)],
+        )
+
+    def test_el_codigo_en_linea_no_abre_un_bloque(self):
+        self.assertEqual(self.bloques("```a``` y sigue\ntexto"), [])
+
+    def test_sin_cerrar_llega_hasta_el_final(self):
+        self.assertEqual(self.bloques("```mermaid\na\nb"), [("mermaid", 1, ["a", "b"], False)])
+
+
+class ErrorArqTest(unittest.TestCase):
+    def test_arma_el_error_con_su_archivo_y_mensaje(self):
+        error = error_arq(RUTA, "AQR-02", 4, id="NFR-001")
+        self.assertIsInstance(error, ErrorArq)
+        self.assertEqual((error.ruta, error.error.codigo, error.error.linea), (RUTA, "AQR-02", 4))
+        self.assertIn("NFR-001", error.error.mensaje)
+
+
+if __name__ == "__main__":
+    unittest.main()

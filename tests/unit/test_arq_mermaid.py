@@ -1,0 +1,201 @@
+import unittest
+from pathlib import Path
+
+import tests.contexto  # noqa: F401
+from arquitectura_validador.dominio.lectura import leer_documento
+from arquitectura_validador.dominio.mermaid import bloques_mermaid, entidades_del_erd
+from arquitectura_validador.dominio.reglas.diagramas import reglas_mermaid
+
+RUTA = Path("docs/arquitectura/taller/rfc.md")
+
+
+def documento_con(contenido):
+    return leer_documento(RUTA, f"```mermaid\n{contenido}\n```")
+
+
+def bloque_de(contenido):
+    return bloques_mermaid(documento_con(contenido).lineas)[0]
+
+
+class BloquesMermaidTest(unittest.TestCase):
+    def test_lee_tipo_lineas_y_posicion(self):
+        bloques = bloques_mermaid(leer_documento(RUTA, "a\n```mermaid\n%% nota\n\nflowchart LR\n  A\n```").lineas)
+        self.assertEqual([(b.tipo, b.linea, b.cerrado, len(b.lineas)) for b in bloques], [("flowchart", 2, True, 4)])
+
+    def test_solo_los_bloques_mermaid(self):
+        self.assertEqual(bloques_mermaid(leer_documento(RUTA, "```python\nx\n```").lineas), ())
+
+    def test_un_bloque_vacio_no_tiene_tipo(self):
+        self.assertEqual(bloque_de("").tipo, "")
+
+    def test_entidades_del_erd_sin_comillas_y_de_ambos_lados(self):
+        bloque = bloque_de('erDiagram\n  Cliente ||--o{ "Veh\u00edculo" : tiene\n  Cita {\n    string id PK\n  }')
+        self.assertEqual(entidades_del_erd(bloque), {"Cliente", "Veh\u00edculo", "Cita"})
+
+    def test_entidades_con_alias_relacion_punteada_y_bloque_en_una_linea(self):
+        bloque = bloque_de('erDiagram\n  p[Persona] }o..|| Cita : x\n  "Orden de trabajo" {\n  }\n  Pago { int id }')
+        self.assertEqual(entidades_del_erd(bloque), {"p", "Cita", "Orden de trabajo", "Pago"})
+
+    def test_las_tildes_descompuestas_coinciden(self):
+        bloque = bloque_de('erDiagram\n  "Vehi\u0301culo" {\n  }')
+        self.assertEqual(entidades_del_erd(bloque), {"Veh\u00edculo"})
+
+
+def hallazgos(contenido):
+    """(código, línea, mensaje) de un bloque; la cerca ocupa la línea 1."""
+    return [(e.error.codigo, e.error.linea, e.error.mensaje) for e in reglas_mermaid(documento_con(contenido))]
+
+
+def lineas_con_error(contenido):
+    return [(codigo, linea) for codigo, linea, _ in hallazgos(contenido)]
+
+
+# Los diagramas de la sonda (secciones 1 y 2), copiados.
+VALIDOS = {
+    "general": """flowchart LR
+  Due\u00f1o([Due\u00f1o del taller]) --> Web[Aplicaci\u00f3n web]
+  subgraph Servidor
+    Web --> API[M\u00f3dulo de citas]
+    API --> Avisos[M\u00f3dulo de avisos]
+  end
+  API --> BD[(Base de datos)]
+  Avisos -->|mensaje| Canal[Canal de mensajes]""",
+    "datos": """erDiagram
+  Cliente ||--o{ "Veh\u00edculo" : tiene
+  "Veh\u00edculo" ||--o{ Cita : recibe
+  Cliente {
+    string id PK
+    string nombre
+  }
+  Cita {
+    string id PK
+    date fecha
+    string estado
+  }""",
+    "errores": """flowchart TD
+  A[Elige fecha] --> B{\u00bfLa fecha es futura?}
+  B -->|No| C[Muestra el motivo<br/>y conserva lo escrito]
+  C --> A
+  B -->|S\u00ed| D{\u00bfHay espacio?}
+  D -->|No| E[Ofrece la siguiente hora libre]
+  D -->|S\u00ed| F([Cita guardada])""",
+    "secuencia": """sequenceDiagram
+  actor D as Due\u00f1o
+  participant W as Aplicaci\u00f3n
+  participant C as Canal de mensajes
+  D->>W: Programa el aviso
+  W->>C: Env\u00eda el aviso
+  alt Se entrega
+    C-->>W: Entregado
+  else Falla
+    C-->>W: Error
+    W-->>D: Avisa que no sali\u00f3
+  end""",
+    "estados": """stateDiagram-v2
+  [*] --> Programada
+  Programada --> Enviada: llega la fecha
+  Programada --> Cancelada: el cliente paga
+  Enviada --> [*]
+  Cancelada --> [*]""",
+}
+
+ROTOS = {
+    "flecha incompleta": ("flowchart LR\n  A[Inicio] -->", 3),
+    "subgraph sin end": ("flowchart LR\n  subgraph Servidor\n    A --> B", 1),
+    "corchete sin cerrar": ("flowchart LR\n  A[Inicio --> B[Fin]", 3),
+    "llave sin cerrar en datos": ("erDiagram\n  Cita {\n    string id PK", 1),
+    "alt sin end": ("sequenceDiagram\n  A->>B: Hola\n  alt Responde\n    B-->>A: S\u00ed", 1),
+    "llave sin cerrar en estados": ("stateDiagram-v2\n  state Activa {\n    [*] --> Uno", 1),
+}
+
+
+class ContenidoProhibidoTest(unittest.TestCase):
+    def test_lo_que_no_es_dibujo_es_error_en_su_linea(self):
+        casos = (
+            'click A href "https://x.com"',
+            '  A --> B; click A callback',
+            '%%{init: {"securityLevel": "loose"}}%%',
+            '  A["<img src=x onerror=alert(1)>"]',
+            '  A["<img/src=x onerror=alert(1)>"]',
+            '  A[<b>negrita</b>]',
+            '  A["<!-- x -->"]',
+            '  A --> B["JavaScript:alert(1)"]',
+            '  A["<br>"]',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(f"flowchart LR\n{caso}\n  Z --> Y"), [("AQG-02", 3)])
+
+    def test_una_directiva_antes_del_tipo_tambien_es_error(self):
+        errores = lineas_con_error('%%{init: {}}%%\nflowchart LR\n  A')
+        self.assertEqual(errores, [("AQG-02", 2)])
+
+    def test_el_texto_visible_inofensivo_pasa(self):
+        casos = (
+            '  A[Haz click aqu\u00ed] --> B["texto; click en Guardar"]',
+            '  A[uno<br/>dos] --> B[x < y > z]',
+            '  A[Escrito en JavaScript] <--> B',
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(f"flowchart LR\n{caso}"), [])
+
+    def test_los_estereotipos_de_estados_pasan(self):
+        self.assertEqual(hallazgos("stateDiagram-v2\n  state c <<choice>>\n  [*] --> c"), [])
+
+    def test_en_un_bloque_sin_cerrar_tambien_se_reportan(self):
+        documento = leer_documento(RUTA, '```mermaid\nflowchart LR\n  click A href "x"\n## Sigue')
+        errores = [(e.error.codigo, e.error.linea) for e in reglas_mermaid(documento)]
+        self.assertEqual(errores, [("AQG-02", 1), ("AQG-02", 3)])
+
+
+class TipoDeBloqueTest(unittest.TestCase):
+    def test_un_bloque_sin_cerrar_es_error_en_su_primera_linea(self):
+        errores = reglas_mermaid(leer_documento(RUTA, "texto\n```mermaid\nflowchart LR\n  A --> B"))
+        self.assertEqual([(e.error.codigo, e.error.linea) for e in errores], [("AQG-02", 2)])
+
+    def test_tipo_no_permitido_vacio_o_sin_dibujo(self):
+        casos = ("graph LR\n  A --> B", "pie\n  title x", "---\nconfig: {}\n---\nflowchart LR\n  A",
+                 "", "  \n%% nada", "flowchart LR", "erDiagram")
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(caso), [("AQG-02", 1)])
+
+
+class SintaxisTest(unittest.TestCase):
+    def test_los_diagramas_validos_de_la_sonda_pasan(self):
+        for nombre, diagrama in VALIDOS.items():
+            with self.subTest(nombre):
+                self.assertEqual(hallazgos(diagrama), [])
+
+    def test_los_diagramas_rotos_de_la_sonda_fallan(self):
+        for nombre, (diagrama, linea) in ROTOS.items():
+            with self.subTest(nombre):
+                self.assertEqual(lineas_con_error(diagrama), [("AQG-02", linea)])
+
+    def test_otras_flechas_incompletas(self):
+        casos = ("flowchart LR\n  A -.->", "flowchart LR\n  A ==>", "flowchart LR\n  A -->|si|",
+                 "sequenceDiagram\n  A->>", "stateDiagram-v2\n  A -->\n%% fin")
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(lineas_con_error(caso), [("AQG-02", 3)])
+
+    def test_sin_falsos_errores(self):
+        casos = (
+            "sequenceDiagram\n  A->>B: paso 1) elegir ( [\n  B-->>A: ver ->",
+            "sequenceDiagram\n  box Taller\n  participant A\n  end\n  rect rgb(0,0,0)\n  opt x\n"
+            "  A->>A: y\n  end\n  end\n  critical z\n  A->>A: y\n  end",
+            "sequenceDiagram\n  opt->>par: hola\n  par->>opt: loop",
+            'flowchart LR\n  A["(1 [ {"] --> B>Aviso]\n  B -->|"a)"| C{{Hex}}\n  C --> D[a>b]',
+            'flowchart LR\n  A["uno\n  (dos"] --> B',
+            "flowchart LR; A --> B",
+            'erDiagram\n  A }o--o{ B : "usa {"\n  C |{--|| A : x',
+            "stateDiagram-v2\n  state A { B }\n  C --> D: llave {\n  state E {\n    [*] --> F\n  }",
+        )
+        for caso in casos:
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(caso), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

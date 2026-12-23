@@ -1,0 +1,1 @@
+"""Reglas de la arquitectura."""
