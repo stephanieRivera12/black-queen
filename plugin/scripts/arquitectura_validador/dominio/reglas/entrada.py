@@ -45,10 +45,10 @@ def leer_entrada_arq(documento: DocumentoArq, texto: str) -> Tuple[Optional[Entr
 
 
 def reglas_entrada_arq(
-    entrada: EntradaArq, prd: Optional[Documento], existe: Callable[[str], bool]
+    entrada: EntradaArq, prd: Optional[Documento], es_carpeta: Callable[[str], bool]
 ) -> Tuple[ErrorArq, ...]:
-    """`existe` recibe la carpeta relativa al proyecto: el dominio nunca toca el disco."""
-    return (*_version_atrasada(entrada, prd), *_ux_inalcanzable(entrada, existe))
+    """`es_carpeta` recibe la ruta relativa al proyecto: el dominio nunca toca el disco."""
+    return (*_version_atrasada(entrada, prd), *_ux_inalcanzable(entrada, es_carpeta))
 
 
 def _errores_de_campos(documento: DocumentoArq, tipo: TipoEntrada) -> Tuple[ErrorArq, ...]:
@@ -90,7 +90,7 @@ def _version_atrasada(entrada: EntradaArq, prd: Optional[Documento]) -> Tuple[Er
     return (error_arq(entrada.ruta, AQE_02, entrada.linea_version, declarada=entrada.version_prd, actual=actual),)
 
 
-def _ux_inalcanzable(entrada: EntradaArq, existe: Callable[[str], bool]) -> Tuple[ErrorArq, ...]:
-    if entrada.ux is None or (not sale_del_proyecto(entrada.ux) and existe(entrada.ux)):
+def _ux_inalcanzable(entrada: EntradaArq, es_carpeta: Callable[[str], bool]) -> Tuple[ErrorArq, ...]:
+    if entrada.ux is None or (not sale_del_proyecto(entrada.ux) and es_carpeta(entrada.ux)):
         return ()
     return (error_arq(entrada.ruta, AQE_03, entrada.linea_ux, ux=entrada.ux),)

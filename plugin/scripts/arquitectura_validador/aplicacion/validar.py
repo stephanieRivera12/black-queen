@@ -86,7 +86,7 @@ def _errores_de_entrada(revision: _Revision) -> Errores:
     requisitos = revision.requisitos
     if requisitos.entrada is None:
         return ()
-    return reglas_entrada_arq(requisitos.entrada, requisitos.prd, revision.lectura.proyecto.existe)
+    return reglas_entrada_arq(requisitos.entrada, requisitos.prd, revision.lectura.proyecto.es_carpeta)
 
 
 def _errores_de_decisiones(revision: _Revision) -> Errores:

@@ -33,6 +33,9 @@ class ProyectoLegible(Protocol):
     def existe(self, relativa: str) -> bool:
         """Dice si la ruta existe dentro del proyecto."""
 
+    def es_carpeta(self, relativa: str) -> bool:
+        """Dice si es una carpeta dentro del proyecto."""
+
 
 @dataclass(frozen=True)
 class LecturaArq:

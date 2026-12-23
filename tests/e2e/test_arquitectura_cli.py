@@ -116,6 +116,7 @@ class TestCliArquitectura(ProyectoArq):
         self.editar(F_001, "pantallas: inicio.html", "pantallas: atención.html")
         r = self.validar()
         self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+
     def test_enlaces_hostiles_y_carpeta_vacia_no_dejan_traza(self):
         hostiles = f"\n[a]({'x' * 5000}.md) [b](%00.md) [c](%2e%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd)\n"
         with (self.carpeta / "rfc.md").open("a", encoding="utf-8") as rfc:
@@ -150,6 +151,14 @@ class TestCliArquitectura(ProyectoArq):
         r = self.validar()
         self.assertIn("cambios.md: AQG-02", r.stdout)
         self.assertIn("decisiones.md: AQR-05", r.stdout)
+
+
+class TestCarpetaDeUx(ProyectoArq):
+    def test_un_archivo_en_lugar_de_la_carpeta_de_ux_es_aqe_03(self):
+        self.editar("entrada.md", "ux: docs/ux/taller", "ux: docs/prd/taller/prd.md")
+        r = self.ejecutar(CLI, CARPETA)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("entrada.md: AQE-03 ", r.stdout)
 
 
 class TestCosteDeLaLectura(ProyectoArq):

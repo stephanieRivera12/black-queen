@@ -66,6 +66,9 @@ class ProyectoEnMemoria:
     def existe(self, relativa):
         return relativa in self.rutas
 
+    def es_carpeta(self, relativa):
+        return relativa == "docs/ux/taller"
+
 
 def validar(archivos, fase=FaseArquitectura.COMPLETA, modo=Modo.NORMAL, prd=None):
     return validar_arquitectura(LecturaArq(LectorEnMemoria(archivos), ProyectoEnMemoria(prd)), fase, modo)

@@ -96,3 +96,7 @@ class ProyectoEnDisco:
 
     def existe(self, relativa: str) -> bool:
         return localizar(self._raiz, relativa) is not None
+
+    def es_carpeta(self, relativa: str) -> bool:
+        ruta = localizar(self._raiz, relativa)
+        return ruta is not None and ruta.is_dir()
