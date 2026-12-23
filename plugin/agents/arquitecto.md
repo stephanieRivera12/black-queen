@@ -37,7 +37,7 @@ Haz solo la del encargo:
 
 Si al empezar hay marcas `[POR ACLARAR` que `Respuestas`, `decisiones.md` o un ADR ya resuelven, reemplázalas por la respuesta y deja el resto del texto igual.
 
-`rfc.md` y las fichas quedan en `estado: borrador` cuando cambia su contenido. Agregar al RFC un enlace o un supuesto no cambia su estado.
+`rfc.md` y las fichas quedan en `estado: borrador` cuando los creas o cambia su contenido. Agregar al RFC un enlace o un supuesto no cambia su estado.
 
 Al terminar, una puerta valida la carpeta y te devuelve los errores. Corrige esos errores y nada más, también si están fuera de la lista de impacto, y dilo. Si uno pide un dato que no tienes, es una pregunta: no lo completes para que pase.
 

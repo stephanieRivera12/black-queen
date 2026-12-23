@@ -211,8 +211,8 @@ class CoberturaTest(unittest.TestCase):
         self.assertEqual("AQF-02", nuevo.error.codigo)
         self.assertIn("FR-009", nuevo.error.mensaje)
         self.assertEqual(
-            {(Path("entrada.md"), "AQR-05"), (Path(FICHA_ENVIO), "AQR-05")},
-            {(e.ruta, e.error.codigo) for e in eliminados},
+            [(Path("entrada.md"), "AQR-05"), (Path(FICHA_ENVIO), "AQR-05")],
+            sorted((e.ruta, e.error.codigo) for e in eliminados),
         )
         self.assertTrue(all("FR-004" in e.error.mensaje for e in eliminados))
 

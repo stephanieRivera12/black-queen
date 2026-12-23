@@ -10,7 +10,7 @@ Se escriben en Mermaid dentro del documento. Cada uno cuenta una sola cosa, con 
 | Secuencia | `sequenceDiagram` | Ficha | Si intervienen dos o más componentes o servicios |
 | Estados | `stateDiagram-v2` | `modelo-de-datos.md`; las fichas lo enlazan | Si una entidad cambia de estado |
 
-Un componente es un proceso propio o un servicio externo. La base de datos cuenta como parte del proceso que la usa, y la pantalla, como parte de la web: guardar un formulario es un solo componente y no lleva secuencia.
+Un componente es un proceso propio o un servicio externo. La base de datos cuenta como parte del proceso que la usa, y la pantalla, como parte de la web: guardar un formulario es un solo componente y no lleva secuencia. Una aplicación instalada cuenta aparte.
 
 ## Para que se lea
 

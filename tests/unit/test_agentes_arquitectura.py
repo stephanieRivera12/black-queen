@@ -45,7 +45,7 @@ FRASES_ARQUITECTO = (
 )
 SECCION_FUNCIONALIDADES = "Funcionalidades"
 SECCIONES_DE_LA_ENTRADA = ("Restricciones", "Detectado", "Respuestas", SECCION_FUNCIONALIDADES)
-ARCHIVOS_DEL_SKILL = ("`entrada.md`", "`decisiones.md`", "`revision.md`", "`cambios.md`")
+ARCHIVOS_DEL_SKILL = ("`entrada.md`", "`decisiones.md`", "`revision.md`", "`cambios.md`", "los ADR")
 APARTADOS_REVISOR = (
     "Contradicciones",
     "Huecos de comportamiento",
@@ -139,10 +139,11 @@ class TestRevisor(PruebaDeTextos):
 
 class TestGuias(PruebaDeTextos):
     def test_lo_que_citan_existe(self):
-        for nombre in GUIAS:
-            for relativa in PATRON_RUTA_CITADA.findall(guia(nombre)):
-                with self.subTest(guia=nombre, ruta=relativa):
-                    self.assertTrue((CARPETA_REFERENCIAS / relativa).exists())
+        citadas = [(nombre, relativa) for nombre in GUIAS for relativa in PATRON_RUTA_CITADA.findall(guia(nombre))]
+        self.assertTrue(citadas)
+        for nombre, relativa in citadas:
+            with self.subTest(guia=nombre, ruta=relativa):
+                self.assertTrue((CARPETA_REFERENCIAS / relativa).exists())
 
     def test_decisiones_trae_los_temas_y_la_prueba_corta(self):
         self.assert_contiene((*TEMAS, *PRUEBA_CORTA, "catalogo/indice.md"), guia(GUIA_DECISIONES).lower())
