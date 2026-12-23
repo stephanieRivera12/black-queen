@@ -330,7 +330,8 @@ ARCHIVOS_GENERALES = (ARCHIVO_README, ARCHIVO_RFC, ARCHIVO_MODELO, ARCHIVO_SEGUR
 ARCHIVOS_DE_HISTORIA = ("cambios.md", "revision.md")
 ARCHIVOS_DE_BITACORA = (ARCHIVO_DECISIONES, *ARCHIVOS_DE_HISTORIA)
 RUTA_PUNTERO_ARQUITECTURA = RAIZ_ARQUITECTURA / ".arquitectura-activo.json"
-SUFIJO_AGENTE_ARQUITECTO = "arquitecto"
+# Por igualdad: "arquitecto" es un nombre común en otros plugins.
+AGENTES_ARQUITECTO = ("arquitecto", "black-queen:arquitecto")
 CARPETA_ADR = "adr"
 PATRON_ADRS = "*.md"
 PATRON_FICHAS = f"*/{ARCHIVO_FICHA}"

@@ -6,7 +6,7 @@ from typing import Optional, Tuple
 
 from arquitectura_validador.aplicacion.informe import formatear_arq
 from arquitectura_validador.aplicacion.validar import ResultadoArq
-from arquitectura_validador.constantes import SUFIJO_AGENTE_ARQUITECTO
+from arquitectura_validador.constantes import AGENTES_ARQUITECTO
 from arquitectura_validador.dominio.tipos import CarpetaArquitectura, FaseArquitectura
 from prd_validador.aplicacion.intentos import Intento, contar_intento
 
@@ -21,8 +21,8 @@ class EstadoArq:
 
 
 def es_arquitecto(tipo_agente: str) -> bool:
-    """Acepta el nombre con espacio de nombres del plugin (`black-queen:arquitecto`)."""
-    return tipo_agente.endswith(SUFIJO_AGENTE_ARQUITECTO)
+    """El de este plugin, con o sin su espacio de nombres; ningún otro."""
+    return tipo_agente in AGENTES_ARQUITECTO
 
 
 def decidir_arquitecto(estado: Optional[EstadoArq], resultado: Optional[ResultadoArq]) -> Optional[Intento]:

@@ -19,7 +19,9 @@ def estado(fallos=0, activo=True):
 class PuertaTest(unittest.TestCase):
     def test_solo_el_arquitecto(self):
         self.assertTrue(es_arquitecto("black-queen:arquitecto"))
-        for otro in ("black-queen:revisor-arquitectura", "black-queen:disenador-ux", ""):
+        self.assertTrue(es_arquitecto("arquitecto"))
+        ajenos = ("software-arquitecto", "mi-arquitecto", "otro-plugin:arquitecto", "black-queen:x:arquitecto")
+        for otro in ("black-queen:revisor-arquitectura", "black-queen:disenador-ux", "", *ajenos):
             self.assertFalse(es_arquitecto(otro))
 
     def test_con_errores_bloquea_con_las_lineas_y_su_archivo(self):

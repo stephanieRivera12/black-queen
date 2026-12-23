@@ -71,6 +71,13 @@ class TestPuertaArquitecto(ProyectoArq):
         (self.proyecto / RUTA_PUNTERO).unlink()
         self.assert_deja_terminar(self.puerta())
 
+    def test_un_agente_ajeno_de_nombre_parecido_no_gasta_intentos(self):
+        self.romper()
+        for agente in ("software-arquitecto", "mi-arquitecto", "otro-plugin:arquitecto"):
+            with self.subTest(agente=agente):
+                self.assert_deja_terminar(self.puerta(json.dumps({"agent_type": agente})))
+                self.assertEqual(self.leer_puntero()["fallos"], 0)
+
     def test_tercer_intento_deja_terminar_y_guarda_lo_que_falta(self):
         self.romper()
         self.puntero(fallos=2)
