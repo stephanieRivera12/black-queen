@@ -18,7 +18,6 @@ from arquitectura_validador.constantes import (
     TIPO_ESTADOS, TIPO_FLOWCHART, TIPO_SECUENCIA, TIPOS_MERMAID, TRAMO_NOTA,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import bloques_de_codigo
 from arquitectura_validador.dominio.mermaid import bloques_mermaid, lineas_con_contenido, sin_tramos
 from arquitectura_validador.dominio.tipos import BloqueMermaid, DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, SEPARADOR_LINEAS
@@ -45,12 +44,10 @@ def _hallazgos_de_bloques(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
 
 
 def _etiquetas_pre(lineas: Sequence[Linea]) -> Iterator[Hallazgo]:
-    """Solo exime un bloque cerrado: uno sin cerrar puede ser una cerca que GitHub no ve."""
-    en_codigo = {linea.numero for bloque in bloques_de_codigo(lineas) if bloque.cerrado for linea in bloque.lineas}
     return (
         (linea.numero, MOTIVO_PRE, ARREGLO_PRE)
         for linea in lineas
-        if linea.numero not in en_codigo and re.search(PATRON_ETIQUETA_PRE, linea.texto)
+        if re.search(PATRON_ETIQUETA_PRE, linea.texto)
     )
 
 

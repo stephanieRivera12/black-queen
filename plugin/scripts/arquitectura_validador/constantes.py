@@ -26,7 +26,8 @@ ANCHO_TABULADOR = 4
 PATRON_CIERRE_BLOQUE = r"^ {{0,3}}{caracter}{{{largo},}}\s*$"
 # Un diagrama solo se admite en la primera columna: fuera de ella, GitHub cierra la cerca de otra forma.
 PATRON_PRIMERA_COLUMNA = r"^(?:`|~)"
-# `<pre lang="mermaid">` en HTML también se dibuja.
+# `<pre lang="mermaid">` en HTML también se dibuja. Se rechaza en cualquier línea: eximir el código
+# obligaría a saber dónde lo ve GitHub.
 PATRON_ETIQUETA_PRE = r"(?i)<pre(?=[\s/>]|$)"
 PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
 MARCA_CITA = ">"
@@ -44,7 +45,7 @@ FIN_DE_SENTENCIA_MERMAID = ";"
 PATRONES_PROHIBIDOS_MERMAID = (
     (r"%%\{", "una directiva %%{"),
     (r"(?i)javascript:(?=\S)", "javascript:"),
-    (r"(?i)url\(", "url(, que carga un recurso externo"),
+    (r"(?i)(?<![\w-])url\(", "url(, que carga un recurso externo"),
     (r"<(?!br\s*/?>)[A-Za-z/!][\w:!-]*(?=[\s/>]|$)", "una etiqueta HTML distinta de <br/>"),
 )
 # Estereotipos de stateDiagram-v2: parecen etiquetas y no lo son.
@@ -110,8 +111,8 @@ MOTIVO_SIN_CERRAR = "El bloque mermaid no está cerrado"
 ARREGLO_SIN_CERRAR = "Ciérralo con ``` en su propia línea"
 MOTIVO_SANGRADO = "El bloque mermaid está sangrado o dentro de una viñeta o cita"
 ARREGLO_SANGRADO = "Empieza el diagrama en la primera columna, fuera de viñetas y citas"
-MOTIVO_PRE = "Hay una etiqueta <pre fuera de un bloque de código"
-ARREGLO_PRE = "Quítala y escribe el diagrama o el código en un bloque con ```"
+MOTIVO_PRE = "Hay una etiqueta <pre"
+ARREGLO_PRE = "Quítala, también de los ejemplos: un diagrama se escribe en un bloque mermaid"
 MOTIVO_VACIO = "El bloque mermaid está vacío"
 ARREGLO_VACIO = "Dibuja el diagrama o quita el bloque"
 MOTIVO_TIPO = "El tipo de diagrama \"{tipo}\" no está permitido"

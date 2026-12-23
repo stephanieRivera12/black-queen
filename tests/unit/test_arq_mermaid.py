@@ -317,14 +317,28 @@ class SangriaYPreTest(unittest.TestCase):
             with self.subTest(caso):
                 self.assertEqual(self.errores(f"a\n{caso}"), [("AQG-02", 2)])
 
-    def test_pre_dentro_de_otro_bloque_de_codigo_o_parecido_pasa(self):
-        casos = ('```html\n<pre lang="mermaid">\n```', "~~~\n<pre>\n~~~", "<preview> y <prefijo>")
-        for caso in casos:
-            with self.subTest(caso):
-                self.assertEqual(self.errores(caso), [])
+    def test_pre_se_rechaza_tambien_dentro_de_un_bloque_de_codigo(self):
+        casos = (
+            ('```html\n<pre lang="mermaid">\n```', 2),
+            ('~~~\n<pre>\n~~~', 2),
+            ('- ```\n<pre lang="mermaid">\n```', 2),
+            ('1. ```\n<pre lang="mermaid">\n```', 2),
+            ('<!--\n```\n-->\n<pre lang="mermaid">\n```', 4),
+        )
+        for texto, linea in casos:
+            with self.subTest(texto):
+                self.assertEqual(self.errores(texto), [("AQG-02", linea)])
 
-    def test_una_cerca_sin_cerrar_no_esconde_un_pre(self):
-        self.assertEqual(self.errores("<!--\n```\n-->\n<pre lang=\"mermaid\">"), [("AQG-02", 4)])
+    def test_una_palabra_parecida_a_pre_pasa(self):
+        self.assertEqual(self.errores("<preview> y <prefijo>"), [])
+
+
+class UrlTest(unittest.TestCase):
+    def test_url_solo_como_palabra_propia(self):
+        for caso in ("A[getUrl()] --> B[curl(x)]", 'A["get_url(x) y blob-url(y)"]'):
+            with self.subTest(caso):
+                self.assertEqual(hallazgos(f"flowchart LR\n  {caso}"), [])
+        self.assertEqual(lineas_con_error("flowchart LR\n  A\n  style A fill:url(a.png)"), [("AQG-02", 4)])
 
 
 class TipoDeBloqueTest(unittest.TestCase):
