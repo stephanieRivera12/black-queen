@@ -701,7 +701,7 @@ class TestGradersDeArquitectura(unittest.TestCase):
         # Un regex solo prueba que algo se menciona, no que se recomiende, se pregunte o se deje abierto.
         for caso, nombre in (
             ("arq-reservas-pagos", "recomienda-relacional"),
-            ("arq-dato-faltante", "pregunta-por-el-pago-fallido"),
+            ("arq-dato-faltante", "pregunta-lo-que-falta-decidir"),
             ("arq-dato-faltante", "ficha-sin-comportamiento-inventado"),
             ("arq-dato-faltante", "supuestos-sin-comportamiento-inventado"),
             ("arq-choque-prd", "pregunta-antes-de-tocar-el-prd"),
