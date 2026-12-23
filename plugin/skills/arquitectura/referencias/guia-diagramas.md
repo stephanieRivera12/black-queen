@@ -2,15 +2,15 @@
 
 Se escriben en Mermaid dentro del documento. Cada uno cuenta una sola cosa, con los nombres del modelo de datos, y dice lo mismo que el texto.
 
-| Diagrama | Dónde | Cuándo |
-|---|---|---|
-| Arquitectura general | `README.md` | Siempre |
-| Modelo de datos | `modelo-de-datos.md` | Si se guardan datos |
-| Flujo | Ficha | Siempre, con sus errores |
-| Secuencia | Ficha | Si intervienen dos o más componentes o servicios |
-| Estados | `modelo-de-datos.md`, o la ficha si solo le importa a ella | Si una entidad cambia de estado |
+| Diagrama | Tipo, escrito así | Dónde | Cuándo |
+|---|---|---|---|
+| Arquitectura general | `flowchart` | `README.md` | Siempre |
+| Modelo de datos | `erDiagram` | `modelo-de-datos.md` | Si se guardan datos |
+| Flujo | `flowchart` | Ficha | Siempre, con sus errores |
+| Secuencia | `sequenceDiagram` | Ficha | Si intervienen dos o más componentes o servicios |
+| Estados | `stateDiagram-v2` | `modelo-de-datos.md`; las fichas lo enlazan | Si una entidad cambia de estado |
 
-En `ejemplo/` están los cinco en uso.
+Un componente es un proceso propio o un servicio externo. La base de datos cuenta como parte del proceso que la usa, y la pantalla, como parte de la web: guardar un formulario es un solo componente y no lleva secuencia.
 
 ## Para que se lea
 

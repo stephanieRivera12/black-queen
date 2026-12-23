@@ -225,6 +225,17 @@ class CierreTest(unittest.TestCase):
                 errores = validar(archivos, modo=Modo.ESTRICTO, prd=texto_prd).errores
                 self.assertEqual([(e.ruta.as_posix(), e.error.codigo) for e in errores], [(archivo, "AQX-01")])
 
+    def test_lo_que_confirma_la_usuaria_en_la_entrada_no_estorba_ni_en_estricto(self):
+        archivos = archivos_del_ejemplo()
+        archivos["entrada.md"] += (
+            "\n## Restricciones\n\n| ID | Restricción | Origen | Tipo |\n|---|---|---|---|\n"
+            "| RT-001 | Todo en un solo servidor | La usuaria | preferida |\n"
+            "\n## Detectado\n\n- Usa PostgreSQL: `docker-compose.yml`.\n"
+            "\n## Respuestas\n\n- ¿A qué hora salen los avisos? \"A las nueve\".\n"
+        )
+        prd = leer_ejemplo().replace("estado: borrador", "estado: aprobado")
+        self.assertEqual(lineas(archivos, modo=Modo.ESTRICTO, prd=prd), (EXITO,))
+
     def test_sin_prd_no_hay_prd_que_aprobar(self):
         self.assertEqual(reglas_cierre((), None), ())
 

@@ -54,7 +54,7 @@ class ImpactoTest(unittest.TestCase):
         self.assertEqual(rutas("Negocio"), [F[1], F[2]])
 
     def test_una_funcionalidad_la_usan_quienes_la_enlazan_o_citan(self):
-        self.assertEqual(rutas("F-005"), ["README.md", F[2], "rfc.md"])
+        self.assertEqual(rutas("F-005"), ["README.md", "entrada.md", F[2], "rfc.md"])
 
     def test_una_entidad_con_tilde_descompuesta_coincide(self):
         archivos = cambiado("modelo-de-datos.md", "### Negocio", "### Vehículo")

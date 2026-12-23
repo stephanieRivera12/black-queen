@@ -207,10 +207,14 @@ class CoberturaTest(unittest.TestCase):
     def test_si_el_prd_cambia_salen_el_eliminado_y_el_nuevo(self):
         prd = leer_ejemplo().replace("| FR-004 |", "| FR-009 |")
         errores = Ejemplo(prd=prd).errores()
-        self.assertEqual(["AQF-02", "AQR-05"], [e.error.codigo for e in errores])
-        self.assertIn("FR-009", errores[0].error.mensaje)
-        self.assertIn("FR-004", errores[1].error.mensaje)
-        self.assertEqual(Path(FICHA_ENVIO), errores[1].ruta)
+        nuevo, *eliminados = errores
+        self.assertEqual("AQF-02", nuevo.error.codigo)
+        self.assertIn("FR-009", nuevo.error.mensaje)
+        self.assertEqual(
+            {(Path("entrada.md"), "AQR-05"), (Path(FICHA_ENVIO), "AQR-05")},
+            {(e.ruta, e.error.codigo) for e in eliminados},
+        )
+        self.assertTrue(all("FR-004" in e.error.mensaje for e in eliminados))
 
 
 class AdrReemplazadoTest(unittest.TestCase):

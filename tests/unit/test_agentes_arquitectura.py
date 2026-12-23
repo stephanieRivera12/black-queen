@@ -2,10 +2,11 @@ import re
 import unittest
 from pathlib import Path
 
-from tests.contexto import RAIZ
-from arquitectura_validador.constantes import TIPOS_MERMAID
-from arquitectura_validador.dominio.lectura import leer_documento
+from tests.contexto import RAIZ, leer_ejemplo_arquitectura
+from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, TIPOS_MERMAID
+from arquitectura_validador.dominio.lectura import leer_documento, tabla_de
 from arquitectura_validador.dominio.mermaid import bloques_mermaid
+from arquitectura_validador.dominio.reglas.decisiones import tablas_de_decisiones
 from arquitectura_validador.dominio.reglas.diagramas import reglas_mermaid
 
 CARPETA_PLUGIN = RAIZ / "plugin"
@@ -39,7 +40,12 @@ FRASES_ARQUITECTO = (
     "`Supuestos`",
     "guia-documentos.md",
     "guia-diagramas.md",
+    "La primera ficha aprobada",
+    "Decide la usuaria",
 )
+SECCION_FUNCIONALIDADES = "Funcionalidades"
+SECCIONES_DE_LA_ENTRADA = ("Restricciones", "Detectado", "Respuestas", SECCION_FUNCIONALIDADES)
+ARCHIVOS_DEL_SKILL = ("`entrada.md`", "`decisiones.md`", "`revision.md`", "`cambios.md`")
 APARTADOS_REVISOR = (
     "Contradicciones",
     "Huecos de comportamiento",
@@ -48,6 +54,10 @@ APARTADOS_REVISOR = (
     "Seguridad y cimientos",
 )
 FRASES_REVISOR = (REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md")
+
+ENTRADA = "entrada.md"
+COLUMNAS_LISTA = ("F", "Título", "Cubre", "Pantallas")
+RUTA_FICHAS = CARPETA_REFERENCIAS / "ejemplo" / "funcionalidades"
 
 GUIA_DECISIONES = "guia-decisiones.md"
 GUIA_DOCUMENTOS = "guia-documentos.md"
@@ -106,6 +116,13 @@ class TestArquitecto(PruebaDeTextos):
     def test_frases_fijadas(self):
         self.assert_contiene(FRASES_ARQUITECTO, partir(ARQUITECTO)[1])
 
+    def test_lee_lo_que_la_usuaria_confirmo_en_la_entrada(self):
+        self.assert_contiene([f"`{seccion}`" for seccion in SECCIONES_DE_LA_ENTRADA], partir(ARQUITECTO)[1])
+
+    def test_nombra_los_archivos_que_no_escribe(self):
+        prohibicion = next(linea for linea in partir(ARQUITECTO)[1].splitlines() if "No escribes" in linea)
+        self.assert_contiene(ARCHIVOS_DEL_SKILL, prohibicion)
+
     def test_explica_las_tres_fases(self):
         self.assert_contiene([f"**{fase}**" for fase in FASES_ARQUITECTO], partir(ARQUITECTO)[1])
 
@@ -123,9 +140,7 @@ class TestRevisor(PruebaDeTextos):
 class TestGuias(PruebaDeTextos):
     def test_lo_que_citan_existe(self):
         for nombre in GUIAS:
-            citadas = PATRON_RUTA_CITADA.findall(guia(nombre))
-            self.assertTrue(citadas, nombre)
-            for relativa in citadas:
+            for relativa in PATRON_RUTA_CITADA.findall(guia(nombre)):
                 with self.subTest(guia=nombre, ruta=relativa):
                     self.assertTrue((CARPETA_REFERENCIAS / relativa).exists())
 
@@ -134,6 +149,35 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_recorre_los_cinco_casos(self):
         self.assert_contiene(CASOS_FRONTERA, guia(GUIA_DOCUMENTOS).lower())
+
+
+class TestEjemplo(unittest.TestCase):
+    """El arquitecto copia la forma del ejemplo: debe cumplir lo que piden las guías."""
+
+    def test_la_lista_de_funcionalidades_es_la_de_las_fichas(self):
+        entrada = leer_documento(Path(ENTRADA), leer_ejemplo_arquitectura(ENTRADA))
+        filas = tabla_de(entrada, SECCION_FUNCIONALIDADES, COLUMNAS_LISTA).filas
+        listadas = [tuple(fila.celdas[columna] for columna in COLUMNAS_LISTA) for fila in filas]
+        self.assertEqual(listadas, [_como_fila(ruta) for ruta in sorted(RUTA_FICHAS.glob("*/ficha.md"))])
+
+    def test_cada_decision_de_una_linea_dice_que_se_descarto_y_el_rfc_la_copia(self):
+        decisiones = leer_documento(Path(ARCHIVO_DECISIONES), leer_ejemplo_arquitectura(ARCHIVO_DECISIONES))
+        resultados = [
+            fila.celdas["Resultado"] for tabla in tablas_de_decisiones(decisiones) for fila in tabla.filas
+            if fila.celdas["Estado"] == DECISION_DECIDIDA and not fila.celdas["Resultado"].startswith("ADR-")
+        ]
+        rfc = leer_ejemplo_arquitectura("rfc.md").lower()
+        self.assertTrue(resultados)
+        for resultado in resultados:
+            with self.subTest(resultado=resultado):
+                self.assertIn("Se descart", resultado)
+                self.assertIn(resultado.lower(), rfc)
+
+
+def _como_fila(ruta):
+    ficha = leer_documento(ruta, leer(ruta))
+    titulo = next(l.texto for l in ficha.lineas if l.texto.startswith("# ")).split(" — ", 1)[1]
+    return ficha.campos["id"], titulo, ficha.campos["cubre"], ficha.campos["pantallas"]
 
 
 class TestGuiaDeDiagramas(unittest.TestCase):
