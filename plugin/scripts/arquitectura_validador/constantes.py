@@ -365,6 +365,14 @@ ARGUMENTO_CARPETA_AYUDA = "Carpeta de arquitectura dentro del proyecto, por ejem
 OPCION_ESTRICTO = "--estricto"
 AYUDA_ESTRICTO = "Exige además lo necesario para aprobar"
 
+OPCION_DESDE_VERSION = "--desde-version"
+ARGUMENTO_OBJETIVO = "objetivo"
+AYUDA_OBJETIVO = "Un ID (ADR-001, F-001, FR-001) o el nombre de una entidad"
+AYUDA_DESDE_VERSION = "Lo afectado por los cambios del PRD posteriores a esa versión"
+MENSAJE_NADA_LO_USA = "Nada más lo usa"
+MENSAJE_OBJETIVO_INEXISTENTE = "\"{objetivo}\" no existe en esta arquitectura"
+MENSAJE_SIN_PRD = "No hay un PRD legible en entrada.md: no hay versiones que comparar"
+
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"
 AQE_03 = "AQE-03"

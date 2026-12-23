@@ -11,11 +11,13 @@ from tests.contexto import RUTA_EJEMPLO, RUTA_EJEMPLO_ARQUITECTURA, RUTA_EJEMPLO
 SH = shutil.which("sh")
 LANZADOR = SCRIPTS / "lanzador"
 CLI = SCRIPTS / "validar_arquitectura.py"
+IMPACTO = SCRIPTS / "impacto_arquitectura.py"
 CARPETA = "docs/arquitectura/taller"
 EXITO = "OK: arquitectura válida · 2 ADR · 5 funcionalidades · 13/13 cubiertos"
 LINEA_DE_ERROR = re.compile(r"^\S+: (AQ[EDRFGX]|UXE)-\d{2} línea \d+: .+\. Arreglo: .+$")
 ADR_1 = "adr/ADR-001-monolito-modular.md"
 F_001 = "funcionalidades/F-001-programar-recordatorio/ficha.md"
+F_002 = "funcionalidades/F-002-enviar-recordatorio/ficha.md"
 AVISO_TRAZA = "Traceback"
 
 
@@ -111,6 +113,45 @@ class TestCliArquitectura(ProyectoArq):
         self.editar(F_001, "pantallas: inicio.html", "pantallas: atención.html")
         r = self.validar()
         self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
+
+class TestCliImpacto(ProyectoArq):
+    def impacto(self, *argumentos):
+        r = self.ejecutar(IMPACTO, CARPETA, *argumentos)
+        self.assertNotIn(AVISO_TRAZA, r.stdout + r.stderr)
+        return r
+
+    def test_una_ruta_por_linea(self):
+        r = self.impacto("Negocio")
+        self.assertEqual((r.returncode, r.stdout.splitlines()), (0, [F_001, F_002]), r.stderr)
+
+    def test_lo_que_nadie_usa_lo_dice(self):
+        self.editar("modelo-de-datos.md", "### Negocio", "### Sobra\n\n### Negocio")
+        r = self.impacto("Sobra")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "Nada más lo usa"))
+
+    def test_objetivo_o_carpeta_inexistente_sale_2(self):
+        r = self.impacto("ADR-999")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("ADR-999", r.stdout)
+        self.assertEqual(self.ejecutar(IMPACTO, "../fuera", "ADR-001").returncode, 2)
+        self.assertEqual(self.impacto().returncode, 2)
+        self.assertEqual(self.impacto("ADR-001", "--desde-version", "1").returncode, 2)
+        self.assertEqual(self.impacto("--desde-version", "uno").returncode, 2)
+
+    def test_desde_version_lista_lo_afectado_por_el_cambio_del_prd(self):
+        self.editar(self.prd, "version: 1", "version: 2")
+        texto = self.prd.read_text(encoding="utf-8").rstrip("\n")
+        fila = "| 2 | 2026-12-22 | Ana Torres | Cambia el aviso | FR-004 | prd | |"
+        self.prd.write_text(f"{texto}\n{fila}\n", encoding="utf-8")
+        r = self.impacto("--desde-version", "1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(F_002, r.stdout.splitlines())
+
+    def test_desde_version_sin_prd_sale_2(self):
+        self.prd.unlink()
+        r = self.impacto("--desde-version", "1")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("PRD", r.stdout)
 
 
 if __name__ == "__main__":
