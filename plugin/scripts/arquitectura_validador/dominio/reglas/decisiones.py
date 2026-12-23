@@ -12,11 +12,16 @@ from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import sin_codigo
 from arquitectura_validador.dominio.tipos import DocumentoArq, EstadoDecision
 from prd_validador.constantes import LINEA_INICIAL
-from prd_validador.dominio.markdown import FilaTabla, tablas
+from prd_validador.dominio.markdown import FilaTabla, Tabla, tablas
+
+
+def tablas_de_decisiones(documento: DocumentoArq) -> Tuple[Tabla, ...]:
+    """Las tablas con las columnas del mapa; una dentro de código es un ejemplo."""
+    return tuple(t for t in tablas(sin_codigo(documento.lineas)) if t.encabezados == COLUMNAS_DECISIONES)
 
 
 def reglas_decisiones(documento: DocumentoArq) -> Tuple[ErrorArq, ...]:
-    propias = tuple(t for t in tablas(sin_codigo(documento.lineas)) if t.encabezados == COLUMNAS_DECISIONES)
+    propias = tablas_de_decisiones(documento)
     if not propias:
         arreglo = ARREGLO_SIN_TABLA.format(columnas=SEPARADOR_COLUMNAS.join(COLUMNAS_DECISIONES))
         return (error_arq(documento.ruta, AQD_04, LINEA_INICIAL, motivo=MOTIVO_SIN_TABLA, arreglo=arreglo),)
