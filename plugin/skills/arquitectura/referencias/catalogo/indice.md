@@ -72,7 +72,7 @@ Que algo sea por lotes, tenga picos o avise a varias partes no basta para poner 
 
 Manda el lenguaje que ya se domina, salvo que el producto pida algo que ese lenguaje no da. Casos sin respuesta directa en la tabla:
 
-- Quien no domina ningún lenguaje, o no sabe cuál elegir: TypeScript, un solo lenguaje para pantalla y servidor (Next.js; Astro si es contenido; React Native si es una aplicación instalada). Es criterio propio.
+- Quien no domina ningún lenguaje: TypeScript, un solo lenguaje para pantalla y servidor (Next.js; Astro si es contenido; React Native si es una aplicación instalada). Es criterio propio. Quien ya domina uno se queda con el suyo aunque dude.
 - Un equipo de Java, Kotlin o C# que necesita una aplicación instalada: se le dice que el catálogo no tiene ficha de móvil en su lenguaje, se investiga en fuentes oficiales qué ofrece y se compara con `lenguaje/flutter.md`. La API sigue en su lenguaje.
 - Un equipo que solo domina Go y necesita pantallas: Go para la API; las pantallas se deciden aparte, con la regla de quien no domina ese lenguaje.
 
@@ -100,11 +100,13 @@ Las filas de Redis y de búsqueda se suman a la base principal, no la reemplazan
 | Web de Next.js con pedidos cortos y sin un proceso continuo del que dependa el producto | `alojamiento/vercel.md` | `alojamiento/servidor-propio.md` |
 | Sitio estático o de contenido sin base de datos en un servidor, con lectores cerca o lejos | `alojamiento/cloudflare.md` | `alojamiento/contenedores.md` como programa encendido |
 | Trabajo que llega por sucesos o a una hora, termina y no deja nada encendido | `alojamiento/google-cloud.md` o `alojamiento/aws.md` | `alojamiento/vercel.md` si puede ser largo |
-| El equipo ya usa una nube, o la normativa exige controlar dónde corre el código, los accesos y los contratos | `alojamiento/aws.md` o `alojamiento/google-cloud.md` | `alojamiento/cloudflare.md` |
+| El equipo ya usa una nube, o la normativa exige controlar dónde se guardan los datos y dónde corre el código, los accesos y los contratos | `alojamiento/aws.md` o `alojamiento/google-cloud.md` | `alojamiento/cloudflare.md` |
 | Poco presupuesto y nadie que opere | `alojamiento/contenedores.md`; `alojamiento/cloudflare.md` si es un sitio estático | `alojamiento/servidor-propio.md` |
 | Presupuesto mensual fijo o datos en equipos propios, y además alguien que sabe operar | `alojamiento/servidor-propio.md` | `alojamiento/vercel.md` |
 
 Si se cumplen varias filas, mandan en este orden: datos en equipos propios; normativa o nube que el equipo ya usa; el tipo de producto. Poco presupuesto sin nadie que opere solo descarta el servidor propio: entre plataformas administradas sigue mandando el tipo de producto.
+
+Datos obligados a equipos propios y nadie que opere: el catálogo no tiene candidata; se le dice a la persona que hace falta quien opere o revisar la obligación antes de decidir, y esos datos no van a una plataforma administrada.
 
 Con poco presupuesto se usan además las menos piezas posibles (un programa, una base, sin cola ni caché de entrada) y se comparan los niveles de entrada y precios vigentes antes de elegir.
 

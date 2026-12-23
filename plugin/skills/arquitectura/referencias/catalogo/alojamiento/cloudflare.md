@@ -14,7 +14,7 @@ Red mundial que sirve sitios y ejecuta código pequeño (Workers) cerca de quien
 
 ## No conviene cuando
 - El código necesita partes de Node que Workers no cubre o hace cálculo largo, y no se quiere sumar Containers, otro producto aparte.
-- La normativa exige fijar la región donde corre el código: es un complemento para clientes de empresa. Los datos de D1 sí permiten fijar jurisdicción.
+- La normativa exige fijar la región donde corre el código: es un complemento para clientes de empresa. Los datos de D1 sí permiten fijar jurisdicción, solo al crear la base.
 
 ## Qué cuesta
 - Te ata: el entorno de Workers y sus servicios propios, como D1.
