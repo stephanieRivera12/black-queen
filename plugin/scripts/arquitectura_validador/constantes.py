@@ -43,8 +43,9 @@ PATRON_MARCA_DE_TRAMO = r"(?P<abre><(?=!--))|(?P<cierra>-->)|(?P<comillas>`+)|(?
 # `<!-->` no es un comentario: el cierre va después de la apertura entera.
 LARGO_APERTURA_COMENTARIO = len("<!--")
 PATRON_TITULO = r"^\s*#{1,6}(?:\s|$)"
-# Rachas de `*` o `_` que abren o cierran: las de en medio de una palabra no se tocan.
-PATRON_ENFASIS = r"(?<![\w*])[*_]+|[*_]+(?![\w*])"
+# Rachas de `*` o `_` que abren o cierran: las de en medio de una palabra no se tocan. Solo se empieza al
+# principio de la racha: probar desde cada carácter costaría tiempo cuadrático.
+PATRON_ENFASIS = r"(?<![\w*])[*_]+|(?<![*_])[*_]+(?![\w*])"
 
 LENGUAJE_MERMAID = "mermaid"
 TIPO_FLOWCHART = "flowchart"
@@ -74,7 +75,9 @@ MOTIVO_INSTRUCCION_SECUENCIA = "una instrucción link, properties o details"
 
 MARCA_DATOS_DE_NODO = "@{"
 # `img` como clave: al inicio de la línea o tras `{`, `,` o `?`, con o sin comillas, anclas y etiquetas.
-PATRON_CLAVE_IMG = r"""(?:^|[{,?])\s*(?:[&!]\S*\s+)*(?P<comilla>["']?)img(?P=comilla)\s*:"""
+# Un `?` pegado a otra palabra no abre clave, y un ancla no lleva `{`, `}` ni `,`: sin esos cortes, una
+# línea hostil se recorre hasta el final desde cada signo.
+PATRON_CLAVE_IMG = r"""(?:^|[{,]|(?<![^\s{},])\?)\s*(?:[&!][^\s{},]*\s+)*(?P<comilla>["']?)img(?P=comilla)\s*:"""
 MOTIVO_IMG = "img:, que carga un recurso externo"
 
 PATRON_TEXTO_ENTRE_COMILLAS = r'"[^"]*"'
@@ -92,7 +95,8 @@ PATRON_END_SECUENCIA = r"(?i)^\s*end\s*$"
 PATRON_APERTURA_SECUENCIA = (
     r"(?i)^\s*(?:alt|loop|opt|par_over|par|critical|break|rect|box)(?=\s|$)(?!\s*(?:<<)?--?[>x)])"
 )
-PATRON_FORMA_ASIMETRICA = r"\w>[^\[\]]*\]"
+# El cierre es opcional para que un intento fallido consuma lo que recorrió y no se repita.
+PATRON_FORMA_ASIMETRICA = r"\w>[^\[\]]*(?P<cierre>\])?"
 PATRON_NO_DELIMITADOR = r"[^()\[\]{}]"
 PARES_DE_DELIMITADORES = ("()", "[]", "{}")
 LLAVE_ABRE = "{"
@@ -263,9 +267,10 @@ PATRON_SIN_RESPUESTA = r"(?i)^(?:no aplica|n/a|tbd)?[\s:.—–-]*$"
 
 PATRON_CITA_ADR = _FORMA_DE_CITA.format(prefijos="ADR")
 # El resto de un destino: ancla y título, los dos opcionales.
-_FIN_DE_ENLACE = r"""(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)"""
+# Ningún tramo pasa de un `]`, `<` o `>`: así un enlace sin cerrar no se recorre hasta el final una y otra vez.
+_FIN_DE_ENLACE = r"""(?:#[^)\s\]]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)"""
 PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?" + re.escape(ARCHIVO_RFC) + _FIN_DE_ENLACE
-PATRON_ENLACE_A_ADR = r"\]\((?:\./)?adr/(ADR-\d{3})-[^)#\s]*\.md" + _FIN_DE_ENLACE
+PATRON_ENLACE_A_ADR = r"\]\((?:\./)?adr/(ADR-\d{3})-[^)#\s\]]*\.md" + _FIN_DE_ENLACE
 
 PATRON_NO_APLICA_CON_RAZON = r"(?i)^no aplica\s*:\s*\S"
 DIAGRAMA_GENERAL = "general (flowchart) en README.md"
@@ -347,7 +352,7 @@ PREFIJO_CUBIERTO_ADEMAS = "FR"
 PREFIJO_FUNCIONALIDAD = "F-"
 
 # Destinos de enlaces `[x](destino)` y definiciones `[x]: destino`; el destino puede ir entre <>.
-PATRON_DESTINO = r"(?:\]\(\s*|^ {0,3}\[[^\]]+\]:\s*)(?:<(?P<angulos>[^>]*)>|(?P<simple>[^)\s]+))"
+PATRON_DESTINO = r"(?:\]\(\s*|^ {0,3}\[[^\]]+\]:\s*)(?:<(?P<angulos>[^<>]*)>|(?P<simple>[^)\s]+))"
 # Con esquema (https:, mailto:) o relativo al protocolo: no es un archivo.
 PATRON_DESTINO_EXTERNO = r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//)"
 PATRON_ANCLA_Y_CONSULTA = r"[#?].*$"

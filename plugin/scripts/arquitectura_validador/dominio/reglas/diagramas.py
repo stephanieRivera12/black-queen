@@ -3,8 +3,7 @@ y los diagramas generales que no pueden faltar (AQG-01, AQG-03)."""
 from __future__ import annotations
 
 import re
-from functools import reduce
-from typing import FrozenSet, Iterator, Sequence, Tuple
+from typing import FrozenSet, Iterator, Match, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQG_01, AQG_02, AQG_03, ARREGLO_DELIMITADORES, ARREGLO_END, ARREGLO_FLECHA, ARREGLO_LLAVES, ARREGLO_PRE,
@@ -180,15 +179,26 @@ def _sintaxis_flowchart(inicio: int, lineas: Sequence[Linea]) -> Iterator[Hallaz
 
 def _sin_comillas(lineas: Sequence[Linea]) -> Tuple[Linea, ...]:
     """Las líneas sin el texto entre comillas; una etiqueta de varias líneas queda en la primera."""
-    unidas = []
-    for linea in lineas:
-        abierta = bool(unidas) and unidas[-1].texto.count(COMILLA) % 2 == 1
-        previa = unidas.pop() if abierta else None
-        unida = Linea(previa.numero, previa.texto + SEPARADOR_LINEAS + linea.texto) if previa else linea
-        unidas.append(unida)
     return tuple(
-        Linea(linea.numero, re.sub(PATRON_TEXTO_ENTRE_COMILLAS, CADENA_VACIA, linea.texto)) for linea in unidas
+        Linea(grupo[0].numero, re.sub(PATRON_TEXTO_ENTRE_COMILLAS, CADENA_VACIA, _unidas(grupo)))
+        for grupo in _por_etiqueta(lineas)
     )
+
+
+def _por_etiqueta(lineas: Sequence[Linea]) -> Sequence[Sequence[Linea]]:
+    """Juntas, las líneas que comparten unas comillas. Acumula en listas: concatenar costaría tiempo cuadrático."""
+    grupos, abierta = [], False
+    for linea in lineas:
+        if abierta:
+            grupos[-1].append(linea)
+        else:
+            grupos.append([linea])
+        abierta ^= linea.texto.count(COMILLA) % 2 == 1
+    return grupos
+
+
+def _unidas(grupo: Sequence[Linea]) -> str:
+    return SEPARADOR_LINEAS.join(linea.texto for linea in grupo)
 
 
 def _sentencias(linea: Linea) -> Sequence[str]:
@@ -209,17 +219,22 @@ def _faltan_end(lineas: Sequence[Linea], patrones: Tuple[str, str]) -> bool:
 
 def _delimitadores_balanceados(texto: str) -> bool:
     # La forma `id>texto]` cierra sin abrir: se prueba también sin ella.
-    return _balanceado(texto) or _balanceado(re.sub(PATRON_FORMA_ASIMETRICA, CADENA_VACIA, texto))
+    return _balanceado(texto) or _balanceado(re.sub(PATRON_FORMA_ASIMETRICA, _sin_forma_cerrada, texto))
+
+
+def _sin_forma_cerrada(forma: Match[str]) -> str:
+    return CADENA_VACIA if forma.group("cierre") else forma.group()
 
 
 def _balanceado(texto: str) -> bool:
-    return not reduce(_apilar, re.sub(PATRON_NO_DELIMITADOR, CADENA_VACIA, texto), CADENA_VACIA)
-
-
-def _apilar(pila: str, delimitador: str) -> str:
     """Un cierre quita su pareja de la cima; lo demás se acumula y delata el desbalance."""
-    cierra_la_cima = pila[-1:] + delimitador in PARES_DE_DELIMITADORES
-    return pila[:-1] if cierra_la_cima else pila + delimitador
+    pila = []
+    for delimitador in re.sub(PATRON_NO_DELIMITADOR, CADENA_VACIA, texto):
+        if pila and pila[-1] + delimitador in PARES_DE_DELIMITADORES:
+            pila.pop()
+        else:
+            pila.append(delimitador)
+    return not pila
 
 
 def _llaves_descuadradas(lineas: Sequence[Linea]) -> bool:

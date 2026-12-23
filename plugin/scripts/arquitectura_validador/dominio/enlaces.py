@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from functools import reduce
 from pathlib import Path
 from typing import Callable, Iterator, Sequence, Tuple
 from urllib.parse import unquote
@@ -43,15 +42,16 @@ def destino_en_la_carpeta(documento: DocumentoArq, destino: str) -> str:
 
 
 def _plegar(segmentos: Sequence[str]) -> str:
-    """Resuelve `.` y `..` sin tocar el disco."""
-    return BARRA.join(reduce(_apilar, segmentos, ()))
-
-
-def _apilar(pila: Tuple[str, ...], segmento: str) -> Tuple[str, ...]:
-    if segmento in SEGMENTOS_NEUTROS:
-        return pila
-    sube = segmento == SEGMENTO_PADRE and pila and pila[-1] != SEGMENTO_PADRE
-    return pila[:-1] if sube else (*pila, segmento)
+    """Resuelve `.` y `..` sin tocar el disco. Acumula en una lista: copiarla en cada paso sería cuadrático."""
+    pila = []
+    for segmento in segmentos:
+        if segmento in SEGMENTOS_NEUTROS:
+            continue
+        if segmento == SEGMENTO_PADRE and pila and pila[-1] != SEGMENTO_PADRE:
+            pila.pop()
+        else:
+            pila.append(segmento)
+    return BARRA.join(pila)
 
 
 def reglas_enlaces(documentos: Sequence[DocumentoArq], existe: Existe) -> Tuple[ErrorArq, ...]:
