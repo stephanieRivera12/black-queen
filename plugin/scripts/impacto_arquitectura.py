@@ -4,10 +4,10 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import Sequence
+from typing import Sequence, Tuple
 
 from arquitectura_validador.adaptadores.carpeta_arquitectura import CarpetaArquitecturaEnDisco, ProyectoEnDisco
-from arquitectura_validador.aplicacion.impacto import impacto_de, impacto_desde_version
+from arquitectura_validador.aplicacion.impacto import Impacto, impacto_de, impacto_desde_version
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.constantes import (
     ARGUMENTO_CARPETA_AYUDA, ARGUMENTO_OBJETIVO, AYUDA_DESDE_VERSION, AYUDA_OBJETIVO, MENSAJE_NADA_LO_USA,
@@ -30,12 +30,18 @@ def _leer_argumentos(argv: Sequence[str]) -> argparse.Namespace:
 def _consultar(argumentos: argparse.Namespace, lectura: LecturaArq) -> int:
     objetivo = getattr(argumentos, ARGUMENTO_OBJETIVO)
     por_objetivo = argumentos.desde is None
-    hallados = impacto_de(objetivo, lectura) if por_objetivo else impacto_desde_version(argumentos.desde, lectura)
-    if hallados is None:
-        print(MENSAJE_OBJETIVO_INEXISTENTE.format(objetivo=objetivo) if por_objetivo else MENSAJE_SIN_PRD)
-        return SALIDA_ERRORES
-    print(SEPARADOR_LINEAS.join(ruta.as_posix() for ruta in hallados) or MENSAJE_NADA_LO_USA)
-    return SALIDA_OK
+    impacto = impacto_de(objetivo, lectura) if por_objetivo else impacto_desde_version(argumentos.desde, lectura)
+    sin_rutas = MENSAJE_OBJETIVO_INEXISTENTE.format(objetivo=objetivo) if por_objetivo else MENSAJE_SIN_PRD
+    print(SEPARADOR_LINEAS.join(_lineas(impacto, sin_rutas)))
+    return SALIDA_ERRORES if impacto.rutas is None or impacto.ilegibles else SALIDA_OK
+
+
+def _lineas(impacto: Impacto, sin_rutas: str) -> Tuple[str, ...]:
+    """Con algo sin leer no se puede afirmar que nada más lo usa."""
+    if impacto.rutas is None:
+        return (sin_rutas, *impacto.ilegibles)
+    halladas = (*(ruta.as_posix() for ruta in impacto.rutas), *impacto.ilegibles)
+    return halladas or (MENSAJE_NADA_LO_USA,)
 
 
 def main(argv: Sequence[str]) -> int:

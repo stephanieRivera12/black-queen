@@ -26,7 +26,7 @@ _, _, _, _, _COLUMNA_IDS, _, _ = COLUMNAS_HISTORIAL
 
 def afectados(objetivo: str, documentos: Sequence[DocumentoArq]) -> Tuple[Path, ...]:
     """Para un ID, quienes lo citan o enlazan; para una entidad, las fichas que la nombran."""
-    buscado = unicodedata.normalize(FORMA_UNICODE, objetivo)
+    buscado = _compuesto(objetivo)
     usa = _que_usan_el_id if re.fullmatch(PATRON_CITA, buscado) else _que_nombran_la_entidad
     propios = (d for d in documentos if d.ruta.as_posix() not in ARCHIVOS_DE_BITACORA)
     return tuple(sorted(usa(IdPieza(buscado), tuple(propios)), key=Path.as_posix))
@@ -48,10 +48,12 @@ def _es_posterior(fila: FilaTabla, desde: int) -> bool:
 
 
 def _que_usan_el_id(objetivo: IdPieza, documentos: Sequence[DocumentoArq]) -> Tuple[Path, ...]:
-    definidoras = frozenset(d.ruta.as_posix() for d in documentos if _define(d, objetivo))
+    definidoras = tuple(d for d in documentos if _define(d, objetivo))
+    propias = frozenset(d.ruta for d in definidoras)
+    destinos = frozenset(_compuesto(ruta.as_posix()) for d in definidoras for ruta in _como_se_enlaza(d))
     return tuple(
         d.ruta for d in documentos
-        if d.ruta.as_posix() not in definidoras and (_cita(d, objetivo) or _enlaza(d, definidoras))
+        if d.ruta not in propias and (_cita(d, objetivo) or _enlaza(d, destinos))
     )
 
 
@@ -74,5 +76,14 @@ def _cita(documento: DocumentoArq, identificador: IdPieza) -> bool:
     return any(citado == identificador for citado, _ in citas(documento))
 
 
-def _enlaza(documento: DocumentoArq, rutas: FrozenSet[str]) -> bool:
-    return any(destino_en_la_carpeta(documento, destino) in rutas for destino, _ in enlaces(documento))
+def _como_se_enlaza(pieza: DocumentoArq) -> Tuple[Path, ...]:
+    """Una ficha se enlaza también por su carpeta."""
+    return (pieza.ruta, pieza.ruta.parent) if _es_ficha(pieza) else (pieza.ruta,)
+
+
+def _enlaza(documento: DocumentoArq, destinos: FrozenSet[str]) -> bool:
+    return any(_compuesto(destino_en_la_carpeta(documento, d)) in destinos for d, _ in enlaces(documento))
+
+
+def _compuesto(texto: str) -> str:
+    return unicodedata.normalize(FORMA_UNICODE, texto)

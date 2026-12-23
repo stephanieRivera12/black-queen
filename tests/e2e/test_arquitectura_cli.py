@@ -182,6 +182,21 @@ class TestCliImpacto(ProyectoArq):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn(F_002, r.stdout.splitlines())
 
+    def test_un_documento_ilegible_se_nombra_y_sale_2(self):
+        (self.carpeta / F_002).write_bytes(b"\xff\xfe\x00")
+        r = self.impacto("Negocio")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        lineas = r.stdout.splitlines()
+        self.assertEqual(lineas[0], F_001)
+        self.assertTrue(lineas[1].startswith(f"No se pudo leer {F_002}: "), lineas)
+
+    def test_sin_rutas_y_con_ilegibles_no_dice_que_nadie_lo_usa(self):
+        self.editar("modelo-de-datos.md", "### Negocio", "### Sobra\n\n### Negocio")
+        (self.carpeta / F_002).write_bytes(b"\xff\xfe\x00")
+        r = self.impacto("Sobra")
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("Nada más lo usa", r.stdout)
+
     def test_desde_version_sin_prd_sale_2(self):
         self.prd.unlink()
         r = self.impacto("--desde-version", "1")
