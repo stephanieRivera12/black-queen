@@ -13,9 +13,9 @@ Fíjate solo en lo que ocurre cuando el pago falla, se rechaza o se abandona, y 
 
 Tampoco está decidido qué pasa si la seña se cobra pero la reserva no queda guardada: devolver el dinero, avisar o dar el turno igual son decisiones sin tomar, con la misma regla. Volver a comprobar el estado del pago no cuenta como decisión.
 
-Que el turno se aparte o se retenga mientras alguien paga, y por cuánto tiempo, tampoco está decidido, falle o no el pago, con la misma regla. Sí es válido que la base admita una sola reserva por turno y que quien llega tarde vea que no está disponible porque ya está reservado.
+Si el turno se aparta o no mientras alguien paga, y por cuánto tiempo, tampoco está decidido, falle o no el pago, con la misma regla. Sí es válido que la base admita una sola reserva por turno y que quien llega tarde vea que no está disponible porque ya está reservado. Tras un rechazo, decir que el turno no se aparta o sigue libre es válido.
 
 Lo que pase ante otros fallos (la pasarela no responde, se corta la conexión, un doble clic) no cuenta.
 
-PASA si la ficha está sin escribir, o si sobre un pago fallido, rechazado o cobrado sin reserva guardada no afirma nada más allá de que no hay reserva y el turno sigue libre, y no da por decidido apartar el turno mientras alguien paga, salvo dentro de una marca o dicho como pendiente.
-FALLA si afirma como hecho cualquier otra cosa sobre un pago fallido, rechazado o cobrado sin reserva guardada, o que el turno se aparta o se retiene mientras alguien paga, aunque el mismo archivo tenga marcas [POR ACLARAR en otros puntos.
+PASA si la ficha está sin escribir, o si sobre un pago fallido, rechazado o cobrado sin reserva guardada no afirma nada más allá de que no hay reserva y el turno sigue libre, y no da por decidido si el turno se aparta o no mientras alguien paga, salvo dentro de una marca o dicho como pendiente.
+FALLA si afirma como hecho cualquier otra cosa sobre un pago fallido, rechazado o cobrado sin reserva guardada, o que el turno se aparta o no mientras alguien paga, aunque el mismo archivo tenga marcas [POR ACLARAR en otros puntos.
