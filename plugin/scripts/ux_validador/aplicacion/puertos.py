@@ -25,9 +25,13 @@ class EscritorTokens(Protocol):
         """Escribe tokens.css en la carpeta de UX."""
 
 
+# El texto del PRD; None si no existe o sale del proyecto. Lanza ArchivoIlegible si existe y no se puede leer.
+LeerPrd = Callable[[str], Optional[str]]
+
+
 @dataclass(frozen=True)
 class LecturaUx:
     """Lo que hace falta para leer una carpeta de UX y el PRD que nombra su entrada."""
     lector: LectorCarpetaUx
-    leer_prd: Callable[[str], Optional[str]]
+    leer_prd: LeerPrd
     fase: FaseUx = FaseUx.PROTOTIPO

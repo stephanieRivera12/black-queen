@@ -1,6 +1,7 @@
 """Lectura de la carpeta de UX y del PRD: el único código de UX que toca el disco para leer."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Optional, Tuple, Union
 
@@ -62,7 +63,7 @@ class CarpetaUxEnDisco:
 
 
 class LectorPrdDelProyecto:
-    """Lee el PRD que nombra entrada.md: solo dentro del proyecto."""
+    """Lee el PRD que nombra entrada.md, solo dentro del proyecto: None si no existe, ArchivoIlegible si no se lee."""
 
     def __init__(self, proyecto: Path) -> None:
         self._raiz = proyecto.resolve()
@@ -70,9 +71,7 @@ class LectorPrdDelProyecto:
 
     def __call__(self, fuente: str) -> Optional[str]:
         ruta = confinar(self._raiz, fuente)
-        if ruta is None:
+        # os.path.isfile no lanza con un nombre imposible, a diferencia de Path.is_file antes de Python 3.12.
+        if ruta is None or not os.path.isfile(ruta):
             return None
-        try:
-            return self._fuente.leer(RutaPrd(ruta))
-        except ArchivoIlegible:
-            return None
+        return self._fuente.leer(RutaPrd(ruta))

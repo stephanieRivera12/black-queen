@@ -172,6 +172,22 @@ class TestCasosFronteraUx(ProyectoUx):
         self.assertTrue(self.lineas_con_codigo(r, "UXE-02"))
         self.sin_traza(r)
 
+    def test_prd_fuente_que_no_se_puede_leer_dice_por_que(self):
+        prd = self.proyecto / "docs" / "prd" / "taller" / "prd.md"
+        casos = {
+            "demasiado grande": (
+                b"a" * (TAMANO_MAXIMO_BYTES + 1), "pesa 1000001 bytes y el máximo es 1000000. Arreglo: Reduce"
+            ),
+            "no es texto": (b"\xff\xfe\x00", "el archivo no está en UTF-8. Arreglo: "),
+        }
+        for nombre, (contenido, motivo) in casos.items():
+            with self.subTest(caso=nombre):
+                prd.write_bytes(contenido)
+                r = self.validar()
+                self.assertEqual((r.returncode, len(r.stdout.splitlines())), (2, 1), r.stdout + r.stderr)
+                self.assertIn(f'UXE-02 línea 3: La fuente "docs/prd/taller/prd.md" no se pudo leer: {motivo}', r.stdout)
+                self.sin_traza(r)
+
     def relleno(self, bytes_):
         return "<!-- " + "x" * bytes_ + " -->\n"
 
@@ -186,6 +202,7 @@ class TestCasosFronteraUx(ProyectoUx):
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertTrue(self.lineas_con_codigo(r, "UXP-08"))
         self.assertIn("inicio.html", r.stdout)
+        self.assertIn("y el máximo es 1000000. Arreglo: Reduce su contenido", r.stdout)
         self.sin_traza(r)
 
     def test_carpeta_y_prd_con_espacios_y_tildes_validan(self):

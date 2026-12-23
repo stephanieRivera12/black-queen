@@ -280,6 +280,15 @@ class TestAdaptadoresEnDisco(unittest.TestCase):
         self.assertIsNone(lector("docs/prd/no.md"))
         self.assertIsNone(lector("../fuera.md"))
 
+    def test_lector_prd_distingue_el_que_falta_del_que_no_se_puede_leer(self):
+        lector = LectorPrdDelProyecto(self.proyecto)
+        (self.proyecto / "roto.md").write_bytes(b"\xff\xfe\x00")
+        with self.assertRaises(ArchivoIlegible):
+            lector("roto.md")
+        for ausente in ("falta.md", "docs", "x" * 5000 + ".md", "nulo\0.md"):
+            with self.subTest(ausente=ausente[:10]):
+                self.assertIsNone(lector(ausente))
+
     def test_carpeta_del_proyecto(self):
         self.assertEqual(carpeta_del_proyecto(self.proyecto, "docs/ux/taller"), self.relativa)
         self.assertEqual(carpeta_del_proyecto(self.proyecto, str(self.carpeta)), self.relativa)

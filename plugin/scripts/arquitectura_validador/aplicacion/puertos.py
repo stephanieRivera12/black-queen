@@ -28,7 +28,7 @@ class ProyectoLegible(Protocol):
     """Lo único que se mira fuera de la carpeta: el PRD y la carpeta de UX que nombra entrada.md."""
 
     def prd(self, fuente: str) -> Optional[str]:
-        """El texto del PRD; None si no existe, no se lee o sale del proyecto."""
+        """El texto del PRD; None si no existe o sale del proyecto. Lanza ArchivoIlegible si no se puede leer."""
 
     def existe(self, relativa: str) -> bool:
         """Dice si la ruta existe dentro del proyecto."""

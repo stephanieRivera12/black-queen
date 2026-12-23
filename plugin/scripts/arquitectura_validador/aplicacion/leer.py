@@ -15,13 +15,12 @@ from arquitectura_validador.dominio.lectura import leer_documento
 from arquitectura_validador.dominio.reglas.entrada import EntradaArq, leer_entrada_arq
 from arquitectura_validador.dominio.tipos import DocumentoArq, IdPieza
 from prd_validador.aplicacion.puertos import ArchivoIlegible
-from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL
-from prd_validador.dominio.markdown import parsear
+from prd_validador.constantes import LINEA_INICIAL
 from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.reglas.ids import ids_definidos
 from prd_validador.dominio.tipos import Documento, IdPrd
+from ux_validador.aplicacion.fuente import leer_fuente
 from ux_validador.constantes import RUTA_ENTRADA
-from ux_validador.dominio.reglas.entrada import reglas_entrada, sale_del_proyecto
 from ux_validador.dominio.tipos import TipoEntrada
 
 # Los archivos sin los que no hay carpeta, además de los generales.
@@ -89,7 +88,7 @@ def _leer(lector: LectorArquitectura, ruta: Path) -> Tuple[Optional[str], Option
     try:
         return lector.texto(ruta), None
     except ArchivoIlegible as problema:
-        return None, _ilegible(ruta, problema.motivo)
+        return None, _ilegible(ruta, problema)
 
 
 def leer_requisitos(carpeta: Carpeta, lectura: LecturaArq) -> Requisitos:
@@ -99,30 +98,21 @@ def leer_requisitos(carpeta: Carpeta, lectura: LecturaArq) -> Requisitos:
     entrada, errores = leer_entrada_arq(documento, carpeta.textos[RUTA_ENTRADA])
     if entrada is None:
         return Requisitos(None, None, errores)
-    prd = _leer_prd(entrada, lectura)
-    de_la_fuente = reglas_entrada(entrada.base, prd, lambda _fuente: prd is not None)
-    propios = tuple(ErrorArq(documento.ruta, error) for error in de_la_fuente)
-    return Requisitos(entrada, prd, (*errores, *propios))
-
-
-def _leer_prd(entrada: EntradaArq, lectura: LecturaArq) -> Optional[Documento]:
-    fuente = entrada.base.fuente or CADENA_VACIA
-    if entrada.base.tipo is not TipoEntrada.PRD or not fuente or sale_del_proyecto(fuente):
-        return None
-    texto = lectura.proyecto.prd(fuente)
-    return None if texto is None else parsear(texto)
+    fuente = leer_fuente(entrada.base, lectura.proyecto.prd)
+    propios = tuple(ErrorArq(documento.ruta, error) for error in fuente.errores)
+    return Requisitos(entrada, fuente.prd, (*errores, *propios))
 
 
 def _presentes(documentos: Mapping[Path, DocumentoArq], rutas: Tuple[Path, ...]) -> Tuple[DocumentoArq, ...]:
     return tuple(documentos[ruta] for ruta in rutas if ruta in documentos)
 
 
-def _ilegible(ruta: Path, motivo: str) -> ErrorArq:
+def _ilegible(ruta: Path, problema: ArchivoIlegible) -> ErrorArq:
     archivo = ruta.as_posix()
     return error_arq(
         ruta, _codigo_de(ruta), LINEA_INICIAL,
-        motivo=MOTIVO_NO_SE_LEE.format(archivo=archivo, motivo=motivo),
-        arreglo=ARREGLO_NO_SE_LEE.format(archivo=archivo),
+        motivo=MOTIVO_NO_SE_LEE.format(archivo=archivo, motivo=problema.motivo),
+        arreglo=problema.arreglo(ARREGLO_NO_SE_LEE.format(archivo=archivo)),
     )
 
 

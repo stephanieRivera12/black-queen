@@ -23,6 +23,7 @@ AVISO_TRAZA = "Traceback"
 # La puerta dispone de 30 s: con este margen queda holgura en una máquina lenta.
 SEGUNDOS_DE_SOBRA = 10
 CIEN_FICHAS = 100
+AVISO_TAMANO = "pesa {} bytes y el máximo es 1000000. Arreglo: Reduce su contenido"
 # (patrón, reemplazo): cada cita de un ADR pasa a ser una decisión de una línea del RFC.
 SIN_CITAS_DE_ADR = (
     (r"\[ADR-\d{3}\]\([^)]*\)", "Decisión"),
@@ -213,6 +214,22 @@ class TestCasosFrontera(ProyectoArq):
                 self.assert_rechaza(r, 'entrada.md: UXE-02 línea 3: La fuente "docs/prd/taller/prd.md" no existe')
                 self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)
 
+    def test_un_prd_que_no_se_puede_leer_dice_por_que(self):
+        casos = {
+            "demasiado grande": (
+                b"a" * (TAMANO_MAXIMO_BYTES + 1), AVISO_TAMANO.format(TAMANO_MAXIMO_BYTES + 1)
+            ),
+            "no es texto": (b"\xff\xfe\x00", "el archivo no está en UTF-8. Arreglo: "),
+        }
+        for nombre, (contenido, motivo) in casos.items():
+            with self.subTest(caso=nombre):
+                self.prd.write_bytes(contenido)
+                r = self.validar()
+                self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)
+                self.assert_rechaza(
+                    r, f'entrada.md: UXE-02 línea 3: La fuente "docs/prd/taller/prd.md" no se pudo leer: {motivo}'
+                )
+
     def test_una_ficha_sin_encabezado_dice_que_campos_faltan(self):
         ruta = self.carpeta / F_001
         _, _, cuerpo = ruta.read_text(encoding="utf-8").split("---\n", 2)
@@ -229,7 +246,10 @@ class TestCasosFrontera(ProyectoArq):
                 ruta = self.carpeta / archivo
                 original = ruta.read_bytes() if ruta.exists() else b"Notas.\n"
                 ruta.write_bytes(original + relleno)
-                self.assert_rechaza(self.validar(), f"{archivo}: {codigo} línea 1: No se pudo leer {archivo}: ")
+                peso = ruta.stat().st_size
+                self.assert_rechaza(
+                    self.validar(), f"{archivo}: {codigo} línea 1: No se pudo leer {archivo}: {AVISO_TAMANO.format(peso)}"
+                )
                 ruta.write_bytes(original)
 
     def test_carpetas_con_espacios_y_tildes(self):
