@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller Los Olivos — Recordatorios</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;700&display=swap">
+  <link rel="stylesheet" href="../tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--color-canvas); color: var(--color-body); font-family: Inter, Arial, sans-serif;
+      font-size: var(--type-body-md-size); line-height: var(--type-body-md-line-height); }
+    main { max-width: var(--container-max); margin: 0 auto; padding: var(--space-lg) var(--space-md); }
+    h1, h2 { margin: 0 0 var(--space-md); color: var(--color-ink); font-family: Lora, Georgia, serif; }
+    h1 { font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-line-height); letter-spacing: var(--type-heading-lg-letter-spacing); }
+    h2 { font-size: var(--type-heading-md-size); line-height: var(--type-heading-md-line-height); }
+    a { color: var(--color-primary); }
+    nav { display: flex; gap: var(--space-md); padding: var(--space-md); background: var(--color-surface-soft); border-bottom: 1px solid var(--color-hairline); }
+    .card { background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: var(--radius-md);
+      padding: var(--space-lg); box-shadow: var(--shadow-sm); margin-bottom: var(--space-md); }
+    .btn { display: inline-block; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-sm);
+      background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-size: var(--type-button-size);
+      line-height: var(--type-button-line-height); letter-spacing: var(--type-button-letter-spacing); text-decoration: none;
+      cursor: pointer; transition: background var(--motion-duration-fast) var(--motion-easing-standard); }
+    .btn:hover { background: var(--color-primary-active); }
+    .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    .btn-terciario { background: var(--color-canvas); color: var(--color-primary); border: 1px solid var(--color-hairline); }
+    .btn-peligro { background: var(--color-error); }
+    .campo { display: block; width: 100%; margin: var(--space-xs) 0 var(--space-md); padding: var(--space-sm) var(--space-md);
+      background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); font: inherit; }
+    .campo:focus { outline: 2px solid var(--color-focus); }
+    .ayuda { color: var(--color-muted); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-line-height); }
+    .alerta { padding: var(--space-md); border-radius: var(--radius-md); border: 1px solid var(--color-info-border);
+      background: var(--color-info-bg); color: var(--color-info); margin-bottom: var(--space-md); }
+    .alerta-error { background: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error); }
+    .alerta-exito { background: var(--color-success-bg); border-color: var(--color-success-border); color: var(--color-success); }
+    .alerta-aviso { background: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning); }
+    .etiqueta { display: inline-block; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-pill);
+      font-size: var(--type-caption-size); line-height: var(--type-caption-line-height); letter-spacing: var(--type-caption-letter-spacing); }
+    .lista { display: grid; gap: var(--space-md); grid-template-columns: 1fr; }
+    @media (min-width: 1024px) {
+      .lista { grid-template-columns: 1fr 1fr; }
+      main { padding: var(--space-xxl) var(--space-lg); }
+    }
+  </style>
+</head>
+<body data-cubre="US-001 US-004 US-005">
+  <nav><a href="index.html">Mapa de pantallas</a><a href="aviso.html">Ver el mensaje del cliente</a></nav>
+  <main>
+    <h1>Recordatorios de pago</h1>
+
+    <section class="card">
+      <h2>Programar un recordatorio</h2>
+      <label for="cliente">Cliente</label>
+      <input class="campo" id="cliente" type="text" value="Marta Gil">
+      <label for="fecha">Fecha del recordatorio</label>
+      <input class="campo" id="fecha" type="text" value="2026-11-02" aria-describedby="error-fecha">
+      <p class="alerta alerta-error" id="error-fecha">Esa fecha ya pasó. Elige una fecha futura.</p>
+      <a class="btn" href="aviso.html">Programar recordatorio</a>
+    </section>
+
+    <section>
+      <h2>Estado de los recordatorios</h2>
+      <p class="alerta alerta-exito">Recordatorio guardado para Marta Gil.</p>
+      <div class="lista">
+        <article class="card">
+          <strong>Luis Pardo</strong> <span class="etiqueta alerta-exito">Enviado</span>
+          <p class="ayuda">Vence el 20 de diciembre.</p>
+          <a class="btn btn-terciario" href="aviso.html">Marcar como pagado</a>
+        </article>
+        <article class="card">
+          <strong>Ana Ruiz</strong> <span class="etiqueta alerta-error">No llegó</span>
+          <p class="ayuda">El envío falló: llámale por teléfono.</p>
+          <a class="btn btn-terciario" href="tel:+34600000000">Llamar</a>
+        </article>
+        <article class="card">
+          <strong>Pedro Sanz</strong> <span class="etiqueta alerta-aviso">No acepta mensajes</span>
+          <p class="ayuda">No se le pueden programar recordatorios.</p>
+        </article>
+      </div>
+      <p class="card ayuda">Todavía no hay recordatorios. Programa el primero con el botón de arriba.</p>
+      <p class="card ayuda">Cargando recordatorios…</p>
+    </section>
+  </main>
+</body>
+</html>

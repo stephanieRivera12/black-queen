@@ -9,6 +9,26 @@ Plugin de Claude Code para redactar un PRD y validarlo.
 
 ## Instalación
 
+Primero agrega los tres marketplaces de las skills de diseño que usa la fase UX. Sin ellos, la instalación se rechaza:
+
+```
+/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+/plugin marketplace add pbakaus/impeccable
+/plugin marketplace add Leonxlnx/taste-skill
+```
+
+Después agrega este marketplace e instala el plugin. Las tres skills de diseño (`ui-ux-pro-max`, `impeccable` y `taste-skill`) se instalan solas:
+
+```
+/plugin marketplace add stephanieRivera12/black-queen
+/plugin install black-queen@black-queen
+```
+
+- `taste-skill` necesita Node 22 o superior y Chrome. Solo se usa para landings y páginas de marketing.
+- Si tienes copias manuales de estas skills en `~/.claude/skills`, bórralas para que no aparezcan dos veces.
+
+Para desarrollar, el plugin también carga directo desde la carpeta (sin instalar las skills de diseño):
+
 ```
 claude --plugin-dir ./plugin
 ```

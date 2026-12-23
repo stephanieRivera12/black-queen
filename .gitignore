@@ -10,3 +10,6 @@ plugin/evals/results/
 
 # Bytecode de Python
 __pycache__/
+
+# Copias locales de los plugins de diseño para las evals (no se suben)
+plugin/.dependencias-eval/

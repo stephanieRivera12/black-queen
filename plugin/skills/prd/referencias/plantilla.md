@@ -169,3 +169,11 @@ Criterios de aceptación:
 | COMP-001 | … | … | … | … | … | … |
 
 **Diferenciación:** <1 o 2 frases, ligadas a la propuesta de valor de la sección 3.>
+
+## Historial de cambios
+
+<Una fila por versión, desde la 1; la última lleva el número de `version`. `Reaprobado` queda vacío hasta aprobar. Las filas ya reaprobadas no se editan.>
+
+| Versión | Fecha | Quién | Qué cambió | IDs | Origen | Reaprobado |
+|---|---|---|---|---|---|---|
+| 1 | <fecha de creación> | <nombre> | Creación del PRD | — | prd |  |

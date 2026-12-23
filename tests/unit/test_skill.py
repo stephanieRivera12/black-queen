@@ -117,6 +117,11 @@ class TestSkill(unittest.TestCase):
             with self.subTest(linea=linea):
                 self.assertIn(CONDICION_APROBACION, linea)
 
+    def test_ofrece_la_fase_ux_al_aprobar(self):
+        cuerpo = partir()[1]
+        aprobacion = cuerpo[cuerpo.index("## 6. Aprobación"):]
+        self.assertIn("/black-queen:ux", aprobacion)
+
 
 class TestManifiesto(unittest.TestCase):
     def test_autor_con_nombre_y_correo_de_github(self):

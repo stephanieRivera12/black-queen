@@ -1,17 +1,16 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 from typing import Callable, Iterable, Mapping, Tuple
 
 from prd_validador.constantes import (
     CAMPO_ENTRADA, CAMPO_ESTADO, CAMPO_FECHA, CAMPO_MODO, CAMPO_VERSION,
     CAMPOS_ENCABEZADO, ENC_01, ENC_02, ENC_03, ESPERADO_FECHA, ESPERADO_UNO_DE, ESPERADO_VERSION,
-    LINEA_INICIAL, PATRON_FECHA, PATRON_VERSION, SEPARADOR_CLAVE_VALOR,
+    LINEA_INICIAL, PATRON_VERSION, SEPARADOR_CLAVE_VALOR,
     SEPARADOR_VALORES, VALORES_ENTRADA,
     VALORES_ESTADO, VALORES_MODO, VERSION_MINIMA,
 )
-from prd_validador.dominio.markdown import error
+from prd_validador.dominio.markdown import error, es_fecha_valida
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Modo, Regla
 
 Predicado = Callable[[str], bool]
@@ -29,23 +28,13 @@ def _es_version(valor: str) -> bool:
     return bool(re.match(PATRON_VERSION, valor)) and int(valor) >= VERSION_MINIMA
 
 
-def _es_fecha(valor: str) -> bool:
-    if not re.match(PATRON_FECHA, valor):
-        return False
-    try:
-        date.fromisoformat(valor)
-    except ValueError:
-        return False
-    return True
-
-
 # campo -> (predicado de validez, descripción de lo esperado)
 COMPROBACIONES: Mapping[str, Tuple[Predicado, str]] = {
     CAMPO_ESTADO: (_pertenece(VALORES_ESTADO), _uno_de(VALORES_ESTADO)),
     CAMPO_MODO: (_pertenece(VALORES_MODO), _uno_de(VALORES_MODO)),
     CAMPO_ENTRADA: (_pertenece(VALORES_ENTRADA), _uno_de(VALORES_ENTRADA)),
     CAMPO_VERSION: (_es_version, ESPERADO_VERSION.format(minimo=VERSION_MINIMA)),
-    CAMPO_FECHA: (_es_fecha, ESPERADO_FECHA),
+    CAMPO_FECHA: (es_fecha_valida, ESPERADO_FECHA),
 }
 
 

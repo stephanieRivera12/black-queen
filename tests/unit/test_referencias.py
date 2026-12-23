@@ -67,6 +67,7 @@ def prd_de(patron: re.Pattern) -> str:
 
 VALORES_DE_PLANTILLA: Tuple[Tuple[str, str], ...] = (
     ("AAAA-MM-DD", "2026-12-04"),
+    ("<fecha de creación>", "2026-12-04"),
     ("- <Una línea por capacidad.>", "- Capacidad uno"),
     ("<capacidades de \"Dentro\", textuales>", "Capacidad uno"),
     ("<capacidades de \"Dentro\", en orden>", "Capacidad uno"),

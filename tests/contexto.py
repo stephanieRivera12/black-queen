@@ -18,3 +18,9 @@ RUTA_EJEMPLOS_DISCOVERY = RAIZ / "plugin" / "skills" / "discovery" / "referencia
 
 def leer_ejemplo_discovery(investigador: str) -> str:
     return (RUTA_EJEMPLOS_DISCOVERY / f"{investigador}.md").read_text(encoding="utf-8")
+
+RUTA_EJEMPLOS_UX = RAIZ / "plugin" / "skills" / "ux" / "referencias" / "ejemplos"
+
+
+def leer_ejemplo_ux(relativa: str) -> str:
+    return (RUTA_EJEMPLOS_UX / relativa).read_text(encoding="utf-8")

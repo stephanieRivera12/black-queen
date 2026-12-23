@@ -50,3 +50,7 @@ Una regla de juicio por cada fila de la columna "Revisor" del spec. El redactor 
 ### Sección 11 — La diferenciación se conecta con la propuesta de valor
 - **Bueno:** "Es la única alternativa que envía el aviso por el canal que el cliente ya lee, sin que el dueño escriba nada."
 - **Malo:** "Somos mejores que todos." No se conecta con la propuesta de valor de la sección 3.
+
+## Historial de cambios
+
+Una fila por versión, sin revisor: `Qué cambió` va como "de … a …" con las palabras de la usuaria (por ejemplo, "Login: de usuario y contraseña a login con Google"), no como "Ajustes varios". `Quién` sale de `git config user.name`. `Reaprobado` queda vacío hasta que la usuaria reapruebe, y una fila ya reaprobada no se edita: se agrega una nueva.

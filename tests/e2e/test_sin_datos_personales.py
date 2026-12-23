@@ -7,7 +7,7 @@ from tests.contexto import RAIZ
 
 PLUGIN = RAIZ / "plugin"
 CODIFICACION = "utf-8"
-CARPETAS_AJENAS = frozenset({"__pycache__", "results"})  # results: salida local, ignorada por git
+CARPETAS_AJENAS = frozenset({"__pycache__", "results", ".dependencias-eval"})  # salida y copias locales, ignoradas por git
 CORREO_DOCUMENTADO = "161377081+stephanieRivera12@users.noreply.github.com"
 PATRON_CORREO = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 PATRON_SECRETO = re.compile(
@@ -46,6 +46,11 @@ class TestDetectores(unittest.TestCase):
 class TestSinDatosPersonales(unittest.TestCase):
     def test_hay_archivos_que_revisar(self):
         self.assertGreater(len(list(textos_del_plugin())), 50)
+
+    def test_el_barrido_incluye_la_skill_ux_y_su_validador(self):
+        revisadas = {r.relative_to(PLUGIN).parts[:2] for r in textos_del_plugin()}
+        self.assertIn(("skills", "ux"), revisadas)
+        self.assertIn(("scripts", "ux_validador"), revisadas)
 
     def test_ningun_correo_salvo_el_del_autor_documentado(self):
         halladas = {f"{r.relative_to(RAIZ)}: {c}" for r in textos_del_plugin() for c in correos_ajenos(leer_si_es_texto(r))}

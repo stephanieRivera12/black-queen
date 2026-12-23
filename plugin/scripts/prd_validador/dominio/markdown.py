@@ -4,13 +4,14 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import date
 from itertools import groupby
 from typing import Mapping, Optional, Sequence, Tuple
 
 from prd_validador.constantes import (
     BARRA_ESCAPADA, BARRA_TABLA, CADENA_VACIA, COLUMNA_ID, DELIMITADOR_ENCABEZADO, MARCA_POR_ACLARAR,
-    FORMA_UNICODE, MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
-    PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_ETIQUETA_NEGRITA, PATRON_PALABRA,
+    ENCABEZADO_HISTORIAL, FORMA_UNICODE, MENSAJES, NUMERO_SUBSECCION, PATRON_BARRA_SIN_ESCAPAR,
+    PATRON_CABECERA_SECCION, PATRON_COMENTARIO, PATRON_ETIQUETA_NEGRITA, PATRON_FECHA, PATRON_PALABRA,
     PATRON_SEPARADOR_TABLA, PATRON_VINETA, PREFIJO_SECCION,
     PREFIJO_SUBSECCION, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SUFIJO_OPCIONAL,
 )
@@ -128,6 +129,22 @@ def contar_marcas(doc: Documento) -> int:
     return len(lineas_con_marca(doc))
 
 
+def lineas_del_historial(doc: Documento) -> Optional[Tuple[Linea, ...]]:
+    """Las líneas de `## Historial de cambios` (incluida la cabecera); None si no existe."""
+    inicio = _posicion_del_historial(doc.lineas)
+    return None if inicio is None else doc.lineas[inicio:]
+
+
+def es_fecha_valida(valor: str) -> bool:
+    if not re.match(PATRON_FECHA, valor):
+        return False
+    try:
+        date.fromisoformat(valor)
+    except ValueError:
+        return False
+    return True
+
+
 def error(codigo: str, linea: int, **campos: object) -> ErrorValidacion:
     mensaje, arreglo = MENSAJES[codigo]
     return ErrorValidacion(
@@ -168,11 +185,26 @@ def _cabeceras(lineas: Sequence[Linea]) -> Tuple[Cabecera, ...]:
     return tuple(cabecera for cabecera in map(_cabecera_de, lineas) if cabecera is not None)
 
 
+def _posicion_del_historial(lineas: Sequence[Linea]) -> Optional[int]:
+    return next(
+        (posicion for posicion, linea in enumerate(lineas) if linea.texto.strip() == ENCABEZADO_HISTORIAL),
+        None,
+    )
+
+
+def _fin_de_la_ultima_seccion(lineas: Sequence[Linea], inicios: Sequence[int]) -> int:
+    """El historial corta la última sección solo si viene después de su cabecera."""
+    historial = _posicion_del_historial(lineas)
+    es_posterior = historial is not None and bool(inicios) and historial > inicios[-1]
+    return historial if es_posterior else len(lineas)
+
+
 def _agrupar_secciones(lineas: Sequence[Linea]) -> Mapping[int, Seccion]:
     cabeceras = _cabeceras(lineas)
     primera_linea = lineas[0].numero if lineas else 0
     inicios = tuple(cabecera.linea - primera_linea for cabecera in cabeceras)
-    fines = inicios[1:] + (len(lineas),)
+    # `## Historial de cambios` no lleva número: cierra la última sección numerada.
+    fines = inicios[1:] + (_fin_de_la_ultima_seccion(lineas, inicios),)
     secciones = tuple(
         Seccion(cabecera.numero, cabecera.titulo, cabecera.linea, lineas[inicio + 1:fin])
         for cabecera, inicio, fin in zip(cabeceras, inicios, fines)

@@ -59,7 +59,7 @@ TEXTOS_AVISO = ("MIT", "Paweł Huryn", "pestle-analysis", "pm-product-strategy",
 REMITE_AL_AVISO = "AVISOS-DE-TERCEROS.md"
 HERRAMIENTAS_FUERA_DE_ALCANCE = ("SWOT", "Porter", "Ansoff")
 FACTORES_PESTLE = ("Político", "Económico", "Social", "Tecnológico", "Legal", "Ambiental")
-CARPETAS_OMITIDAS = ("evals/results",)
+CARPETAS_OMITIDAS = ("evals/results", ".dependencias-eval")
 EXTENSIONES_TEXTO = (".md", ".json", ".py", ".txt", ".toml", ".yml", ".yaml", ".sh")
 
 

@@ -8,12 +8,14 @@ from typing import FrozenSet, Iterator, List, Set, Tuple
 from tests.contexto import SCRIPTS
 
 PAQUETE_PROPIO = "prd_validador"
-PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador"})
+PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador", "ux_validador"})
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
 MODULO_DE_PROCESOS = "subprocess"
 MODULO_DE_IMPORT = "importlib"
 LLAMADAS_DE_IMPORT_DINAMICO = frozenset({"__import__", "import_module"})
 PAQUETE_DISCOVERY = "discovery_validador"
+PAQUETE_UX = "ux_validador"
+SCRIPTS_DE_ENTRADA_UX = ("validar_ux.py", "puerta_disenador.py")
 SCRIPTS_DE_ENTRADA = ("validar_discovery.py", "puerta_investigador.py", "bloqueo_busqueda.py")
 MODULOS_RESTRINGIDOS = frozenset({"urllib"})
 SUBMODULOS_PERMITIDOS = frozenset({"urllib.parse"})
@@ -25,7 +27,7 @@ PATRON_EXEC = re.compile(r"^\s*exec\b.*$", re.M)
 # El contrato: solo estos modulos. Se valida contra sys.stdlib_module_names (Python 3.10+).
 STDLIB_PERMITIDA = frozenset({
     "__future__", "argparse", "dataclasses", "enum", "functools", "itertools", "json",
-    "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime", "urllib",
+    "os", "pathlib", "re", "sys", "typing", "unicodedata", "collections", "abc", "datetime", "urllib", "html",
 })
 
 
@@ -162,6 +164,23 @@ class TestSeguridadDelCodigo(unittest.TestCase):
         for nombre in SCRIPTS_DE_ENTRADA:
             with self.subTest(script=nombre):
                 self.assertIn(SCRIPTS / nombre, barridos)
+
+    def test_el_barrido_cubre_ux_y_sus_dos_scripts_de_entrada(self):
+        barridos = {ruta for ruta, _ in arboles()}
+        self.assertTrue(any(PAQUETE_UX in ruta.parts for ruta in barridos))
+        for nombre in SCRIPTS_DE_ENTRADA_UX:
+            with self.subTest(script=nombre):
+                self.assertIn(SCRIPTS / nombre, barridos)
+
+    def test_ux_no_usa_procesos_ni_red_ni_evaluacion(self):
+        for ruta, arbol in arboles():
+            if PAQUETE_UX not in ruta.parts and ruta.name not in SCRIPTS_DE_ENTRADA_UX:
+                continue
+            with self.subTest(archivo=ruta.name):
+                self.assertEqual(hallazgos(arbol), [])
+                self.assertEqual(importaciones_dinamicas(arbol), [])
+                self.assertEqual(submodulos_no_permitidos(arbol), set())
+                self.assertNotIn(MODULO_DE_PROCESOS, modulos_importados(arbol))
 
     def test_no_se_importa_subprocess(self):
         usan = [ruta.name for ruta, arbol in arboles() if MODULO_DE_PROCESOS in modulos_importados(arbol)]
