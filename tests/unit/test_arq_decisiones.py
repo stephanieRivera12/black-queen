@@ -127,6 +127,16 @@ class AdrTest(unittest.TestCase):
     def test_la_cadena_de_reemplazos_es_valida(self):
         self.assertEqual((), reglas_adr(cadena("ADR-001", "ADR-002", "ADR-003")))
 
+    def test_reemplazado_por_sin_estado_reemplazado_es_aqd_03_en_ese_campo(self):
+        anterior, nuevo = cadena("ADR-001", "ADR-002")
+        for estado in ("aceptado", "propuesto", "en-prueba"):
+            with self.subTest(estado):
+                texto = "\n".join(linea.texto for linea in anterior.lineas)
+                texto = aplicar(texto, Mutacion("estado: reemplazado", f"estado: {estado}"))
+                adrs = (leer_documento(anterior.ruta, texto), nuevo)
+                hallados = [(e.error.codigo, e.ruta, e.error.linea) for e in reglas_adr(adrs)]
+                self.assertEqual([("AQD-03", anterior.ruta, linea_de(texto, "reemplazado_por:"))], hallados)
+
     def test_un_adr_puede_reemplazar_a_varios(self):
         adrs = (
             adr("ADR-001", reemplazado_por="ADR-003"), adr("ADR-002", reemplazado_por="ADR-003"),

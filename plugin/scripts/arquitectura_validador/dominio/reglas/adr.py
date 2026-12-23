@@ -8,8 +8,8 @@ from arquitectura_validador.constantes import (
     AQD_01, AQD_02, AQD_03, ARREGLO_ADR_ESTADO, ARREGLO_ADR_FECHA, ARREGLO_ADR_SIN_CAMPO,
     ARREGLO_ADR_SIN_SECCION, CAMPO_ESTADO_ADR, CAMPO_FECHA_ADR, CAMPO_ID, CAMPO_REEMPLAZA, CAMPO_REEMPLAZADO_POR,
     CAMPOS_ADR, MOTIVO_ADR_SIN_CAMPO, MOTIVO_ADR_SIN_SECCION, MOTIVO_ADR_VALOR, MOTIVO_REEMPLAZADO_SIN_DESTINO,
-    MOTIVO_REEMPLAZO_CICLO, MOTIVO_REEMPLAZO_INEXISTENTE, MOTIVO_REEMPLAZO_UN_SENTIDO, PATRON_ARCHIVO_ADR,
-    SECCIONES_ADR, SEPARADOR_ESTADOS,
+    MOTIVO_REEMPLAZO_CICLO, MOTIVO_REEMPLAZO_INEXISTENTE, MOTIVO_REEMPLAZO_UN_SENTIDO, MOTIVO_SUCESOR_SIN_REEMPLAZO,
+    PATRON_ARCHIVO_ADR, SECCIONES_ADR, SEPARADOR_ESTADOS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import linea_de_campo, lista_de
@@ -100,7 +100,7 @@ def _repetidos(adrs: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
 
 def _reemplazos(adr: DocumentoArq, indice: Indice) -> Iterator[ErrorArq]:
     yield from _enlaces_sin_vuelta(adr, indice)
-    yield from _sin_destino(adr)
+    yield from _estado_y_destino(adr)
     yield from _ciclo(adr, indice)
 
 
@@ -122,10 +122,14 @@ def _enlaces(adr: DocumentoArq, indice: Indice) -> Iterator[Tuple[str, IdPieza, 
         yield CAMPO_REEMPLAZADO_POR, siguiente, devuelve
 
 
-def _sin_destino(adr: DocumentoArq) -> Iterator[ErrorArq]:
+def _estado_y_destino(adr: DocumentoArq) -> Iterator[ErrorArq]:
+    """Estar reemplazado y nombrar quién lo reemplaza van siempre juntos."""
     reemplazado = adr.campos.get(CAMPO_ESTADO_ADR) == EstadoAdr.REEMPLAZADO.value
-    if reemplazado and not adr.campos.get(CAMPO_REEMPLAZADO_POR):
+    con_destino = bool(adr.campos.get(CAMPO_REEMPLAZADO_POR))
+    if reemplazado and not con_destino:
         yield _error(adr, AQD_03, CAMPO_ESTADO_ADR, motivo=MOTIVO_REEMPLAZADO_SIN_DESTINO)
+    if con_destino and not reemplazado:
+        yield _error(adr, AQD_03, CAMPO_REEMPLAZADO_POR, motivo=MOTIVO_SUCESOR_SIN_REEMPLAZO)
 
 
 def _ciclo(adr: DocumentoArq, indice: Indice) -> Iterator[ErrorArq]:

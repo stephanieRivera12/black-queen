@@ -160,6 +160,7 @@ SEPARADOR_ESTADOS = ", "
 MOTIVO_REEMPLAZO_INEXISTENTE = "{campo} nombra {destino}, que no existe"
 MOTIVO_REEMPLAZO_UN_SENTIDO = "{campo} nombra {destino}, pero {destino} no enlaza de vuelta"
 MOTIVO_REEMPLAZADO_SIN_DESTINO = "El ADR está reemplazado y no dice cuál lo reemplaza"
+MOTIVO_SUCESOR_SIN_REEMPLAZO = "El ADR nombra reemplazado_por y su estado no es reemplazado"
 MOTIVO_REEMPLAZO_CICLO = "La cadena de reemplazos de {id} vuelve a {id}"
 
 COLUMNA_ESTADO_DECISION = "Estado"
