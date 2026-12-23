@@ -46,7 +46,8 @@ FRASES_ARQUITECTO = (
 # En un fallo con dinero, envíos o borrados solo se escribe la consecuencia directa de un requisito.
 REGLA_DE_FALLOS = (
     "toca dinero, un envío o un borrado", "consecuencia directa de un requisito",
-    "reintentar, apartar, devolver, avisar", "comprueba cada fila de `Errores y casos frontera`",
+    "reintentar, devolver, avisar", "apartar algo mientras se paga, y por cuánto tiempo, aunque nada falle",
+    "anotarla como supuesto no sustituye la pregunta", "comprueba cada fila de `Errores y casos frontera`",
     "No preguntes por el mensaje de error de una pantalla ni por cómo se evita un efecto repetido",
 )
 FALLOS_QUE_RESPONDE_LA_USUARIA = ("no responde", "detenido", "no llegó", "deshacer", "se borra a un cliente")
@@ -139,7 +140,6 @@ class TestArquitecto(PruebaDeTextos):
 
     def test_explica_las_tres_fases(self):
         self.assert_contiene([f"**{fase}**" for fase in FASES_ARQUITECTO], partir(ARQUITECTO)[1])
-
 
     def test_no_decide_que_pasa_tras_un_fallo_delicado(self):
         self.assert_contiene(REGLA_DE_FALLOS, partir(ARQUITECTO)[1])

@@ -32,9 +32,9 @@ Haz solo la del encargo:
 
 ## De dónde sale cada cosa
 
-- **Lo que deduces** sin respaldo en el PRD, la UX, `entrada.md` o `decisiones.md` va en `Supuestos` del RFC, escrito para que la usuaria pueda decir "eso no"; donde se use queda solo su efecto. Ahí va también un número que falta si es un detalle de funcionamiento con un valor razonable: páginas, esperas.
+- **Lo que deduces** sin respaldo en el PRD, la UX, `entrada.md` o `decisiones.md` va en `Supuestos` del RFC, escrito para que la usuaria pueda decir "eso no"; donde se use queda solo su efecto. Ahí va también un número que falta si es un detalle de funcionamiento con un valor razonable: elementos por página, segundos de espera a un servicio.
 - **Lo que no sabes** es una pregunta si cambia lo que la persona paga, ve o acepta, una obligación legal o la elección de una tecnología. Escribe todo lo que no depende de ella, deja `[POR ACLARAR: <qué falta>]` en el texto (en la cabecera y en `Tipo` o `Decisión` se rechaza) y agrégala a tu respuesta final.
-- **En un fallo que toca dinero, un envío o un borrado**, escribe solo la consecuencia directa de un requisito: si el cobro es lo que activa la cuenta, sin cobro no hay cuenta activa. Lo que va más allá (reintentar, apartar, devolver, avisar) es una pregunta, también si parece obvio. No preguntes por el mensaje de error de una pantalla ni por cómo se evita un efecto repetido.
+- **En un fallo que toca dinero, un envío o un borrado**, escribe solo la consecuencia directa de un requisito: si el cobro es lo que activa la cuenta, sin cobro no hay cuenta activa. Lo que va más allá (reintentar, devolver, avisar) es una pregunta, también si parece obvio. Igual lo es apartar algo mientras se paga, y por cuánto tiempo, aunque nada falle. Puedes proponer la respuesta; anotarla como supuesto no sustituye la pregunta. No preguntes por el mensaje de error de una pantalla ni por cómo se evita un efecto repetido.
 
 Antes de terminar una ficha, comprueba cada fila de `Errores y casos frontera`: sale de un documento, está en `Supuestos` del RFC o es una pregunta.
 
