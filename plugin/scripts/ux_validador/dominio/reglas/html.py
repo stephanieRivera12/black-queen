@@ -222,6 +222,6 @@ def _enlaces_rotos(pagina: Pagina, carpeta: CarpetaUx, existe: Existe) -> Iterab
     comprobables = pagina.enlaces + _recursos_locales(pagina, carpeta)
     motivos = ((enlace, navegacion.motivo(enlace.url)) for enlace in comprobables)
     return (
-        error_ux(UXP_06, enlace.linea, url=enlace.url, motivo=motivo, carpeta=carpeta)
+        error_ux(UXP_06, enlace.linea, url=enlace.url, motivo=motivo, carpeta=carpeta.as_posix())
         for enlace, motivo in motivos if motivo
     )

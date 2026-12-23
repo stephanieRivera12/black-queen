@@ -26,7 +26,7 @@ Los 8 evals de UX dieron 1.00 en una sola corrida cada uno.
 | Dependencia faltante | eval `ux-dependencia-faltante` (avisa con el comando y no genera nada) | 1.00, $0.22 |
 | Puerta frena al diseñador | `tests/e2e/test_ux_hooks.py::TestPuertaDisenador` | OK |
 
-Suite completa (`python3.14 -m unittest discover -s tests -t .`): 791 pruebas en verde (664 unitarias y 127 E2E), después de las correcciones de la revisión final (sección 8).
+Suite completa (`python3.14 -m unittest discover -s tests -t .`): 793 pruebas en verde (665 unitarias y 128 E2E), después de las correcciones de la revisión final (sección 8).
 `claude plugin validate plugin --strict`: `✔ Validation passed`, sin avisos.
 
 ### Defectos hallados al correr los evals
@@ -135,7 +135,7 @@ La hizo el controlador leyendo el código de `ux_validador`, sus dos entradas y 
 | Casilla | Qué se comprobó | Resultado |
 |---|---|---|
 | Spec | Reglas de §5.6 y §5.7 contra el código, con una sonda de HTML | 13 casos de HTML y 3 de tokens pasaban sin error; corregidos |
-| TDD y pruebas | Pruebas nuevas en rojo antes del cambio; suite completa después | 791 OK |
+| TDD y pruebas | Pruebas nuevas en rojo antes del cambio; suite completa después | 793 OK |
 | SOLID, KISS, DRY, YAGNI | Constantes sin uso y duplicadas | 3 sin uso y 1 duplicada, quitadas. `error_ux` repite las dos líneas de formato de `error()` de H0: se deja, porque compartirlas exige pasar también la tabla de mensajes |
 | Arquitectura e interfaces | Imports del dominio; disco solo en `adaptadores` y en las entradas | Cumple |
 | Funciones, parámetros y anidamiento | Lectura de cada función | Cumple; máximo 3 parámetros |

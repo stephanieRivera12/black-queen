@@ -1,5 +1,5 @@
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from tests import contexto  # noqa: F401
 from tests.contexto import RUTA_EJEMPLOS_UX, leer_ejemplo_ux
@@ -554,6 +554,11 @@ class ViasIndirectasTest(unittest.TestCase):
         for caso in ('<svg><a xlink:href="javascript:x()">a</a></svg>', '<area href="javascript:x()">'):
             with self.subTest(caso):
                 self.assertEqual({"UXP-05"}, codigos_de(caso))
+
+    def test_el_arreglo_nombra_la_carpeta_con_barras_normales_en_windows(self):
+        pagina_rota = leer_pagina(PANTALLA, CABECERA + '<a href="no-existe.html">x</a>')
+        errores = reglas_pagina(pagina_rota, PureWindowsPath("docs/ux/taller"), lambda _destino: False)
+        self.assertIn("docs/ux/taller", next(e.arreglo for e in errores if e.codigo == "UXP-06"))
 
     def test_enlace_roto_de_un_mapa_es_uxp_06(self):
         self.assertEqual({"UXP-06"}, codigos_de('<area href="no-existe.html">'))

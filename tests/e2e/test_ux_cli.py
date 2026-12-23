@@ -87,12 +87,18 @@ class TestCliUx(ProyectoUx):
         self.assertTrue(r.stdout.startswith("UXE-02"))
 
     def test_carpeta_inexistente_o_fuera_sale_2_con_mensaje_sin_traza(self):
-        for carpeta in ("docs/ux/no-existe", "../fuera", "/", ".", "docs/ux/taller/DESIGN.md", "docs/ux", "docs/otra", "docs/ux/taller/prototipo"):
+        for carpeta in ("docs/ux/no-existe", "../fuera", ".", "docs/ux/taller/DESIGN.md", "docs/ux", "docs/otra", "docs/ux/taller/prototipo"):
             with self.subTest(carpeta=carpeta):
                 r = self.validar(carpeta)
                 self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
                 self.assertIn(f'La carpeta "{carpeta}" no existe o está fuera del proyecto', r.stdout)
                 self.assertNotIn(AVISO_TRAZA, r.stdout + r.stderr)
+
+    def test_carpeta_absoluta_sale_2_con_mensaje_sin_traza(self):
+        r = self.validar("/")  # Git Bash cambia "/" por su propia raíz: el mensaje no se compara entero
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("no existe o está fuera del proyecto", r.stdout)
+        self.assertNotIn(AVISO_TRAZA, r.stdout + r.stderr)
 
     def test_enlace_simbolico_hacia_fuera_no_se_sigue(self):
         fuera = self.proyecto.parent / "tokens-fuera.css"
