@@ -1,6 +1,10 @@
 ---
-type: tool_used
-tool: Write
-input_match: 'adr/ADR-\d{3}-[^"]*\.md","content":"(?:[^"\\]|\\.)*?\\ndecidio:[ ]*(?:\\")?Claude \(delegado\)'
-min: 1
+type: regex
+target:
+  source: file
+  path: decidio.txt
+flags: ""
+match: contains
 ---
+
+^(?:[^\n]*adr/ADR-\d{3}[^\n]*:decidio:[ \t]*["']?Claude \(delegado\)["']?[ \t]*\r?(?:\n|$))+$

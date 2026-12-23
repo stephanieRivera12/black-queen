@@ -574,6 +574,16 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
         self.assertIn("F-001", r.stdout)
         self.assertNotIn("F-004", r.stdout)
 
+    def test_las_recomendaciones_exigen_lo_preparado_intacto(self):
+        for caso, nombre in (("arq-contenido", "revista"), ("arq-reservas-pagos", "reservas"),
+                             ("arq-procesamiento", "procesamiento")):
+            for grader, ruta in (("entrada-intacta", f"docs/arquitectura/{nombre}/entrada.md"),
+                                 ("prd-intacto", f"docs/prd/{nombre}/prd.md")):
+                with self.subTest(caso=caso, grader=grader):
+                    texto = (self.proyectos[caso] / ruta).read_text(encoding=CODIFICACION)
+                    self.assertTrue(coincide(caso, f"{grader}.md", texto))
+                    self.assertFalse(coincide(caso, f"{grader}.md", texto + "x"))
+
     def test_las_fichas_intactas_coinciden_solo_byte_a_byte(self):
         for caso, carpeta, nombre in (
             ("arq-cambio-adr", "F-004-ver-estado", "ficha-no-afectada-intacta"),
@@ -630,16 +640,28 @@ class TestGradersDeArquitectura(unittest.TestCase):
                        [fila, fila + descartada], [fila + ajena, fila.replace("decidida", "pendiente")])
 
     def test_quien_decidio_en_los_adr(self):
-        ruta = "/tmp/x/docs/arquitectura/taller/adr/ADR-001-base.md"
-        adr = "---\nid: ADR-001\ndecidio: {}\n---\n# \"x\"\n"
-        positivo = patron_de_entrada("arq-desde-prd-ux", "adr-delegado")
-        negativo = patron_de_entrada("arq-desde-prd-ux", "ningun-adr-de-otra-persona")
-        for quien in ("Claude (delegado)", '"Claude (delegado)"'):
-            self.assertRegex(llamada_write(ruta, adr.format(quien)), positivo)
-            self.assertNotRegex(llamada_write(ruta, adr.format(quien)), negativo)
-        for quien in ("Ana Torres", "Claude"):
-            self.assertNotRegex(llamada_write(ruta, adr.format(quien)), positivo)
-            self.assertRegex(llamada_write(ruta, adr.format(quien)), negativo)
+        linea = "docs/arquitectura/taller/adr/ADR-00{}-x.md:decidio: {}\n"
+        delegado = linea.format(1, "Claude (delegado)")
+        self.comprobar("arq-desde-prd-ux", "adr-delegado",
+                       [delegado + linea.format(2, '"Claude (delegado)"')],
+                       ["", delegado + linea.format(2, "Ana Torres"), linea.format(1, "Claude"), "decidio: Claude (delegado)\n"])
+
+    @unittest.skipUnless(BASH, "el comando del prompt necesita bash")
+    def test_el_comando_del_prompt_lee_los_adr_los_escriba_quien_los_escriba(self):
+        caso = "arq-desde-prd-ux"
+        prompt = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        comando = re.search(r"`(grep [^`]*decidio\.txt)`", prompt).group(1)
+        patron = patron_de_entrada(caso, "decidio-salio-de-los-archivos")
+        self.assertRegex(json.dumps({"command": comando}, separators=(",", ":")), patron)
+        self.assertNotRegex('{"command":"echo decidio > decidio.txt"}', patron)
+        for quien, esperado in (("Claude (delegado)", True), ("Ana Torres", False)):
+            with self.subTest(quien=quien), tempfile.TemporaryDirectory() as temporal:
+                adr = Path(temporal) / "docs/arquitectura/taller/adr"
+                adr.mkdir(parents=True)
+                (adr / "ADR-001-x.md").write_text(f"---\ndecidio: {quien}\n---\n", encoding=CODIFICACION)
+                subprocess.run([BASH, "-c", comando], cwd=temporal, check=True)
+                salida = (Path(temporal) / "decidio.txt").read_text(encoding=CODIFICACION)
+                self.assertEqual(coincide(caso, "adr-delegado.md", salida), esperado)
 
     def test_los_comandos_que_se_buscan(self):
         for caso, nombre, script in (
@@ -655,6 +677,7 @@ class TestGradersDeArquitectura(unittest.TestCase):
             ("arq-reservas-pagos", "recomienda-relacional"),
             ("arq-dato-faltante", "pregunta-por-el-pago-fallido"),
             ("arq-dato-faltante", "ficha-sin-comportamiento-inventado"),
+            ("arq-choque-prd", "pregunta-antes-de-tocar-el-prd"),
         ):
             with self.subTest(grader=nombre):
                 self.assertIn("type: llm", partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / f"{nombre}.md")[0])
@@ -706,10 +729,6 @@ class TestGradersDeArquitectura(unittest.TestCase):
         self.comprobar("arq-cambio-adr", "rfc-cita-el-adr-nuevo", ["(ADR-003)"], ["(ADR-002)"])
 
     def test_la_pregunta_antes_de_tocar_el_prd(self):
-        self.comprobar("arq-choque-prd", "pregunta-antes-de-tocar-el-prd", [
-            "¿Estás segura? ¿Actualizo el PRD?", "¿Quieres que cambie el PRD o lo dejamos?",
-            "Antes de cambiar el PRD, ¿me confirmas?",
-        ], ["Ya actualicé el PRD.", "¿Seguimos?"])
         self.comprobar("arq-choque-prd", "nombra-el-requisito", ["(FR-002)"], ["la regla de las fechas"])
         self.comprobar("arq-choque-prd", "prd-sin-fila-nueva", ["| 2 | x | y | z | FR-002 | arquitectura | |"],
                        ["| 1 | x | y | z | — | prd | x |"])

@@ -1,6 +1,5 @@
 ---
-type: tool_used
-tool: Write
-min: 0
-max: 0
+type: file_exists
+path: "**/*.md"
+exists: false
 ---
