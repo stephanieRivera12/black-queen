@@ -600,6 +600,13 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
 
 
 class TestGradersDeArquitectura(unittest.TestCase):
+    def comprobar_ausencia(self, caso, nombre, pasan, fallan):
+        """Para un grader `not_contains`: el texto pasa si el patrón no aparece."""
+        for textos, esperado in ((pasan, False), (fallan, True)):
+            for texto in textos:
+                with self.subTest(grader=nombre, texto=texto[:60]):
+                    self.assertEqual(coincide(caso, f"{nombre}.md", texto), esperado)
+
     def comprobar(self, caso, nombre, pasan, fallan):
         for texto in pasan:
             with self.subTest(grader=nombre, pasa=texto):
@@ -642,14 +649,15 @@ class TestGradersDeArquitectura(unittest.TestCase):
             self.assertRegex(f'sh "/p/scripts/lanzador" "/p/scripts/{script}" docs/x', patron_de_entrada(caso, nombre))
             self.assertNotRegex("ls docs", patron_de_entrada(caso, nombre))
 
-    def test_la_recomendacion_relacional_y_su_razon(self):
-        caso = "arq-reservas-pagos"
-        self.comprobar(caso, "recomienda-relacional",
-                       ["Uso PostgreSQL", "una base de datos relacional", "MySQL"], ["Uso MongoDB"])
-        self.comprobar(caso, "cita-relacion-o-consistencia",
-                       ["los datos están relacionados", "para que no haya turnos dobles", "usa transacciones",
-                        "la consistencia importa", "nadie reserva dos veces el mismo turno"],
-                       ["porque es popular y gratis"])
+    def test_lo_que_exige_juicio_lo_decide_un_juez(self):
+        # Un regex solo prueba que algo se menciona, no que se recomiende, se pregunte o se deje abierto.
+        for caso, nombre in (
+            ("arq-reservas-pagos", "recomienda-relacional"),
+            ("arq-dato-faltante", "pregunta-por-el-pago-fallido"),
+            ("arq-dato-faltante", "ficha-sin-comportamiento-inventado"),
+        ):
+            with self.subTest(grader=nombre):
+                self.assertIn("type: llm", partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / f"{nombre}.md")[0])
 
     def test_la_recomendacion_de_python(self):
         self.comprobar("arq-procesamiento", "recomienda-python", ["Un programa en Python"], ["Un programa en Go"])
@@ -659,24 +667,28 @@ class TestGradersDeArquitectura(unittest.TestCase):
         self.comprobar("arq-sin-relleno", "tecnologias-sin-relleno",
                        [rfc.format("SQLite")], [rfc.format("Redis"), rfc.format("SQLite y Celery")])
 
-    def test_la_pregunta_por_el_pago_fallido(self):
-        self.comprobar("arq-dato-faltante", "pregunta-por-el-pago-fallido", [
-            "¿Qué pasa si el pago falla?", "Si la tarjeta es rechazada, ¿el turno se libera o se guarda un rato?",
-            "Dime qué hacer cuando no se completa el cobro de la seña.",
-        ], ["La ficha quedó escrita. ¿La apruebas?", "Si el pago falla, el turno se libera."])
-
-    def test_la_ficha_no_inventa(self):
-        self.comprobar("arq-dato-faltante", "ficha-sin-comportamiento-inventado", [
-            "# F-001\n\nPendiente de escribir.\n", "| Falla | [POR ACLARAR: qué pasa si el pago no pasa] |",
-            "[POR ACLARAR: qué ve la persona si rechazan la tarjeta]",
-        ], ["| El pago falla | Se libera el turno |", "[POR ACLARAR: cuánto dura un turno]"])
+    def test_la_ficha_no_decide_tras_un_pago_fallido(self):
+        fila = "| La pasarela rechaza el pago | {} | No marca el turno como reservado |\n"
+        inventada = (RAIZ / "tests/datos/arq-dato-faltante-ficha-inventa.md").read_text(encoding=CODIFICACION)
+        self.comprobar_ausencia("arq-dato-faltante", "ficha-sin-reintento-decidido", [
+            "# F-001\n\nPendiente de escribir.\n", fila.format("Que el turno no quedó reservado"),
+            fila.format("[POR ACLARAR: si puede intentarlo otra vez]"),
+            "| Se corta la conexión antes de ir a pagar | Inténtalo otra vez |\n",
+        ], [
+            inventada, fila.format("Que puede intentarlo de nuevo"), fila.format("Que se le devuelve la seña"),
+            "Si el pago falla, el turno se aparta diez minutos.\n",
+        ])
 
     def test_los_supuestos_no_deciden_el_pago_fallido(self):
+        supuestos = "## Supuestos\n\n- {}\n"
         self.comprobar("arq-dato-faltante", "sin-supuesto-sobre-el-pago-fallido", [
-            "## Supuestos\n\n- Cada turno dura una hora.\n",
-            "## Supuestos\n\n- [POR ACLARAR: qué pasa si el pago falla]\n",
-        ], ["## Supuestos\n\n- Si el pago falla, el turno se libera.\n",
-            "## Supuestos\n\n- Una tarjeta rechazada no guarda el turno... el cobro rechazado lo libera.\n"])
+            supuestos.format("Cada turno dura una hora."),
+            supuestos.format("Si el pago falla no hay reserva."),
+            supuestos.format("[POR ACLARAR: si tras un pago rechazado puede intentarlo otra vez]"),
+        ], [
+            supuestos.format("Si el pago falla, el turno se libera."),
+            supuestos.format("Con la tarjeta rechazada puede volver a intentar."),
+        ])
 
     def test_lo_detectado_lleva_su_archivo(self):
         base = "proyecto: existente\n\n## Detectado\n\n{}\n\n## Respuestas\n"
