@@ -7,6 +7,13 @@ proyecto: nuevo
 fecha: 2026-12-22
 ---
 
+## Respuestas
+
+- ¿Qué hacemos si WhatsApp no responde y no sabemos si el mensaje salió? "Que no lo mande otra vez, prefiero llamar. Si después confirma que salió, que quede como enviado".
+- Si WhatsApp avisa más tarde que un mensaje no llegó, ¿también se reintenta? "Sí, una vez, igual que los otros. Pero no si ya pagó".
+- Si el envío estuvo detenido y vuelve, ¿qué pasa con lo atrasado? "Que mande lo pendiente. Lo que ya venció, que salga como que no llegó. Y que avise a quien mantiene el producto".
+- Si se marca un pago por error, ¿se puede deshacer? "En la primera versión, no".
+
 ## Funcionalidades
 
 | F | Título | Cubre | Pantallas |

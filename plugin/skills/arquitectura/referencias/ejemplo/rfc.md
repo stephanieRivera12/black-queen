@@ -105,8 +105,6 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Al registrar un cliente, el negocio confirma que esa persona aceptó recibir mensajes.
 - Solo la baja del cliente apaga esa aceptación y el negocio no puede volver a encenderla. Si se borra y se registra de nuevo, hay que confirmarla otra vez.
 - Un teléfono no se repite entre los clientes de un mismo negocio. Si se escribe uno que ya está, se usa ese cliente.
-- El reintento único vale también cuando WhatsApp avisa que un mensaje enviado no llegó.
-- Si el envío se detiene, se avisa a quien mantiene el producto.
 - Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño: el PRD no las pide una por una.
 - Las copias de seguridad duran menos de 30 días y las migraciones se aplican antes de arrancar la versión nueva.
 - "Fecha futura" es desde mañana, en la zona horaria del negocio.
@@ -114,11 +112,8 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - El cliente nuevo se registra en el mismo formulario del recordatorio.
 - Dos recordatorios programados iguales (cliente, monto y las dos fechas) son el mismo: no se guarda el segundo.
 - El reintento sale en la siguiente revisión, unos minutos después del fallo.
-- Antes de pedir un envío, el recordatorio pasa a enviando. Si WhatsApp no responde, o lleva más de cinco minutos así, queda como fallido sin reintento, para no mandarlo dos veces. Lo revisa cada vuelta del proceso de envío.
-- Si WhatsApp confirma después uno marcado como fallido, pasa a enviado.
-- Marcar un pago también quita el reintento a los avisos del cliente que ya salieron o están saliendo.
-- Si el envío estuvo detenido, al volver manda lo pendiente. Lo que ya venció queda como fallido.
+- Un envío sin resultado se da por perdido a los cinco minutos. Lo revisa cada vuelta del proceso de envío.
 - El producto envía desde un solo número de WhatsApp. Por eso una baja vale para ese teléfono en todos los negocios que ya lo tienen. Un negocio que lo registre después debe confirmar la aceptación.
-- El pago se marca sobre un recordatorio y cancela todos los programados del cliente. En la primera versión no se puede deshacer.
+- El pago se marca sobre un recordatorio y cancela todos los programados del cliente.
 - La lista de recordatorios muestra primero la fecha de aviso más reciente, de 50 en 50, y se actualiza al recargar.
 - Sin conexión, la web avisa, conserva lo escrito y deja reintentar.

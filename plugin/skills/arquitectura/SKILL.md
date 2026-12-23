@@ -75,11 +75,11 @@ Haz una decisión por mensaje, en el orden del mapa y esperando cada respuesta, 
 **Cómo se lanza al arquitecto**, aquí y en los pasos 8 a 10:
 
 1. Escribe `docs/arquitectura/.arquitectura-activo.json`, para que la puerta sepa qué validar:
-   `{"carpeta": "docs/arquitectura/<nombre>", "activo": true, "fase": "general", "fallos": 0, "errores_restantes": []}`
-   `fase` es `general` en este paso y `funcionalidad` en los demás, también para un cambio.
-2. Lanza `black-queen:arquitecto` con la fase, la fecha de hoy y rutas absolutas: la carpeta, el PRD, la carpeta de UX, `${CLAUDE_SKILL_DIR}/referencias/guia-documentos.md`, `${CLAUDE_SKILL_DIR}/referencias/guia-diagramas.md`, `${CLAUDE_SKILL_DIR}/referencias/ejemplo/` y, si la hay, una ficha ya aprobada como muestra del nivel de detalle.
+   `{"carpeta": "docs/arquitectura/<nombre>", "activo": true, "fase": "general", "fallos": 0, "errores_restantes": []}`. `fase` es `general` en este paso y `funcionalidad` en los demás, también para un cambio.
+2. Lanza `black-queen:arquitecto` con la fase, la fecha de hoy y rutas absolutas: la carpeta, el PRD, la carpeta de UX, `${CLAUDE_SKILL_DIR}/referencias/guia-documentos.md`, `${CLAUDE_SKILL_DIR}/referencias/guia-diagramas.md`, `${CLAUDE_SKILL_DIR}/referencias/ejemplo/` y, si la hay, una ficha ya aprobada como muestra del nivel de detalle. Nombra la fase sin recortarla con frases como "solo esta ficha": también agrega al RFC los supuestos y el enlace de la ficha, y al README su enlace, aunque ya estén aprobados.
 3. Cuando termine, lee `errores_restantes` y reescribe el puntero con `"activo": false`. Si `fallos` no es 0 y no hay errores, no terminó: relánzalo.
 4. Reparte los errores: los de `entrada.md`, `decisiones.md` y `adr/` los corriges tú; con los demás lo relanzas una vez. Si aún queda alguno, explícale a la usuaria qué falta y decide con ella. `AQE-02` avisa de una versión nueva del PRD y va siempre por el paso 10, salga donde salga.
+5. Cuéntale los supuestos nuevos que devuelva, en cualquier fase, junto con el resultado. Si rechaza uno, se corrige como un borrador.
 
 **Si vuelve con preguntas** (`Preguntas:`), haz en lenguaje llano las que ningún archivo responda: los datos, juntos en un mensaje, a `## Respuestas`; lo que haya que elegir, como en el paso 5, a `decisiones.md`. Si ella tampoco lo sabe, propón un supuesto y guárdalo con su sí. Después relánzalo en la fase de ese documento para que complete solo esas marcas.
 
@@ -97,7 +97,7 @@ Lanza al arquitecto como en el paso 6, en la fase **funcionalidad**, con una sol
 
 > Esta es la primera, "Programar un recordatorio". Cuenta qué pasa cuando todo va bien, qué ve la persona si algo falla y quién puede hacerlo. ¿Es así como lo imaginas? ¿Falta algún caso o hay detalle de más?
 
-Con su sí, ponla en `estado: aprobado`. Haz el resto una por una, avisando en una línea al terminar cada una. Solo te detienes si hay preguntas.
+Con su sí, ponla en `estado: aprobado`. Haz el resto una por una, avisando al terminar cada una en una línea, más sus supuestos nuevos. Solo te detienes si hay preguntas.
 
 ## 9. Revisión
 

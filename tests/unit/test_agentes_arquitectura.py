@@ -43,6 +43,12 @@ FRASES_ARQUITECTO = (
     "La primera ficha aprobada",
     "Decide la usuaria",
 )
+# En un fallo con dinero, envíos o borrados solo se escribe la consecuencia directa de un requisito.
+REGLA_DE_FALLOS = (
+    "toca dinero, un envío o un borrado", "consecuencia directa de un requisito",
+    "reintentar, apartar, devolver, avisar", "comprueba cada fila de `Errores y casos frontera`",
+)
+FALLOS_QUE_RESPONDE_LA_USUARIA = ("no responde", "detenido", "no llegó", "deshacer")
 SECCION_FUNCIONALIDADES = "Funcionalidades"
 SECCIONES_DE_LA_ENTRADA = ("Restricciones", "Detectado", "Respuestas", SECCION_FUNCIONALIDADES)
 ARCHIVOS_DEL_SKILL = ("`entrada.md`", "`decisiones.md`", "`revision.md`", "`cambios.md`", "los ADR")
@@ -94,6 +100,11 @@ def guia(nombre):
     return leer(CARPETA_REFERENCIAS / nombre)
 
 
+def seccion(texto, titulo):
+    _, _, resto = texto.partition(f"## {titulo}\n")
+    return resto.partition("\n## ")[0]
+
+
 class PruebaDeTextos(unittest.TestCase):
     def assert_contiene(self, textos, contenido):
         for texto in textos:
@@ -129,6 +140,10 @@ class TestArquitecto(PruebaDeTextos):
         self.assert_contiene([f"**{fase}**" for fase in FASES_ARQUITECTO], partir(ARQUITECTO)[1])
 
 
+    def test_no_decide_que_pasa_tras_un_fallo_delicado(self):
+        self.assert_contiene(REGLA_DE_FALLOS, partir(ARQUITECTO)[1])
+
+
 class TestRevisor(PruebaDeTextos):
     def test_frases_fijadas(self):
         self.assert_contiene(FRASES_REVISOR, partir(REVISOR)[1])
@@ -153,6 +168,9 @@ class TestGuias(PruebaDeTextos):
     def test_documentos_recorre_los_cinco_casos(self):
         self.assert_contiene(CASOS_FRONTERA, guia(GUIA_DOCUMENTOS).lower())
 
+    def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
+        self.assertIn("deja la marca `[POR ACLARAR: …]` en la celda", guia(GUIA_DOCUMENTOS))
+
 
 class TestEjemplo(unittest.TestCase):
     """El arquitecto copia la forma del ejemplo: debe cumplir lo que piden las guías."""
@@ -175,6 +193,14 @@ class TestEjemplo(unittest.TestCase):
             with self.subTest(resultado=resultado):
                 self.assertIn("Se descart", resultado)
                 self.assertIn(resultado.lower(), rfc)
+
+    def test_los_fallos_delicados_los_respondio_la_usuaria(self):
+        respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")
+        supuestos = seccion(leer_ejemplo_arquitectura("rfc.md"), "Supuestos")
+        for fallo in FALLOS_QUE_RESPONDE_LA_USUARIA:
+            with self.subTest(fallo=fallo):
+                self.assertIn(fallo, respuestas)
+                self.assertNotIn(fallo, supuestos)
 
 
 def _como_fila(ruta):

@@ -44,6 +44,7 @@ FRASES_POR_PASO = {
         '"fallos": 0', "errores_restantes", "`Preguntas:`", "rutas absolutas", "referencias/ejemplo/",
         "la fecha de hoy", "ficha ya aprobada", "`adr/` los corriges tú", "`AQE-02`",
         "Si ella corrige un borrador", "ningún archivo responda", "`fallos` no es 0",
+        "sin recortarla", "supuestos nuevos que devuelva",
     ),
     LISTA: ("## Funcionalidades", "referencias/ejemplo/entrada.md"),
     FICHAS: ("muestra", "estado: aprobado"),
