@@ -1,0 +1,440 @@
+"""Constantes del paquete arquitectura_validador."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Mapping
+
+FASE_GENERAL = "general"
+FASE_FUNCIONALIDAD = "funcionalidad"
+FASE_COMPLETA = "completa"
+
+ADR_PROPUESTO = "propuesto"
+ADR_EN_PRUEBA = "en-prueba"
+ADR_ACEPTADO = "aceptado"
+ADR_REEMPLAZADO = "reemplazado"
+
+DECISION_PENDIENTE = "pendiente"
+DECISION_DECIDIDA = "decidida"
+DECISION_DESCARTADA = "descartada"
+
+# CommonMark también corta la línea en un `\r` suelto: GitHub vería líneas que aquí no se revisarían.
+PATRON_FIN_DE_LINEA = r"\r\n?"
+
+# Una cerca mermaid abre a cualquier sangría y dentro de cualquier construcción: ante la duda, se revisa.
+PATRON_APERTURA_BLOQUE = (
+    r"^(?P<prefijo>[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*)"
+    r"(?P<cerca>`{3,}(?=[^`]*$)|~{3,})\s*(?P<lenguaje>[^\s{`]*)"
+)
+# Las demás cercas siguen CommonMark: hasta 3 espacios sobre su cita o viñeta.
+PATRON_PREFIJO_COMUN = r"^(?: {0,3}>)* {0,3}(?:(?:[-*+]|\d+[.)])\s+)*$"
+ANCHO_TABULADOR = 4
+# El cierre de CommonMark: hasta 3 espacios de sangría.
+PATRON_CIERRE_BLOQUE = r"^ {{0,3}}{caracter}{{{largo},}}\s*$"
+# Un diagrama solo se admite en la primera columna: fuera de ella, GitHub cierra la cerca de otra forma.
+PATRON_PRIMERA_COLUMNA = r"^(?:`|~)"
+# `<pre lang="mermaid">` en HTML también se dibuja. Se rechaza en cualquier línea: eximir el código
+# obligaría a saber dónde lo ve GitHub.
+PATRON_ETIQUETA_PRE = r"(?i)<pre(?=[\s/>]|$)"
+PATRON_PREFIJO_CITA = r"^\s*(?:>\s?)+"
+MARCA_CITA = ">"
+
+# Lo que abre o cierra un comentario HTML o un código en línea; `parrafo` es un salto antes de una línea en blanco.
+# Se emparejan en `dominio/tramos.py`: un solo patrón que buscara cada cierre costaría tiempo cuadrático.
+# `abre` consume solo el `<`: el `-->` que cierra puede empezar dentro de otro `<!--`.
+PATRON_MARCA_DE_TRAMO = r"(?P<abre><(?=!--))|(?P<cierra>-->)|(?P<comillas>`+)|(?P<parrafo>\n(?=[ \t]*\n))"
+# `<!-->` no es un comentario: el cierre va después de la apertura entera.
+LARGO_APERTURA_COMENTARIO = len("<!--")
+PATRON_TITULO = r"^\s*#{1,6}(?:\s|$)"
+# Rachas de `*` o `_` que abren o cierran: las de en medio de una palabra no se tocan. Solo se empieza al
+# principio de la racha: probar desde cada carácter costaría tiempo cuadrático.
+PATRON_ENFASIS = r"(?<![\w*])[*_]+|(?<![*_])[*_]+(?![\w*])"
+
+LENGUAJE_MERMAID = "mermaid"
+TIPO_FLOWCHART = "flowchart"
+TIPO_ER = "erDiagram"
+TIPO_SECUENCIA = "sequenceDiagram"
+TIPO_ESTADOS = "stateDiagram-v2"
+TIPOS_MERMAID = (TIPO_FLOWCHART, TIPO_ER, TIPO_SECUENCIA, TIPO_ESTADOS)
+PREFIJO_COMENTARIO_MERMAID = "%%"
+FIN_DE_SENTENCIA_MERMAID = ";"
+
+# (patrón, qué se encontró). Se buscan en cada línea tal como está escrita.
+PATRONES_PROHIBIDOS_MERMAID = (
+    (r"%%\{", "una directiva %%{"),
+    (r"(?i)javascript:(?=\S)", "javascript:"),
+    (r"(?i)(?<![\w-])url\(", "url(, que carga un recurso externo"),
+    (r"<(?!br\s*/?>)[A-Za-z/!][\w:!-]*(?=[\s/>]|$)", "una etiqueta HTML distinta de <br/>"),
+)
+# Estereotipos de stateDiagram-v2: parecen etiquetas y no lo son.
+PATRON_ESTEREOTIPO_MERMAID = r"<<(?:choice|fork|join)>>"
+
+# Las instrucciones se buscan al inicio de la línea o de un tramo separado por `;`.
+PATRON_CLICK_MERMAID = r"^\s*click\s"
+MOTIVO_CLICK = "una instrucción click"
+# Mermaid no distingue mayúsculas en secuencias; `Link ->> B` es un participante, no la instrucción.
+PATRON_INSTRUCCION_SECUENCIA = r"(?i)^\s*(?:sequenceDiagram\s+)?(?:links?|properties|details)\s+(?![-<\s])"
+MOTIVO_INSTRUCCION_SECUENCIA = "una instrucción link, properties o details"
+
+# Los datos de nodo pueden cargar recursos (`img:`) y admiten escapes y alias de YAML: se rechazan enteros.
+MARCA_DATOS_DE_NODO = "@{"
+MOTIVO_DATOS_DE_NODO = "@{, los datos de nodo que pueden cargar un recurso externo"
+ARREGLO_DATOS_DE_NODO = "Usa las formas clásicas: A[texto], A(texto) o A{texto}"
+
+PATRON_TEXTO_ENTRE_COMILLAS = r'"[^"]*"'
+COMILLA = '"'
+PATRON_FLECHA_AL_FINAL = (
+    r"(?:-{2,3}>?|-\.+->?|={2,3}>?|--?>>|->|--?[x)]|--o|~~~)(?:\s*\|[^|]*\|)?(?:\s*;)?\s*$"
+)
+# En estos tipos, lo que sigue a `:` es texto libre y puede terminar en algo que parece flecha.
+SEPARADOR_MENSAJE_MERMAID = ":"
+PATRON_SUBGRAPH = r"^\s*subgraph\b"
+PATRON_END = r"^\s*end\s*$"
+PATRON_END_SECUENCIA = r"(?i)^\s*end\s*$"
+# rect, box, critical y break también cierran con `end`: sin ellos habría falsos errores.
+# Seguida de una flecha, la palabra es el nombre de un participante.
+PATRON_APERTURA_SECUENCIA = (
+    r"(?i)^\s*(?:alt|loop|opt|par_over|par|critical|break|rect|box)(?=\s|$)(?!\s*(?:<<)?--?[>x)])"
+)
+# El cierre es opcional para que un intento fallido consuma lo que recorrió y no se repita.
+PATRON_FORMA_ASIMETRICA = r"\w>[^\[\]]*(?P<cierre>\])?"
+PATRON_NO_DELIMITADOR = r"[^()\[\]{}]"
+PARES_DE_DELIMITADORES = ("()", "[]", "{}")
+LLAVE_ABRE = "{"
+LLAVE_CIERRA = "}"
+# Un `:` suelto abre texto libre; `:::` es una clase.
+PATRON_ETIQUETA = r"(?<!:):(?!:)"
+# (apertura, cierre) de los tramos cuyo contenido es texto libre o atributos.
+TRAMO_DESCRIPCION = (r"^\s*accDescr\s*\{", r"\}")
+TRAMO_NOTA = (r"(?i)^\s*note\s+(?:left|right)\s+of\s+[^:]+$", r"(?i)^\s*end\s+note\b")
+TRAMO_ATRIBUTOS = (r"\{\s*$", r"\}\s*$")
+
+_NOMBRE_ENTIDAD = r'("[^"]+"|[^\s"{}|:\[\]]+)(?:\[[^\]]*\])?(?::::[\w,-]+)?'
+_SIMBOLO_CARDINALIDAD = r"(?:\|o|o\||\|\||\}o|o\{|\}\||\|\{)"
+_PALABRA_CARDINALIDAD = (
+    r"(?i:one or zero|one or more|one or many|only one|zero or one|zero or more|zero or many"
+    r"|many\([01]\)|[01]\+|1|u)"
+)
+# A la izquierda, una palabra necesita un espacio delante para no confundirse con el nombre.
+_CARDINALIDAD_IZQUIERDA = rf"(?:\s*{_SIMBOLO_CARDINALIDAD}|\s+{_PALABRA_CARDINALIDAD})"
+_CARDINALIDAD_DERECHA = rf"\s*(?:{_SIMBOLO_CARDINALIDAD}|{_PALABRA_CARDINALIDAD})"
+_IDENTIFICACION = r"(?:--|\.\.|\.-|-\.|(?i:optionally to|to))"
+PATRON_RELACION_ER = (
+    rf"^\s*{_NOMBRE_ENTIDAD}{_CARDINALIDAD_IZQUIERDA}\s*{_IDENTIFICACION}"
+    rf"{_CARDINALIDAD_DERECHA}\s*{_NOMBRE_ENTIDAD}"
+)
+PATRON_BLOQUE_ER = rf"^\s*{_NOMBRE_ENTIDAD}\s*\{{"
+PATRON_ENTIDAD_SOLA = rf"^\s*{_NOMBRE_ENTIDAD}\s*$"
+
+MOTIVO_SIN_CERRAR = "El bloque mermaid no está cerrado"
+ARREGLO_SIN_CERRAR = "Ciérralo con ``` en su propia línea"
+MOTIVO_SANGRADO = "El bloque mermaid está sangrado o dentro de una viñeta o cita"
+ARREGLO_SANGRADO = "Empieza el diagrama en la primera columna, fuera de viñetas y citas"
+MOTIVO_PRE = "Hay una etiqueta <pre"
+ARREGLO_PRE = "Quítala, también de los ejemplos: un diagrama se escribe en un bloque mermaid"
+MOTIVO_VACIO = "El bloque mermaid está vacío"
+ARREGLO_VACIO = "Dibuja el diagrama o quita el bloque"
+MOTIVO_TIPO = "El tipo de diagrama \"{tipo}\" no está permitido"
+ARREGLO_TIPO = "Usa {permitidos}"
+SEPARADOR_TIPOS = ", "
+MOTIVO_PROHIBIDO = "El diagrama lleva {hallazgo}"
+ARREGLO_PROHIBIDO = "Quítalo: un diagrama solo dibuja"
+MOTIVO_FLECHA = "El diagrama termina en una flecha sin destino"
+ARREGLO_FLECHA = "Añade el destino o quita la flecha"
+MOTIVO_END = "Los bloques y sus end no cuadran"
+ARREGLO_END = "Cierra cada subgraph, alt, loop, opt o par con su end"
+MOTIVO_DELIMITADORES = "Hay un [, ( o { sin su pareja en la línea"
+ARREGLO_DELIMITADORES = "Ciérralo o pon el texto entre comillas"
+MOTIVO_LLAVES = "Las llaves de los bloques no cuadran"
+ARREGLO_LLAVES = "Cierra cada { con su } en una línea aparte"
+
+ARCHIVO_README = "README.md"
+ARCHIVO_RFC = "rfc.md"
+ARCHIVO_FICHA = "ficha.md"
+
+# El mismo límite para toda cita: un ID más largo o pegado a un guion no es una cita.
+_FORMA_DE_CITA = r"(?<![\w-])((?:{prefijos})-\d{{3}})(?![\w-])"
+
+CAMPO_UX = "ux"
+CAMPO_VERSION_PRD = "version_prd"
+UX_SIN_INTERFAZ = "sin-interfaz"
+MOTIVO_UX_AUSENTE = "A entrada.md le falta el campo ux"
+ARREGLO_UX_AUSENTE = "Añade \"ux: docs/ux/<nombre>\" o \"ux: sin-interfaz\""
+# Con tope: `int` lanza una excepción a partir de miles de dígitos.
+PATRON_VERSION_PRD = r"^\d{1,6}$"
+MOTIVO_VERSION_INVALIDA = "entrada.md no tiene un version_prd válido"
+ARREGLO_VERSION_INVALIDA = "Añade \"version_prd: N\" con la versión del PRD, un número desde 1"
+
+CAMPO_ID = "id"
+CAMPO_ESTADO_ADR = "estado"
+CAMPO_FECHA_ADR = "fecha"
+CAMPO_DECIDIO = "decidio"
+CAMPO_RESPONDE_A = "responde_a"
+CAMPO_REEMPLAZA = "reemplaza"
+CAMPO_REEMPLAZADO_POR = "reemplazado_por"
+CAMPOS_ADR = (CAMPO_ID, CAMPO_ESTADO_ADR, CAMPO_FECHA_ADR, CAMPO_DECIDIO, CAMPO_RESPONDE_A)
+SECCIONES_ADR = ("Contexto", "Opciones", "Decisión", "Qué cambia para el producto", "Consecuencias")
+PATRON_ARCHIVO_ADR = r"^(ADR-\d{3})-.+\.md$"
+
+MOTIVO_ADR_SIN_CAMPO = "Al ADR le falta el campo {campo}"
+ARREGLO_ADR_SIN_CAMPO = "Añade \"{campo}: ...\" al frontmatter"
+MOTIVO_ADR_SIN_SECCION = "Al ADR le falta la sección \"{seccion}\""
+ARREGLO_ADR_SIN_SECCION = "Añade \"## {seccion}\""
+MOTIVO_ADR_VALOR = "El campo {campo} del ADR tiene el valor \"{valor}\", que no es válido"
+ARREGLO_ADR_ESTADO = "Usa uno de: {permitidos}"
+ARREGLO_ADR_FECHA = "Escribe la fecha como AAAA-MM-DD, y que exista"
+SEPARADOR_ESTADOS = ", "
+MOTIVO_REEMPLAZO_INEXISTENTE = "{campo} nombra {destino}, que no existe"
+MOTIVO_REEMPLAZO_UN_SENTIDO = "{campo} nombra {destino}, pero {destino} no enlaza de vuelta"
+MOTIVO_REEMPLAZADO_SIN_DESTINO = "El ADR está reemplazado y no dice cuál lo reemplaza"
+MOTIVO_SUCESOR_SIN_REEMPLAZO = "El ADR nombra reemplazado_por y su estado no es reemplazado"
+MOTIVO_REEMPLAZO_CICLO = "La cadena de reemplazos de {id} vuelve a {id}"
+
+COLUMNA_ESTADO_DECISION = "Estado"
+COLUMNA_RESULTADO = "Resultado"
+COLUMNAS_DECISIONES = (
+    "ID", "Tema", "Por qué hace falta", COLUMNA_ESTADO_DECISION, "Decidió", COLUMNA_RESULTADO,
+)
+# Celdas que se leen como "todavía sin resultado".
+SIN_RESULTADO = ("", "-", "—")
+MOTIVO_SIN_TABLA = "decisiones.md no tiene su tabla de decisiones"
+ARREGLO_SIN_TABLA = "Añade una tabla con las columnas {columnas}"
+MOTIVO_ESTADO_DECISION = "El estado \"{valor}\" de la decisión no es válido"
+ARREGLO_ESTADO_DECISION = "Usa uno de: {permitidos}"
+MOTIVO_SIN_RESULTADO = "La decisión está decidida y no tiene resultado"
+ARREGLO_SIN_RESULTADO = "Escribe en Resultado el ADR-NNN o la decisión en una línea"
+SEPARADOR_COLUMNAS = " | "
+
+SECCION_CONSTRUIDO = "Cómo está construido"
+SECCION_RESTRICCIONES = "Restricciones"
+SECCION_CIMIENTOS = "Cimientos"
+SECCION_CRECE = "Cómo crece"
+SECCION_ENTIDADES = "Entidades"
+SECCIONES_README = ("Qué es", SECCION_CONSTRUIDO, "Dónde seguir")
+SECCIONES_RFC = (
+    "Resumen", SECCION_RESTRICCIONES, "Arquitectura general", "Tecnologías", "Infraestructura y despliegue",
+    "Rendimiento y disponibilidad", "Observabilidad", SECCION_CIMIENTOS, SECCION_CRECE, "Decisiones",
+    "Funcionalidades", "Supuestos",
+)
+SECCIONES_MODELO = (SECCION_ENTIDADES, "Relaciones", "Datos sensibles y conservación")
+COLUMNA_PARTE = "Parte"
+COLUMNA_DECISION = "Decisión"
+COLUMNAS_CONSTRUIDO = (COLUMNA_PARTE, "Qué usamos", "Por qué", "Qué descartamos", COLUMNA_DECISION)
+COLUMNA_TIPO = "Tipo"
+COLUMNAS_RESTRICCIONES = ("ID", "Restricción", "Origen", COLUMNA_TIPO)
+TIPOS_RESTRICCION = ("obligatoria", "preferida")
+COLUMNA_COMO_SE_CUMPLE = "Cómo se cumple aquí"
+COLUMNAS_CIMIENTOS = ("ID", "Cimiento", COLUMNA_COMO_SE_CUMPLE)
+COLUMNAS_CRECE = ("Qué se queda corto", "Qué medida lo avisa", "Siguiente paso")
+# (sección, columnas de la tabla que debe llevar)
+TABLAS_README = ((SECCION_CONSTRUIDO, COLUMNAS_CONSTRUIDO),)
+TABLAS_RFC = (
+    (SECCION_RESTRICCIONES, COLUMNAS_RESTRICCIONES), (SECCION_CIMIENTOS, COLUMNAS_CIMIENTOS),
+    (SECCION_CRECE, COLUMNAS_CRECE),
+)
+# Estado del RFC y de las fichas.
+ESTADOS_APROBACION = ("borrador", "aprobado")
+
+MOTIVO_SIN_SECCION = "Falta la sección \"{seccion}\""
+ARREGLO_SIN_SECCION = "Añade \"## {seccion}\" con su contenido"
+MOTIVO_SECCION_VACIA = "La sección \"{seccion}\" está vacía"
+ARREGLO_SECCION_VACIA = "Escribe su contenido o \"No aplica: <razón>\""
+MOTIVO_SIN_TABLA_EN_SECCION = "La sección \"{seccion}\" no tiene su tabla"
+MOTIVO_TABLA_SIN_FILAS = "La tabla de la sección \"{seccion}\" no tiene filas"
+ARREGLO_TABLA_SIN_FILAS = "Añade sus filas"
+MOTIVO_TIPO_RESTRICCION = "El tipo \"{valor}\" de la restricción no es válido"
+ARREGLO_TIPO_RESTRICCION = "Usa uno de: {permitidos}"
+MOTIVO_ARCHIVO_VACIO = "El archivo está vacío"
+ARREGLO_ARCHIVO_VACIO = "Escribe las reglas generales o \"No aplica: <razón>\""
+MOTIVO_RFC_CAMPO = "El campo {campo} del RFC falta o no es válido"
+ARREGLO_ESTADO_APROBACION = "Escribe \"estado: borrador\" o \"estado: aprobado\""
+ARREGLO_RFC_FECHA = "Escribe \"fecha: AAAA-MM-DD\", con una fecha que exista"
+
+PREFIJO_RESTRICCION = "RES"
+PREFIJOS_EN_RFC = ("NFR", PREFIJO_RESTRICCION)
+PATRON_ID_COMO_PALABRA = r"(?<![\w-]){id}(?![\w-])"
+
+# Un cimiento por punto del diseño, en su orden.
+CIMIENTOS: Mapping[str, str] = {
+    "CIM-001": "Las reglas de negocio no dependen de la base de datos, el framework ni los servicios externos",
+    "CIM-002": "Los módulos tienen límites claros y dependencias en un solo sentido",
+    "CIM-003": "Las entradas se validan, los permisos se comprueban en el servidor y los secretos quedan fuera",
+    "CIM-004": "La base cambia con migraciones versionadas y las copias se prueban restaurándolas",
+    "CIM-005": "Los errores tienen un formato común y los registros no llevan datos personales",
+    "CIM-006": "Hay pruebas y revisión automática en cada cambio, y un entorno local reproducible",
+}
+# Una evasiva no responde: nada, rayas, N/A, TBD o "No aplica" sin la razón.
+PATRON_SIN_RESPUESTA = r"(?i)^(?:no aplica|n/a|tbd)?[\s:.—–-]*$"
+
+PATRON_CITA_ADR = _FORMA_DE_CITA.format(prefijos="ADR")
+# El resto de un destino: ancla y título, los dos opcionales.
+# Ningún tramo pasa de un `]`, `<` o `>`: así un enlace sin cerrar no se recorre hasta el final una y otra vez.
+_FIN_DE_ENLACE = r"""(?:#[^)\s\]]*)?(?:\s+(?:"[^"]*"|'[^']*'))?\)"""
+PATRON_ENLACE_AL_RFC = r"\]\((?:\./)?" + re.escape(ARCHIVO_RFC) + _FIN_DE_ENLACE
+PATRON_ENLACE_A_ADR = r"\]\((?:\./)?adr/(ADR-\d{3})-[^)#\s\]]*\.md" + _FIN_DE_ENLACE
+
+PATRON_NO_APLICA_CON_RAZON = r"(?i)^no aplica\s*:\s*\S"
+DIAGRAMA_GENERAL = "general (flowchart) en README.md"
+DIAGRAMA_ERD = "de entidades (erDiagram) en modelo-de-datos.md"
+MOTIVO_ERD_SOBRAN = "en el ERD sobran {nombres}"
+MOTIVO_ERD_FALTAN = "en el ERD faltan {nombres}"
+SEPARADOR_MOTIVOS = "; "
+SEPARADOR_NOMBRES = ", "
+
+CAMPO_ESTADO_FICHA = "estado"
+CAMPO_CUBRE = "cubre"
+CAMPO_PANTALLAS = "pantallas"
+CAMPO_ADR = "adr"
+CAMPO_ENTIDADES = "entidades"
+CAMPOS_FICHA_CON_VALOR = (CAMPO_ID, CAMPO_ESTADO_FICHA, CAMPO_CUBRE)
+# Deben estar, aunque queden vacíos: sin interfaz, sin ADR que la afecte o sin datos.
+CAMPOS_FICHA = (*CAMPOS_FICHA_CON_VALOR, CAMPO_PANTALLAS, CAMPO_ADR, CAMPO_ENTIDADES)
+SECCION_DIAGRAMAS = "Diagramas"
+SECCIONES_FICHA = (
+    "Qué hace", "Camino normal", "Errores y casos frontera", "Permisos", "Datos", "Contratos", "Seguridad propia",
+    SECCION_DIAGRAMAS,
+)
+PATRON_CARPETA_FICHA = r"^(F-\d{3})-.+$"
+CARPETA_FICHAS = "funcionalidades"
+DIAGRAMA_FLUJO = "de flujo (flowchart) en la sección Diagramas"
+TIPO_PANTALLA = "la pantalla"
+TIPO_ENTIDAD = "la entidad"
+
+MOTIVO_FICHA_SIN_CAMPO = "A la ficha le falta el campo {campo}"
+ARREGLO_FICHA_SIN_CAMPO = "Añade \"{campo}: ...\" al frontmatter"
+MOTIVO_FICHA_ESTADO = "El estado \"{valor}\" de la ficha no es válido"
+MOTIVO_FICHA_VALOR = "El campo {campo} de la ficha tiene \"{valor}\", que no es válido"
+# (campo, forma de cada elemento, cómo arreglarlo)
+FORMAS_DE_FICHA = (
+    (CAMPO_CUBRE, r"(?:US|FR|T)-\d{3}", "Usa IDs US-NNN, FR-NNN o T-NNN separados por comas"),
+    (CAMPO_ADR, r"ADR-\d{3}", "Usa IDs ADR-NNN separados por comas"),
+)
+MOTIVO_FICHA_ID = "El id {id} no coincide con el de la carpeta de la ficha"
+ARREGLO_FICHA_ID = "Guarda la ficha en funcionalidades/{id}-<titulo>/ficha.md o corrige el id"
+MOTIVO_FICHA_REPETIDA = "El id {id} está repetido en otra ficha"
+ARREGLO_FICHA_REPETIDA = "Usa un id único"
+
+# Los documentos que cuentan lo que hoy vale: no pueden apoyarse en un ADR reemplazado.
+ARCHIVOS_SIN_ADR_REEMPLAZADO = (ARCHIVO_README, ARCHIVO_RFC, ARCHIVO_FICHA)
+MOTIVO_CITA_INEXISTENTE = "Cita {id}, que no existe"
+ARREGLO_CITA_INEXISTENTE = "Corrige el ID o crea la pieza"
+MOTIVO_CITA_REEMPLAZADA = "Cita {id}, que está reemplazado"
+ARREGLO_CITA_REEMPLAZADA = "Cita {vigente}, que es el vigente"
+ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigente"
+
+# Lo que hay en una URL es de otro sitio, no de esta carpeta.
+PATRON_URL = r"(?i)https?://[^\s)<>\]|\"'`]+"
+PATRON_CITA = _FORMA_DE_CITA.format(prefijos="ADR|F|US|FR|NFR|RES|T")
+
+# --- Carpeta, entradas y puerta -----------------------------------------------------------------
+
+RAIZ_ARQUITECTURA = Path("docs/arquitectura")
+ARCHIVO_DECISIONES = "decisiones.md"
+ARCHIVO_MODELO = "modelo-de-datos.md"
+ARCHIVO_SEGURIDAD = "seguridad.md"
+ARCHIVO_CONTRATOS = "contratos.md"
+# En el orden de `Generales`.
+ARCHIVOS_GENERALES = (ARCHIVO_README, ARCHIVO_RFC, ARCHIVO_MODELO, ARCHIVO_SEGURIDAD, ARCHIVO_CONTRATOS)
+# Cuentan lo que pasó: pueden nombrar IDs que ya no existen o marcas ya resueltas.
+ARCHIVOS_DE_HISTORIA = ("cambios.md", "revision.md")
+ARCHIVOS_DE_BITACORA = (ARCHIVO_DECISIONES, *ARCHIVOS_DE_HISTORIA)
+RUTA_PUNTERO_ARQUITECTURA = RAIZ_ARQUITECTURA / ".arquitectura-activo.json"
+# Por igualdad: "arquitecto" es un nombre común en otros plugins.
+AGENTES_ARQUITECTO = ("arquitecto", "black-queen:arquitecto")
+CARPETA_ADR = "adr"
+PATRON_ADRS = "*.md"
+PATRON_FICHAS = f"*/{ARCHIVO_FICHA}"
+PATRON_DOCUMENTOS = "*.md"
+
+MOTIVO_NO_SE_LEE = "No se pudo leer {archivo}: {motivo}"
+ARREGLO_NO_SE_LEE = "Escribe {archivo} como texto UTF-8 dentro de la carpeta de arquitectura"
+
+PREFIJO_CUBIERTO_ADEMAS = "FR"
+PREFIJO_FUNCIONALIDAD = "F-"
+
+# Destinos de enlaces `[x](destino)` y definiciones `[x]: destino`; el destino puede ir entre <>.
+PATRON_DESTINO = r"(?:\]\(\s*|^ {0,3}\[[^\]]+\]:\s*)(?:<(?P<angulos>[^<>]*)>|(?P<simple>[^)\s]+))"
+# Con esquema (https:, mailto:) o relativo al protocolo: no es un archivo.
+PATRON_DESTINO_EXTERNO = r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//)"
+PATRON_ANCLA_Y_CONSULTA = r"[#?].*$"
+MOTIVO_ENLACE_ROTO = "Enlaza {destino}, que no existe"
+ARREGLO_ENLACE_ROTO = "Corrige la ruta o crea el archivo"
+MOTIVO_ENLACE_FUERA = "Enlaza {destino}, que sale del proyecto"
+ARREGLO_ENLACE_FUERA = "Enlaza un archivo del proyecto"
+
+MOTIVO_ADR_SIN_CERRAR = "El ADR sigue {estado}"
+ARREGLO_ADR_SIN_CERRAR = "Ciérralo como aceptado o reemplazado antes de aprobar"
+MOTIVO_DECISION_PENDIENTE = "Hay una decisión pendiente"
+ARREGLO_DECISION_PENDIENTE = "Decídela o descártala antes de aprobar"
+MOTIVO_MARCA = "Queda una marca [POR ACLARAR"
+ARREGLO_MARCA = "Resuelve la duda y quita la marca"
+MOTIVO_PRD_SIN_APROBAR = "El PRD no está aprobado"
+ARREGLO_PRD_SIN_APROBAR = "Aprueba el PRD antes de aprobar la arquitectura"
+
+FORMATO_LINEA_ARQUITECTURA = "{archivo}: {linea}"
+FORMATO_EXITO_ARQUITECTURA = (
+    "OK: arquitectura válida · {adrs} ADR · {fichas} funcionalidades · {cubiertos}/{obligatorios} cubiertos"
+)
+ARGUMENTO_CARPETA_AYUDA = "Carpeta de arquitectura dentro del proyecto, por ejemplo docs/arquitectura/taller"
+OPCION_ESTRICTO = "--estricto"
+AYUDA_ESTRICTO = "Exige además lo necesario para aprobar"
+
+OPCION_DESDE_VERSION = "--desde-version"
+ARGUMENTO_OBJETIVO = "objetivo"
+AYUDA_OBJETIVO = "Un ID (ADR-001, F-001, FR-001) o el nombre de una entidad"
+AYUDA_DESDE_VERSION = "Lo afectado por los cambios del PRD posteriores a esa versión"
+MENSAJE_NADA_LO_USA = "Nada más lo usa"
+MENSAJE_OBJETIVO_INEXISTENTE = "\"{objetivo}\" no existe en esta arquitectura"
+MENSAJE_SIN_PRD = "No hay un PRD legible en entrada.md: no hay versiones que comparar"
+
+AQE_01 = "AQE-01"
+AQE_02 = "AQE-02"
+AQE_03 = "AQE-03"
+AQD_01 = "AQD-01"
+AQD_02 = "AQD-02"
+AQD_03 = "AQD-03"
+AQD_04 = "AQD-04"
+AQR_01 = "AQR-01"
+AQR_02 = "AQR-02"
+AQR_03 = "AQR-03"
+AQR_04 = "AQR-04"
+AQR_05 = "AQR-05"
+AQF_01 = "AQF-01"
+AQF_02 = "AQF-02"
+AQF_03 = "AQF-03"
+AQG_01 = "AQG-01"
+AQG_02 = "AQG-02"
+AQG_03 = "AQG-03"
+AQX_01 = "AQX-01"
+
+_LIBRE = ("{motivo}", "{arreglo}")
+
+MENSAJES_ARQUITECTURA = {
+    AQE_01: _LIBRE,
+    AQE_02: ("La entrada declara version_prd {declarada} y el PRD va en la versión {actual}",
+             "Revisa qué cambió en el PRD y actualiza version_prd a {actual}"),
+    AQE_03: ("La carpeta de UX {ux} sale del proyecto o no existe",
+             "Apunta ux a una carpeta del proyecto o escribe sin-interfaz"),
+    AQD_01: _LIBRE,
+    AQD_02: ("El id {id} está repetido o no coincide con el nombre del archivo",
+             "Usa un id único, igual al del nombre del archivo"),
+    AQD_03: ("{motivo}", "Deja reemplaza y reemplazado_por en los dos ADR, sin ciclos"),
+    AQD_04: _LIBRE,
+    AQR_01: _LIBRE,
+    AQR_02: ("{id} del PRD no aparece en el RFC", "Nómbralo en rfc.md donde se resuelve"),
+    AQR_03: ("El cimiento {id} falta o está sin respuesta",
+             "Llena su fila en Cimientos o escribe \"No aplica: <razón>\""),
+    AQR_04: ("La parte \"{parte}\" no apunta a un ADR existente ni a rfc.md",
+             "Pon en Decisión el ADR-NNN o un enlace a rfc.md"),
+    AQR_05: _LIBRE,
+    AQF_01: _LIBRE,
+    AQF_02: ("{id} no tiene ninguna funcionalidad que lo cubra",
+             "Añade {id} a cubre en la ficha que lo resuelve, o crea esa ficha"),
+    AQF_03: ("La ficha nombra {tipo} \"{nombre}\", que no existe",
+             "Usa un nombre que exista o créalo primero"),
+    AQG_01: ("Falta el diagrama {diagrama}", "Añádelo en un bloque ```mermaid"),
+    AQG_02: _LIBRE,
+    AQG_03: ("El ERD y la sección Entidades no coinciden: {motivo}",
+             "Deja las mismas entidades en el ERD y en Entidades"),
+    AQX_01: _LIBRE,
+}

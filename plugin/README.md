@@ -1,6 +1,6 @@
 # black-queen
 
-Plugin de Claude Code para redactar un PRD y validarlo.
+Plugin de Claude Code para llevar un producto por fases: PRD, Discovery, UX y arquitectura.
 
 ## Requisitos
 
@@ -53,9 +53,35 @@ El puntero vive en `docs/prd/.discovery-activo.json` y se desactiva al terminar:
 
 Cada investigador tiene un contador, `docs/prd/.discovery-activo-<agente>.json`, con `{"fallos": 0, "errores_restantes": []}`.
 
+## UX
+
+`/black-queen:ux` diseña la interfaz antes de construir, a partir de un PRD aprobado, un spec o una tarea.
+Pide referencias (imágenes, archivos de diseño, links, Figma o solo hablado); un diseñador escribe, un revisor revisa y la usuaria aprueba primero el sistema de diseño y después el prototipo.
+Deja en `docs/ux/<nombre>/` el sistema de diseño (`DESIGN.md`, `tokens.css` y `sistema-de-diseno.html`) y un prototipo HTML que se abre con doble clic en `prototipo/index.html`.
+Si un cambio contradice el PRD, muestra las dos versiones y pregunta antes de cambiarlo.
+
+El puntero vive en `docs/ux/.ux-activo.json` y se desactiva al terminar:
+
+```
+{"carpeta": "docs/ux/<nombre>", "activo": false, "fase": "prototipo", "fallos": 0, "errores_restantes": []}
+```
+
+## Arquitectura
+
+`/black-queen:arquitectura` define cómo se construye el producto, a partir de un PRD aprobado y su UX (si tiene pantallas), un spec o una tarea.
+Pregunta una decisión a la vez, con opciones y una recomendación; un arquitecto escribe los documentos, un revisor los revisa y la usuaria aprueba.
+Deja en `docs/arquitectura/<nombre>/` un `README.md`, el RFC, los ADR, el modelo de datos, la seguridad, los contratos y una ficha con diagramas por funcionalidad.
+También sirve para retomar la fase o cambiar algo ya decidido: antes de tocar nada, muestra qué documentos hay que repasar.
+
+El puntero vive en `docs/arquitectura/.arquitectura-activo.json` y se desactiva al terminar:
+
+```
+{"carpeta": "docs/arquitectura/<nombre>", "activo": false, "fase": "general", "fallos": 0, "errores_restantes": []}
+```
+
 ## Tiempo límite
 
-El hook de la puerta tiene un tiempo límite de 30 segundos (`timeout` en `hooks/hooks.json`).
+El hook de cada puerta tiene un tiempo límite de 30 segundos (`timeout` en `hooks/hooks.json`).
 
 ## Estado
 
@@ -69,12 +95,19 @@ El estado de la puerta vive en `docs/prd/.prd-activo.json`:
 
 Los casos viven en `evals/` (uno por carpeta, con `prompt.md` y `graders/`) y los de regresión en `evals/regresiones/`.
 Cuestan dinero y necesitan red, así que se corren a mano antes de publicar una versión.
-Cada caso cuesta alrededor de 1,1 USD por corrida (medido el 2026-12-05); `--runs 1` y `--ablation none` evitan repetirlo 3 veces y correrlo además sin el plugin.
-Para probar un solo caso, agrega `--case <nombre>`:
+Cada corrida cuesta entre 0,1 y 3,6 USD según el caso (medido en diciembre de 2026); `--runs 1` y `--ablation none` evitan repetirlo 3 veces y correrlo además sin el plugin.
+Se corre un caso a la vez. Este comando vale para los del PRD; los demás necesitan lo que se dice debajo:
 
 ```
-claude plugin eval plugin --runs 1 --ablation none --threshold 0.8 --max-cost-usd 12 --allow-tools Write Edit --judge-model sonnet
+claude plugin eval plugin --case <nombre> --runs 1 --ablation none --threshold 0.8 --max-cost-usd 4 --allow-tools Write Edit --judge-model sonnet
 ```
 
 `Write` y `Edit` son herramientas protegidas y hay que concederlas con `--allow-tools`; `Agent` no está en esa lista, así que no necesita permiso.
+Los casos `ux-*` necesitan además `Bash` y `Skill` en `--allow-tools`; los de Discovery que buscan en la web, `WebSearch`, `WebFetch` y `Bash`.
+Los casos `arq-*` necesitan `--scaffold`, que corre el `preparar.sh` de cada caso (fuera del sandbox) para dejar listos sus archivos, y `Bash` y `Skill` en `--allow-tools`:
+
+```
+claude plugin eval plugin --case <nombre> --scaffold --runs 1 --ablation none --max-cost-usd 4 --allow-tools Write Edit Bash Skill --judge-model sonnet
+```
+
 Los graders de contenido leen el archivo exacto que el prompt pide escribir (`source: file`).

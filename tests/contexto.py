@@ -24,3 +24,9 @@ RUTA_EJEMPLOS_UX = RAIZ / "plugin" / "skills" / "ux" / "referencias" / "ejemplos
 
 def leer_ejemplo_ux(relativa: str) -> str:
     return (RUTA_EJEMPLOS_UX / relativa).read_text(encoding="utf-8")
+
+RUTA_EJEMPLO_ARQUITECTURA = RAIZ / "plugin" / "skills" / "arquitectura" / "referencias" / "ejemplo"
+
+
+def leer_ejemplo_arquitectura(relativa: str) -> str:
+    return (RUTA_EJEMPLO_ARQUITECTURA / relativa).read_text(encoding="utf-8")

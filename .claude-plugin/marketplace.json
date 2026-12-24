@@ -4,7 +4,7 @@
     "name": "Steph",
     "email": "161377081+stephanieRivera12@users.noreply.github.com"
   },
-  "description": "Flujo de desarrollo por fases: PRD, Discovery y UX.",
+  "description": "Flujo de desarrollo por fases: PRD, Discovery, UX y arquitectura.",
   "allowCrossMarketplaceDependenciesOn": [
     "ui-ux-pro-max-skill",
     "impeccable",
@@ -14,7 +14,7 @@
     {
       "name": "black-queen",
       "source": "./plugin",
-      "description": "Flujo de desarrollo por fases: PRD, Discovery y UX.",
+      "description": "Flujo de desarrollo por fases: PRD, Discovery, UX y arquitectura.",
       "dependencies": [
         "ui-ux-pro-max@ui-ux-pro-max-skill",
         "impeccable@impeccable",

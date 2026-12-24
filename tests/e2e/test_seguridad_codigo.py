@@ -8,7 +8,7 @@ from typing import FrozenSet, Iterator, List, Set, Tuple
 from tests.contexto import SCRIPTS
 
 PAQUETE_PROPIO = "prd_validador"
-PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador", "ux_validador"})
+PAQUETES_PROPIOS = frozenset({PAQUETE_PROPIO, "discovery_validador", "ux_validador", "arquitectura_validador"})
 LLAMADAS_PROHIBIDAS = {"eval", "exec", "system", "popen"}
 MODULO_DE_PROCESOS = "subprocess"
 MODULO_DE_IMPORT = "importlib"
@@ -16,6 +16,8 @@ LLAMADAS_DE_IMPORT_DINAMICO = frozenset({"__import__", "import_module"})
 PAQUETE_DISCOVERY = "discovery_validador"
 PAQUETE_UX = "ux_validador"
 SCRIPTS_DE_ENTRADA_UX = ("validar_ux.py", "puerta_disenador.py")
+PAQUETE_ARQUITECTURA = "arquitectura_validador"
+SCRIPTS_DE_ENTRADA_ARQUITECTURA = ("validar_arquitectura.py", "impacto_arquitectura.py", "puerta_arquitecto.py")
 SCRIPTS_DE_ENTRADA = ("validar_discovery.py", "puerta_investigador.py", "bloqueo_busqueda.py")
 MODULOS_RESTRINGIDOS = frozenset({"urllib"})
 SUBMODULOS_PERMITIDOS = frozenset({"urllib.parse"})
@@ -172,15 +174,29 @@ class TestSeguridadDelCodigo(unittest.TestCase):
             with self.subTest(script=nombre):
                 self.assertIn(SCRIPTS / nombre, barridos)
 
-    def test_ux_no_usa_procesos_ni_red_ni_evaluacion(self):
-        for ruta, arbol in arboles():
-            if PAQUETE_UX not in ruta.parts and ruta.name not in SCRIPTS_DE_ENTRADA_UX:
-                continue
+    def assert_sin_procesos_red_ni_evaluacion(self, paquete, scripts_de_entrada):
+        propios = [(r, a) for r, a in arboles() if paquete in r.parts or r.name in scripts_de_entrada]
+        self.assertGreater(len(propios), len(scripts_de_entrada))
+        for ruta, arbol in propios:
             with self.subTest(archivo=ruta.name):
                 self.assertEqual(hallazgos(arbol), [])
                 self.assertEqual(importaciones_dinamicas(arbol), [])
                 self.assertEqual(submodulos_no_permitidos(arbol), set())
+                self.assertEqual(modulos_ajenos(modulos_importados(arbol), STDLIB_PERMITIDA), set())
                 self.assertNotIn(MODULO_DE_PROCESOS, modulos_importados(arbol))
+
+    def test_ux_no_usa_procesos_ni_red_ni_evaluacion(self):
+        self.assert_sin_procesos_red_ni_evaluacion(PAQUETE_UX, SCRIPTS_DE_ENTRADA_UX)
+
+    def test_arquitectura_no_usa_procesos_ni_red_ni_evaluacion(self):
+        self.assert_sin_procesos_red_ni_evaluacion(PAQUETE_ARQUITECTURA, SCRIPTS_DE_ENTRADA_ARQUITECTURA)
+
+    def test_el_barrido_cubre_arquitectura_y_sus_scripts_de_entrada(self):
+        barridos = {ruta for ruta, _ in arboles()}
+        self.assertTrue(any(PAQUETE_ARQUITECTURA in ruta.parts for ruta in barridos))
+        for nombre in SCRIPTS_DE_ENTRADA_ARQUITECTURA:
+            with self.subTest(script=nombre):
+                self.assertIn(SCRIPTS / nombre, barridos)
 
     def test_no_se_importa_subprocess(self):
         usan = [ruta.name for ruta, arbol in arboles() if MODULO_DE_PROCESOS in modulos_importados(arbol)]

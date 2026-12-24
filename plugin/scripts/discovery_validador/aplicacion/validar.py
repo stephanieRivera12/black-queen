@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from discovery_validador.aplicacion.puertos import Reloj
-from discovery_validador.constantes import DSC_11, DSC_12, LINEA_DEL_ARCHIVO, SEPARADOR_COLUMNAS
+from discovery_validador.constantes import (
+    ARREGLO_HALLAZGOS_ILEGIBLES, DSC_11, DSC_12, LINEA_DEL_ARCHIVO, SEPARADOR_COLUMNAS,
+)
 from discovery_validador.dominio.contexto import ContextoValidacion
 from discovery_validador.dominio.errores import error_discovery
 from discovery_validador.dominio.tipos import Investigador, RutaHallazgos, Terminos
@@ -29,12 +31,13 @@ def validar_archivo_hallazgos(
     try:
         texto = dependencias.fuente_texto.leer(ruta)
     except ArchivoIlegible as problema:
-        return resultado_ilegible(ruta, problema.motivo)
+        return resultado_ilegible(ruta, problema)
     return validar_hallazgos(texto, ContextoValidacion(investigador, terminos, dependencias.reloj.hoy()))
 
 
-def resultado_ilegible(ruta: Path, motivo: str) -> Resultado:
-    return _fallo(error_discovery(DSC_11, LINEA_DEL_ARCHIVO, ruta=ruta, motivo=motivo))
+def resultado_ilegible(ruta: Path, problema: ArchivoIlegible) -> Resultado:
+    arreglo = problema.arreglo(ARREGLO_HALLAZGOS_ILEGIBLES)
+    return _fallo(error_discovery(DSC_11, LINEA_DEL_ARCHIVO, ruta=ruta, motivo=problema.motivo, arreglo=arreglo))
 
 
 def _error_nombre_desconocido(nombre: str) -> ErrorValidacion:

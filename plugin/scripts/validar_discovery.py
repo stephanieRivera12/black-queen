@@ -17,6 +17,7 @@ from discovery_validador.constantes import (
 )
 from discovery_validador.dominio.tipos import RutaHallazgos
 from prd_validador.adaptadores.archivo import FuenteArchivoUtf8
+from prd_validador.aplicacion.puertos import ArchivoIlegible
 from prd_validador.constantes import (
     ARGUMENTO_RUTA, CODIFICACION, SALIDA_ERRORES, SALIDA_OK, SEPARADOR_LINEAS,
 )
@@ -33,7 +34,7 @@ def _leer_argumentos(argv: Sequence[str]) -> argparse.Namespace:
 def _validar(ruta: Path, ruta_terminos: Path) -> Resultado:
     terminos = LectorTerminosJson().leer(ruta_terminos)
     if terminos is None:
-        return resultado_ilegible(ruta_terminos, MOTIVO_TERMINOS_ILEGIBLES)
+        return resultado_ilegible(ruta_terminos, ArchivoIlegible(MOTIVO_TERMINOS_ILEGIBLES))
     dependencias = DependenciasValidacion(FuenteArchivoUtf8(), RelojSistema())
     return validar_archivo_hallazgos(RutaHallazgos(ruta), terminos, dependencias)
 

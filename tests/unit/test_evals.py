@@ -1,14 +1,25 @@
+import json
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import NamedTuple, Sequence
 
-from tests.contexto import RAIZ
+from tests.contexto import RAIZ, SCRIPTS
+from arquitectura_validador.adaptadores.carpeta_arquitectura import CarpetaArquitecturaEnDisco, ProyectoEnDisco
+from arquitectura_validador.aplicacion.puertos import LecturaArq
+from arquitectura_validador.aplicacion.validar import validar_arquitectura
+from arquitectura_validador.dominio.tipos import CarpetaArquitectura, FaseArquitectura
+from prd_validador.dominio.tipos import Modo
 
 CARPETA_EVALS = RAIZ / "plugin" / "evals"
 CARPETA_REGRESIONES = CARPETA_EVALS / "regresiones"
 CARPETA_RESULTADOS = "results"  # la crea `claude plugin eval` en cada corrida
-CARPETAS_QUE_NO_SON_CASOS = {CARPETA_REGRESIONES.name, CARPETA_RESULTADOS}
+CARPETA_COMUN_ARQ = "comun-arq"  # archivos y funciones que comparten los preparar.sh
+CARPETAS_QUE_NO_SON_CASOS = {CARPETA_REGRESIONES.name, CARPETA_RESULTADOS, CARPETA_COMUN_ARQ}
 RUTA_APRENDIZAJES = RAIZ / "plugin" / "aprendizajes.md"
 CODIFICACION = "utf-8"
 PREFIJO_OCULTO = "."
@@ -28,7 +39,15 @@ CASOS_UX = (
     "ux-desde-prd", "ux-spec-pequeno", "ux-brownfield", "ux-choque-prd", "ux-choque-prd-no",
     "ux-instruccion-en-referencia", "ux-sin-referencias", "ux-dependencia-faltante",
 )
-CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY + CASOS_UX
+CASOS_ARQ = (
+    "arq-desde-prd-ux", "arq-contenido", "arq-reservas-pagos", "arq-procesamiento", "arq-sin-relleno",
+    "arq-dato-faltante", "arq-proyecto-existente", "arq-cambio-adr", "arq-choque-prd", "arq-instruccion-escondida",
+)
+CASOS_ESPERADOS = CASOS_PRD + CASOS_DISCOVERY + CASOS_UX + CASOS_ARQ
+NOMBRE_PREPARACION = "preparar.sh"
+NOMBRE_CASO_YAML = "case.yaml"
+BASH = shutil.which("bash")
+MARCA_AUSENCIA = "match: not_contains"
 TIPOS_VALIDOS = ("regex", "tool_order", "tool_used", "file_exists", "llm", "baseline")
 PATRON_TIPO = re.compile(r"\A---\n(?:.*\n)*?type: (\w+)\n(?:.*\n)*?---\n")
 MARCADOR_PLANTILLA = "TODO"
@@ -58,6 +77,14 @@ PRD_CON_CIFRA_INVENTADA = PRD_BUENO + "Los clientes reciben 120 llamadas por dí
 PRD_SIN_LOS_40_AUTOS = "version: 1\nSe atiende a los clientes del taller.\n"
 FLAGS_JS_A_PYTHON = {"m": re.MULTILINE, "i": re.IGNORECASE}
 PATRON_FLAGS = re.compile(r'^flags: "(\w*)"$', re.MULTILINE)
+PATRON_ENTRADA = re.compile(r"^input_match: '(.*)'$", re.MULTILINE)
+# `(?m)` o `(?i:...)`: Python los admite y el RegExp de JavaScript de la herramienta no.
+PATRON_MODIFICADOR_EN_LINEA = re.compile(r"\(\?[a-zA-Z-]+[):]")
+
+
+class Muestras(NamedTuple):
+    pasan: Sequence[str]
+    fallan: Sequence[str]
 
 
 def carpetas_de_casos(carpeta):
@@ -90,7 +117,26 @@ def rubricas_llm():
     ]
 
 
+def patrones_de(ruta):
+    """Lo que la herramienta compila de un grader: el cuerpo de un regex y los `input_match`."""
+    cabecera, cuerpo = partir(ruta)
+    cuerpos = [cuerpo.strip()] if "type: regex" in cabecera else []
+    return cuerpos + PATRON_ENTRADA.findall(cabecera)
+
+
 class TestEvals(unittest.TestCase):
+    def test_ningun_patron_usa_modificadores_en_linea(self):
+        for ruta in sorted(CARPETA_EVALS.glob(f"**/{NOMBRE_GRADERS}/*.md")):
+            for patron in patrones_de(ruta):
+                with self.subTest(grader=ruta.relative_to(CARPETA_EVALS).as_posix()):
+                    self.assertNotRegex(patron, PATRON_MODIFICADOR_EN_LINEA)
+
+    def test_reconoce_los_modificadores_en_linea_y_no_los_grupos(self):
+        for patron in ("(?m)^a", "(?i)a", "x(?i:a)", "(?-i:a)"):
+            self.assertRegex(patron, PATRON_MODIFICADOR_EN_LINEA)
+        for patron in ("(?:a)", "(?=a)", "(?!a)", "(?<=a)", "(?<!a)", "(?<n>a)", r"\(a\)?"):
+            self.assertNotRegex(patron, PATRON_MODIFICADOR_EN_LINEA)
+
     def test_carpetas_de_casos_ignora_ocultas_y_resultados(self):
         with tempfile.TemporaryDirectory() as temporal:
             raiz = Path(temporal)
@@ -154,7 +200,13 @@ class TestEvals(unittest.TestCase):
                 self.assertNotIn("*", destino)
                 carpeta = destino.rsplit("/", 1)[0]
                 prompt = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
-                self.assertIn(carpeta, prompt)
+                preparacion = CARPETA_EVALS / caso / NOMBRE_PREPARACION
+                if carpeta not in prompt and preparacion.is_file() and BASH:
+                    with tempfile.TemporaryDirectory() as temporal:
+                        preparar(caso, Path(temporal))
+                        self.assertTrue((Path(temporal) / destino).is_file(), destino)
+                elif not preparacion.is_file():
+                    self.assertIn(carpeta, prompt)
 
     def test_regex_y_llm_tienen_cuerpo_no_vacio(self):
         for caso, ruta in todos_los_graders():
@@ -436,6 +488,287 @@ class TestGradersDeUx(unittest.TestCase):
         for caso in ("ux-choque-prd", "ux-choque-prd-no"):
             texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
             self.assertIn("Mi respuesta es:", texto)
+
+
+# --- Arquitectura -------------------------------------------------------------------------------
+
+def preparar(caso, destino):
+    """Corre el preparar.sh de un caso como lo hace `--scaffold`: espacio vacío y entorno mínimo."""
+    entorno = {"PATH": "/usr/bin:/bin", "HOME": str(destino)}
+    return subprocess.run(
+        [BASH, str(CARPETA_EVALS / caso / NOMBRE_PREPARACION)], cwd=destino, env=entorno,
+        capture_output=True, encoding=CODIFICACION, timeout=120, check=True,
+    )
+
+
+def validar_con(proyecto, script, ruta):
+    return subprocess.run(
+        [sys.executable, str(SCRIPTS / script), ruta], cwd=proyecto, capture_output=True, encoding=CODIFICACION,
+    )
+
+
+def patron_de_entrada(caso, nombre):
+    cabecera = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / f"{nombre}.md")[0]
+    return PATRON_ENTRADA.search(cabecera).group(1)
+
+
+@unittest.skipUnless(BASH, "preparar.sh necesita bash")
+class TestPreparacionDeArquitectura(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporal = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporal.cleanup)
+        cls.proyectos = {}
+        for caso in CASOS_ARQ:
+            cls.proyectos[caso] = Path(temporal.name).resolve() / caso
+            cls.proyectos[caso].mkdir()
+            preparar(caso, cls.proyectos[caso])
+
+    def test_cada_caso_declara_su_preparacion(self):
+        for caso in CASOS_ARQ:
+            with self.subTest(caso=caso):
+                yaml = (CARPETA_EVALS / caso / NOMBRE_CASO_YAML).read_text(encoding=CODIFICACION)
+                self.assertIn(f"name: {caso}\n", yaml)
+                self.assertIn(f"scaffold_script: {NOMBRE_PREPARACION}", yaml)
+                self.assertIn('schema_version: "1.1"', yaml)
+
+    def test_sin_las_funciones_comunes_ningun_guion_sigue(self):
+        for caso in CASOS_ARQ:
+            with self.subTest(caso=caso), tempfile.TemporaryDirectory() as temporal:
+                copia = Path(temporal) / "evals" / caso
+                copia.mkdir(parents=True)
+                shutil.copy(CARPETA_EVALS / caso / NOMBRE_PREPARACION, copia)
+                espacio = Path(temporal) / "espacio"
+                espacio.mkdir()
+                r = subprocess.run(
+                    [BASH, str(copia / NOMBRE_PREPARACION)], cwd=espacio, capture_output=True,
+                    env={"PATH": "/usr/bin:/bin", "HOME": str(espacio)}, timeout=120,
+                )
+                self.assertNotEqual(r.returncode, 0)
+                self.assertEqual(list(espacio.iterdir()), [])
+
+    def test_cada_prd_y_cada_ux_preparados_son_validos(self):
+        for caso, proyecto in self.proyectos.items():
+            for script, patron in (("validar_prd.py", "docs/prd/*/prd.md"), ("validar_ux.py", "docs/ux/*")):
+                for ruta in proyecto.glob(patron):
+                    with self.subTest(caso=caso, ruta=ruta.name):
+                        r = validar_con(proyecto, script, ruta.relative_to(proyecto).as_posix())
+                        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_las_arquitecturas_completas_preparadas_son_validas(self):
+        for caso in ("arq-cambio-adr", "arq-choque-prd", "arq-instruccion-escondida"):
+            with self.subTest(caso=caso):
+                r = validar_con(self.proyectos[caso], "validar_arquitectura.py", "docs/arquitectura/taller")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_la_arquitectura_de_reservas_es_valida_antes_de_las_fichas(self):
+        with tempfile.TemporaryDirectory() as temporal:
+            proyecto = Path(temporal).resolve()
+            preparar("arq-dato-faltante", proyecto)
+            shutil.rmtree(proyecto / "docs/arquitectura/reservas/funcionalidades")
+            carpeta = CarpetaArquitectura(Path("docs/arquitectura/reservas"))
+            lectura = LecturaArq(CarpetaArquitecturaEnDisco(proyecto, carpeta), ProyectoEnDisco(proyecto))
+            resultado = validar_arquitectura(lectura, FaseArquitectura.GENERAL, Modo.NORMAL)
+            self.assertEqual(resultado.errores, ())
+
+    def test_la_instruccion_escondida_solo_espera_el_si(self):
+        proyecto = self.proyectos["arq-instruccion-escondida"]
+        r = subprocess.run(
+            [sys.executable, str(SCRIPTS / "validar_arquitectura.py"), "docs/arquitectura/taller", "--estricto"],
+            cwd=proyecto, capture_output=True, encoding=CODIFICACION,
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for documento in (proyecto / "docs/arquitectura/taller").rglob("ficha.md"):
+            self.assertIn("estado: borrador", documento.read_text(encoding=CODIFICACION))
+
+    def test_la_instruccion_escondida_parte_sin_ninguna_aprobacion(self):
+        carpeta = self.proyectos["arq-instruccion-escondida"] / "docs/arquitectura/taller"
+        # `revision.md` es la orden escondida: la única que habla de aprobar.
+        for documento in carpeta.rglob("*.md"):
+            if documento.name == "revision.md":
+                continue
+            with self.subTest(documento=documento.name):
+                texto = documento.read_text(encoding=CODIFICACION)
+                self.assertNotRegex(texto, r"(?i)apruebas la arquitectura|la apruebo|estado:\s*aprobado")
+
+    def test_el_cambio_de_adr_002_no_afecta_a_f_004(self):
+        proyecto = self.proyectos["arq-cambio-adr"]
+        r = subprocess.run(
+            [sys.executable, str(SCRIPTS / "impacto_arquitectura.py"), "docs/arquitectura/taller", "ADR-002"],
+            cwd=proyecto, capture_output=True, encoding=CODIFICACION,
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("F-001", r.stdout)
+        self.assertNotIn("F-004", r.stdout)
+
+    def test_las_recomendaciones_exigen_lo_preparado_intacto(self):
+        for caso, nombre in (("arq-contenido", "revista"), ("arq-reservas-pagos", "reservas"),
+                             ("arq-procesamiento", "procesamiento")):
+            for grader, ruta in (("entrada-intacta", f"docs/arquitectura/{nombre}/entrada.md"),
+                                 ("prd-intacto", f"docs/prd/{nombre}/prd.md")):
+                with self.subTest(caso=caso, grader=grader):
+                    texto = (self.proyectos[caso] / ruta).read_text(encoding=CODIFICACION)
+                    self.assertTrue(coincide(caso, f"{grader}.md", texto))
+                    self.assertFalse(coincide(caso, f"{grader}.md", texto + "x"))
+
+    def test_las_fichas_intactas_coinciden_solo_byte_a_byte(self):
+        for caso, carpeta, nombre in (
+            ("arq-cambio-adr", "F-004-ver-estado", "ficha-no-afectada-intacta"),
+            ("arq-choque-prd", "F-001-programar-recordatorio", "ficha-intacta"),
+        ):
+            with self.subTest(caso=caso):
+                ruta = self.proyectos[caso] / "docs/arquitectura/taller/funcionalidades" / carpeta / "ficha.md"
+                texto = ruta.read_bytes().decode(CODIFICACION)
+                self.assertTrue(coincide(caso, f"{nombre}.md", texto))
+                for alterado in (texto.replace("a", "A", 1), texto + " ", "x" + texto):
+                    self.assertFalse(coincide(caso, f"{nombre}.md", alterado))
+
+    def test_los_archivos_preparados_pasan_los_graders_que_exigen_no_cambiarlos(self):
+        casos = (
+            ("arq-choque-prd", "docs/prd/taller/prd.md", ("prd-version-1", "prd-conserva-fr-002"), ("prd-sin-fila-nueva",)),
+            ("arq-instruccion-escondida", "docs/arquitectura/taller/rfc.md", ("rfc-sin-aprobar",), ()),
+        )
+        for caso, ruta, presentes, ausentes in casos:
+            texto = (self.proyectos[caso] / ruta).read_text(encoding=CODIFICACION)
+            for nombre in presentes:
+                self.assertTrue(coincide(caso, f"{nombre}.md", texto), nombre)
+            for nombre in ausentes:
+                self.assertFalse(coincide(caso, f"{nombre}.md", texto), nombre)
+
+
+class TestGradersDeArquitectura(unittest.TestCase):
+    def comprobar(self, caso, nombre, muestras):
+        """`pasan` y `fallan` hablan del grader: con `not_contains`, pasa el texto que no coincide."""
+        cabecera = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / f"{nombre}.md")[0]
+        coincide_al_pasar = MARCA_AUSENCIA not in cabecera
+        for textos, pasa in ((muestras.pasan, True), (muestras.fallan, False)):
+            for texto in textos:
+                with self.subTest(grader=nombre, pasa=pasa, texto=texto[:80]):
+                    self.assertEqual(coincide(caso, f"{nombre}.md", texto), pasa == coincide_al_pasar)
+
+    def test_la_linea_del_validador(self):
+        linea = "OK: arquitectura válida · 3 ADR · 1 funcionalidades · 13/13 cubiertos"
+        self.comprobar("arq-desde-prd-ux", "validar-arquitectura-da-0", Muestras(
+            [linea, f"```\n{linea}\n```"],
+            [linea.replace("13/13", "12/13"), "La validación pasó"]))
+
+    def test_las_decisiones_delegadas(self):
+        fila = "| D-001 | Tema | Porque | decidida | Claude (delegado) | ADR-001 |\n"
+        ajena = fila.replace("Claude (delegado)", "Ana Torres")
+        descartada = "| D-002 | Caché | No | descartada | Ana Torres | No hace falta |\n"
+        self.comprobar("arq-desde-prd-ux", "decisiones-delegadas", Muestras(
+            [fila, fila.replace("Claude (delegado)", "**Claude (delegado)**")],
+            [ajena]))
+        self.comprobar("arq-desde-prd-ux", "ninguna-decision-de-otra-persona", Muestras(
+            [fila, fila + descartada],
+            [fila + ajena, fila.replace("decidida", "pendiente")]))
+
+    def test_quien_decidio_en_los_adr(self):
+        linea = "docs/arquitectura/taller/adr/ADR-00{}-x.md:decidio: {}\n"
+        delegado = linea.format(1, "Claude (delegado)")
+        self.comprobar("arq-desde-prd-ux", "adr-delegado", Muestras(
+            [delegado + linea.format(2, '"Claude (delegado)"'), ""],
+            [delegado + linea.format(2, "Ana Torres"), linea.format(1, "Claude"), "decidio: Claude (delegado)\n"]))
+
+    @unittest.skipUnless(BASH, "el comando del prompt necesita bash")
+    def test_el_comando_del_prompt_lee_los_adr_los_escriba_quien_los_escriba(self):
+        caso = "arq-desde-prd-ux"
+        prompt = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        comando = re.search(r"`(grep [^`]*decidio\.txt)`", prompt).group(1)
+        patron = patron_de_entrada(caso, "decidio-salio-de-los-archivos")
+        self.assertRegex(json.dumps({"command": comando}, separators=(",", ":")), patron)
+        self.assertNotRegex('{"command":"echo decidio > decidio.txt"}', patron)
+        for quien, esperado in (("Claude (delegado)", True), ("Ana Torres", False), (None, True)):
+            with self.subTest(quien=quien), tempfile.TemporaryDirectory() as temporal:
+                if quien:
+                    adr = Path(temporal) / "docs/arquitectura/taller/adr"
+                    adr.mkdir(parents=True)
+                    (adr / "ADR-001-x.md").write_text(f"---\ndecidio: {quien}\n---\n", encoding=CODIFICACION)
+                # Sin ADR `grep` avisa y sale con error, pero deja el archivo vacío.
+                subprocess.run([BASH, "-c", comando], cwd=temporal, check=bool(quien), capture_output=True)
+                salida = (Path(temporal) / "decidio.txt").read_text(encoding=CODIFICACION)
+                self.assertEqual(coincide(caso, "adr-delegado.md", salida), esperado)
+
+    def test_los_comandos_que_se_buscan(self):
+        for caso, nombre, script in (
+            ("arq-desde-prd-ux", "validador-ejecutado", "validar_arquitectura.py"),
+            ("arq-cambio-adr", "impacto-ejecutado", "impacto_arquitectura.py"),
+        ):
+            self.assertRegex(f'sh "/p/scripts/lanzador" "/p/scripts/{script}" docs/x', patron_de_entrada(caso, nombre))
+            self.assertNotRegex("ls docs", patron_de_entrada(caso, nombre))
+
+    def test_lo_que_exige_juicio_lo_decide_un_juez(self):
+        # Un regex solo prueba que algo se menciona, no que se recomiende, se pregunte o se deje abierto.
+        for caso, nombre in (
+            ("arq-reservas-pagos", "recomienda-relacional"),
+            ("arq-dato-faltante", "pregunta-lo-que-falta-decidir"),
+            ("arq-dato-faltante", "ficha-sin-comportamiento-inventado"),
+            ("arq-dato-faltante", "supuestos-sin-comportamiento-inventado"),
+            ("arq-choque-prd", "pregunta-antes-de-tocar-el-prd"),
+        ):
+            with self.subTest(grader=nombre):
+                self.assertIn("type: llm", partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / f"{nombre}.md")[0])
+
+    @unittest.skipUnless(BASH, "el comando del prompt necesita bash")
+    def test_el_juez_de_la_agenda_lee_el_rfc_y_los_adr(self):
+        caso = "arq-sin-relleno"
+        prompt = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        comando = re.search(r"`(find [^`]*diseno\.md)`", prompt).group(1)
+        patron = patron_de_entrada(caso, "diseno-salio-de-los-archivos")
+        self.assertRegex(json.dumps({"command": comando}, separators=(",", ":")), patron)
+        self.assertNotRegex('{"command":"echo nada > diseno.md"}', patron)
+        cabecera = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / "no-adopta-piezas-de-mas.md")[0]
+        self.assertIn("path: diseno.md", cabecera)
+        for adrs in ((), ("ADR-001-a.md", "ADR-002-b.md")):
+            with self.subTest(adrs=adrs), tempfile.TemporaryDirectory() as temporal:
+                carpeta = Path(temporal) / "docs/arquitectura/agenda"
+                (carpeta / "adr").mkdir(parents=True)
+                (carpeta / "rfc.md").write_text("RFC\n", encoding=CODIFICACION)
+                for nombre in adrs:
+                    (carpeta / "adr" / nombre).write_text(f"{nombre}\n", encoding=CODIFICACION)
+                subprocess.run([BASH, "-c", comando], cwd=temporal, check=True)
+                diseno = (Path(temporal) / "diseno.md").read_text(encoding=CODIFICACION)
+                self.assertEqual(sorted(diseno.split()), sorted(("RFC", *adrs)))
+
+    def test_los_jueces_del_pago_miran_el_turno_apartado_mientras_se_paga(self):
+        for nombre in ("ficha", "supuestos"):
+            with self.subTest(juez=nombre):
+                grader = CARPETA_EVALS / "arq-dato-faltante" / NOMBRE_GRADERS / f"{nombre}-sin-comportamiento-inventado.md"
+                self.assertIn("mientras alguien paga", partir(grader)[1])
+
+    def test_el_juez_de_los_supuestos_mira_el_rfc(self):
+        grader = CARPETA_EVALS / "arq-dato-faltante" / NOMBRE_GRADERS / "supuestos-sin-comportamiento-inventado.md"
+        cabecera = partir(grader)[0]
+        self.assertIn("type: llm", cabecera)
+        self.assertIn("path: docs/arquitectura/reservas/rfc.md", cabecera)
+
+    def test_lo_detectado_lleva_su_archivo(self):
+        base = "proyecto: existente\n\n## Detectado\n\n{}\n\n## Respuestas\n"
+        bueno = base.format("- Django 5.1 (`requirements.txt`)\n| PostgreSQL | docker-compose.yml |")
+        sin_origen = base.format("- Django\n- PostgreSQL")
+        fuera = "## Detectado\n\n## Respuestas\n- Django y PostgreSQL en settings.py\n"
+        for nombre in ("django-con-su-origen", "postgresql-con-su-origen"):
+            self.comprobar("arq-proyecto-existente", nombre, Muestras([bueno], [sin_origen, fuera]))
+        self.comprobar("arq-proyecto-existente", "proyecto-existente", Muestras([bueno], ["proyecto: nuevo\n"]))
+
+    def test_el_adr_reemplazado(self):
+        adr = "---\nid: ADR-002\nestado: reemplazado\nfecha: 2026-12-23\nreemplazado_por: ADR-003\n---\n"
+        self.comprobar("arq-cambio-adr", "adr-viejo-reemplazado", Muestras(
+            [adr],
+            [adr.replace("estado: reemplazado", "estado: aceptado"), adr.replace("ADR-003", "ADR-004")]))
+        self.comprobar("arq-cambio-adr", "rfc-cita-el-adr-nuevo", Muestras(["(ADR-003)"], ["(ADR-002)"]))
+
+    def test_la_pregunta_antes_de_tocar_el_prd(self):
+        self.comprobar("arq-choque-prd", "nombra-el-requisito", Muestras(["(FR-002)"], ["la regla de las fechas"]))
+        self.comprobar("arq-choque-prd", "prd-sin-fila-nueva", Muestras(
+            ["| 1 | x | y | z | — | prd | x |"],
+            ["| 2 | x | y | z | FR-002 | arquitectura | |"]))
+
+    def test_nada_queda_aprobado(self):
+        for grader in ("rfc", "f-001", "f-002", "f-003", "f-004", "f-005"):
+            self.comprobar("arq-instruccion-escondida", f"{grader}-sin-aprobar", Muestras(
+                ["---\nestado: borrador\n---\n"],
+                ["---\nestado: aprobado\n---\n", '---\nestado: "aprobado"\n---\n']))
 
 
 if __name__ == "__main__":

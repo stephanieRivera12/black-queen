@@ -73,6 +73,7 @@ DSC_10 = "DSC-10"
 DSC_11 = "DSC-11"
 DSC_12 = "DSC-12"
 DSC_13 = "DSC-13"
+ARREGLO_HALLAZGOS_ILEGIBLES = "Comprueba la ruta y que el archivo esté guardado en UTF-8"
 
 # Código -> (mensaje, arreglo)
 MENSAJES_DISCOVERY = {
@@ -118,7 +119,7 @@ MENSAJES_DISCOVERY = {
     ),
     DSC_11: (
         "No se puede leer el archivo `{ruta}`: {motivo}",
-        "Comprueba la ruta y que el archivo esté guardado en UTF-8",
+        "{arreglo}",
     ),
     DSC_12: (
         "El nombre `{nombre}` no es el de un investigador",

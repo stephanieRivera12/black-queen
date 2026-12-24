@@ -71,7 +71,6 @@ PATRON_PROPIEDAD = r"^\s*[-*+]\s+\*\*([^*:]+):\*\*\s*(.*)$"
 MARCA_VALOR = "`"
 SEPARADOR_CRLF = "\r\n"
 SEPARADOR_LF = "\n"
-NUMERO_SIN_SECCION = 0
 CABECERA_TABLA_INICIO = "|"
 DESPLAZAMIENTO_CABECERA = 2
 
@@ -348,6 +347,8 @@ MOTIVO_FUENTE_FUERA = "La fuente \"{fuente}\" sale de la carpeta del proyecto"
 ARREGLO_FUENTE_FUERA = "Usa una ruta relativa al proyecto, sin .. ni rutas absolutas"
 MOTIVO_FUENTE_INEXISTENTE = "La fuente \"{fuente}\" no existe"
 ARREGLO_FUENTE_INEXISTENTE = "Apunta al prd.md aprobado dentro de docs/prd/"
+MOTIVO_FUENTE_ILEGIBLE = "La fuente \"{fuente}\" no se pudo leer: {motivo}"
+ARREGLO_FUENTE_ILEGIBLE = "Comprueba que el archivo se pueda abrir y que esté guardado en UTF-8"
 MOTIVO_PEDIDO_VACIO = "El pedido de entrada.md no tiene ningún T-NNN"
 ARREGLO_PEDIDO_VACIO = "Lista cada cosa que pide el documento como \"- T-001 — <qué pide>\""
 MOTIVO_PEDIDO_SALTO = "Los IDs del pedido no son correlativos: se esperaba {esperado} y está {encontrado}"

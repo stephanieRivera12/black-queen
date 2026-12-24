@@ -8,6 +8,7 @@ from pathlib import Path
 
 from tests.contexto import RAIZ, SCRIPTS, leer_ejemplo_discovery
 from discovery_validador.dominio.tipos import Investigador
+from prd_validador.constantes import TAMANO_MAXIMO_BYTES
 from tests.mutaciones import aplicar
 from tests.mutaciones_discovery import MUTACIONES_DISCOVERY
 
@@ -90,6 +91,12 @@ class TestCliDiscovery(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("DSC-11", r.stdout)
         self.assertNotIn("Traceback", r.stderr)
+
+    def test_cli_archivo_demasiado_grande_explica_el_limite(self):
+        r = self.validar(self.escribir("mercado.md", b"a" * (TAMANO_MAXIMO_BYTES + 1)))
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stdout.startswith("DSC-11 "), r.stdout)
+        self.assertIn("pesa 1000001 bytes y el máximo es 1000000. Arreglo: Reduce su contenido", r.stdout)
 
     def test_cli_nombre_desconocido_da_DSC_12(self):
         r = self.validar(self.escribir("otro.md", b"x"))

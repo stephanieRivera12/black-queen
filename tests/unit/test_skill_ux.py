@@ -132,6 +132,15 @@ class TestSkillUx(unittest.TestCase):
                 self.assertTrue((RUTA_SKILL.parent / ruta.rstrip("/")).exists())
 
 
+class TestOfertaDeArquitectura(unittest.TestCase):
+    def test_la_ux_ofrece_arquitectura_una_sola_vez_al_aprobar(self):
+        cuerpo = partir_skill(RUTA_SKILL)[1]
+        aprobacion = cuerpo[cuerpo.index(TITULOS[8]):cuerpo.index(TITULOS[9])]
+        for frase in ("/black-queen:arquitectura", "ofrece", "Una sola vez"):
+            with self.subTest(frase=frase):
+                self.assertIn(frase, aprobacion)
+
+
 class TestOfertaDesdePrd(unittest.TestCase):
     def test_el_prd_ofrece_ux_al_aprobar(self):
         cuerpo = partir_skill(RUTA_SKILL_PRD)[1]

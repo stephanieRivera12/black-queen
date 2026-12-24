@@ -8,10 +8,10 @@ from typing import Callable, Optional, Tuple
 
 from prd_validador.aplicacion.puertos import ArchivoIlegible
 from prd_validador.constantes import SIN_MARCAS
-from prd_validador.dominio.markdown import parsear
 from prd_validador.dominio.reglas.historias import historias_definidas
 from prd_validador.dominio.tipos import Documento, ErrorValidacion, Resultado
-from ux_validador.aplicacion.puertos import EscritorTokens, LectorCarpetaUx, LecturaUx
+from ux_validador.aplicacion.fuente import leer_fuente
+from ux_validador.aplicacion.puertos import EscritorTokens, LectorCarpetaUx, LecturaUx, LeerPrd
 from ux_validador.constantes import (
     ARREGLO_ARCHIVO_ILEGIBLE, CARPETA_PROTOTIPO, LINEA_ARCHIVO, MOTIVO_ARCHIVO_ILEGIBLE, RUTA_CATALOGO, RUTA_DESIGN,
     RUTA_ENTRADA, RUTA_INDICE, RUTA_TOKENS, SIN_CONTEO, UXD_02, UXD_07, UXE_01, UXP_08,
@@ -22,12 +22,10 @@ from ux_validador.dominio.errores import error_ux
 from ux_validador.dominio.html import Pagina, leer_pagina
 from ux_validador.dominio.reglas.cobertura import ids_cubiertos, reglas_cobertura
 from ux_validador.dominio.reglas.design import reglas_design
-from ux_validador.dominio.reglas.entrada import reglas_entrada, sale_del_proyecto
 from ux_validador.dominio.reglas.html import reglas_pagina
 from ux_validador.dominio.tipos import CarpetaUx, FaseUx, TipoEntrada, TipoProyecto
 from ux_validador.dominio.tokens_css import generar_tokens_css
 
-LeerPrd = Callable[[str], Optional[str]]
 Errores = Tuple[ErrorValidacion, ...]
 Lectura = Tuple[Optional[str], Errores]
 
@@ -86,7 +84,7 @@ def _leer(lector: LectorCarpetaUx, relativa: Path, codigo: str) -> Lectura:
         return None, (error_ux(
             codigo, LINEA_ARCHIVO,
             motivo=MOTIVO_ARCHIVO_ILEGIBLE.format(archivo=archivo, motivo=problema.motivo),
-            arreglo=ARREGLO_ARCHIVO_ILEGIBLE.format(archivo=archivo),
+            arreglo=problema.arreglo(ARREGLO_ARCHIVO_ILEGIBLE.format(archivo=archivo)),
         ),)
 
 
@@ -99,19 +97,8 @@ def _leer_entrada(lector: LectorCarpetaUx, leer_prd: LeerPrd) -> _LecturaEntrada
     entrada, errores = leer_entrada(texto)
     if entrada is None:
         return _LecturaEntrada(None, None, errores)
-    prd = _leer_prd(entrada, leer_prd)
-    return _LecturaEntrada(entrada, prd, (*errores, *reglas_entrada(entrada, prd, _existe(prd))))
-
-
-def _leer_prd(entrada: Entrada, leer_prd: LeerPrd) -> Optional[Documento]:
-    if entrada.tipo is not TipoEntrada.PRD or not entrada.fuente or sale_del_proyecto(entrada.fuente):
-        return None
-    texto = leer_prd(entrada.fuente)
-    return None if texto is None else parsear(texto)
-
-
-def _existe(prd: Optional[Documento]) -> Callable[[str], bool]:
-    return lambda _fuente: prd is not None
+    fuente = leer_fuente(entrada, leer_prd)
+    return _LecturaEntrada(entrada, fuente.prd, (*errores, *fuente.errores))
 
 
 def _tipo_de_proyecto(entrada: Optional[Entrada]) -> TipoProyecto:

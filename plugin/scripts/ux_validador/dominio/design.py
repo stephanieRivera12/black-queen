@@ -4,15 +4,15 @@ from __future__ import annotations
 import re
 from typing import Mapping, NamedTuple, Optional, Sequence, Tuple
 
-from prd_validador.constantes import CADENA_VACIA, PREFIJO_SECCION, PREFIJO_SUBSECCION
+from prd_validador.constantes import CADENA_VACIA, PREFIJO_SUBSECCION
 from prd_validador.dominio.markdown import (
-    FilaTabla, Tabla, normalizar_comparacion, parsear, subsecciones, tablas,
+    FilaTabla, Tabla, normalizar_comparacion, parsear, secciones_tituladas, subsecciones, tablas,
 )
 from prd_validador.dominio.tipos import Linea, Seccion
 from ux_validador.constantes import (
     CABECERA_TABLA_INICIO, CLAVE_ESTADO, COLUMNA_ESPACIADO, COLUMNA_INTERLINEADO, COLUMNA_NOMBRE, COLUMNA_ROL,
     COLUMNA_TAMANO, COLUMNA_TOKEN, COLUMNA_VALOR, COLUMNAS_ESCALA_TIPOGRAFICA, COLUMNAS_ESTADOS, COLUMNAS_TOKEN,
-    COLUMNAS_POR_GRUPO, DESPLAZAMIENTO_CABECERA, GRUPO_TYPOGRAPHY, MARCA_NUEVO, MARCA_VALOR, NUMERO_SIN_SECCION,
+    COLUMNAS_POR_GRUPO, DESPLAZAMIENTO_CABECERA, GRUPO_TYPOGRAPHY, MARCA_NUEVO, MARCA_VALOR,
     PATRON_PROPIEDAD, PATRON_REFERENCIA, SEPARADOR_CRLF, SEPARADOR_LF, TABLAS_POR_GRUPO,
     PROPIEDAD_SUBSTITUTE, SUBTITULO_TYPE_SCALE, TITULO_COMPONENTS, TITULO_STATES, TITULO_TYPOGRAPHY,
 )
@@ -31,7 +31,7 @@ class _Segmento(NamedTuple):
 
 def leer_diseno(texto: str) -> Diseno:
     documento = parsear(texto.replace(SEPARADOR_CRLF, SEPARADOR_LF))
-    secciones = _secciones(documento.lineas[documento.linea_fin_encabezado:])
+    secciones = secciones_tituladas(documento.lineas[documento.linea_fin_encabezado:])
     segmentos = tuple(segmento for seccion in secciones.values() for segmento in _segmentos(seccion))
     return Diseno(
         estado=(documento.encabezado or {}).get(CLAVE_ESTADO, CADENA_VACIA),
@@ -48,24 +48,6 @@ def leer_diseno(texto: str) -> Diseno:
 
 def referencias_de(valor: str) -> Tuple[Tuple[str, str], ...]:
     return tuple(re.findall(PATRON_REFERENCIA, valor))
-
-
-def _secciones(lineas: Sequence[Linea]) -> Mapping[str, Seccion]:
-    inicios = [posicion for posicion, linea in enumerate(lineas) if _es_titulo(linea)]
-    fines = inicios[1:] + [len(lineas)]
-    secciones = (
-        Seccion(NUMERO_SIN_SECCION, _titulo(lineas[inicio]), lineas[inicio].numero, tuple(lineas[inicio + 1:fin]))
-        for inicio, fin in zip(inicios, fines)
-    )
-    return {normalizar_comparacion(seccion.titulo): seccion for seccion in secciones}
-
-
-def _es_titulo(linea: Linea) -> bool:
-    return linea.texto.startswith(PREFIJO_SECCION)
-
-
-def _titulo(linea: Linea) -> str:
-    return linea.texto[len(PREFIJO_SECCION):].strip()
 
 
 def _segmentos(seccion: Seccion) -> Tuple[_Segmento, ...]:

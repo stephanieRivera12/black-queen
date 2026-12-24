@@ -1,0 +1,107 @@
+"""El coste de validar crece en proporción al documento: una puerta que agota su tiempo no bloquea."""
+import time
+import unittest
+
+from tests import contexto  # noqa: F401
+from tests.unit.test_arq_aplicacion import F1, archivos_del_ejemplo, validar
+
+# Tamaño mayor de cada caso, en caracteres; el menor es la cuarta parte. Lineal, el tiempo ronda 4 veces;
+# cuadrático, 16. Los tamaños bastan para que un patrón cuadrático se note sin alargar la prueba.
+UNA_LINEA = 40_000
+MUCHAS_LINEAS = 16_000
+# Copiar textos o tuplas en cada paso es cuadrático con una constante pequeña: se ve con más tamaño.
+ACUMULACION = 200_000
+# Con comillas, líneas largas: hay menos trabajo lineal por línea que tape lo que cuesta copiar el texto.
+TEXTO_EN_LINEAS = 2_000_000
+LINEA_SIN_COMILLAS = "b" * 49 + "\n"
+# Cuadrático desde poco tamaño pero con poco peso: con el doble, la razón se aleja del límite.
+ENLACE_A_ADR = 80_000
+FACTOR_DE_TAMANO = 4
+RAZON_MAXIMA = 9
+# Por debajo de esto la razón entre dos tiempos es ruido.
+SEGUNDOS_MEDIBLES = 0.2
+# Decide la razón, no el reloj: una máquina lenta o cargada no falla. Con la razón mal y tanto tiempo, repetir
+# solo alargaría el fallo. El tope absoluto es el de la puerta.
+SEGUNDOS_SIN_REPETIR = 5.0
+SEGUNDOS_DE_LA_PUERTA = 30.0
+# Antes de fallar se repite y se toma el mejor tiempo: una pausa de la máquina no es coste.
+INTENTOS = 3
+
+SECUENCIAS = ("*", "_", "`", "[", "(", "<", "<!--", "{", '"', "-")
+CELDA_DE_DECISION = "| SQLite o MongoDB | ADR-002 |"
+
+
+def en_una_linea(secuencia):
+    return lambda tamano: "a" + secuencia * (tamano // len(secuencia)) + "a"
+
+
+def en_muchas_lineas(secuencia):
+    linea = f"a{secuencia}a"
+    return lambda tamano: "\n".join([linea] * (tamano // (len(linea) + 1)))
+
+
+def al_final_de(archivo, texto):
+    archivos = archivos_del_ejemplo()
+    archivos[archivo] += f"\n{texto}\n"
+    return archivos
+
+
+def en_la_tabla_del_readme(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["README.md"] = archivos["README.md"].replace(CELDA_DE_DECISION, f"| SQLite o MongoDB | {texto} |")
+    return archivos
+
+
+def en_mermaid(tipo, texto):
+    return al_final_de(F1, f"```mermaid\n{tipo}\n{texto}\n```")
+
+
+def casos():
+    """(nombre, cómo se arma la carpeta, el texto hostil según su tamaño, el tamaño mayor)."""
+    en_rfc = lambda texto: al_final_de("rfc.md", texto)
+    en_flujo = lambda texto: en_mermaid("flowchart TD", texto)
+    for secuencia in SECUENCIAS:
+        yield f"{secuencia} en una línea", en_rfc, en_una_linea(secuencia), UNA_LINEA
+        yield f"{secuencia} en muchas líneas", en_rfc, en_muchas_lineas(secuencia), MUCHAS_LINEAS
+    yield "énfasis alterno", en_rfc, en_una_linea("*_"), UNA_LINEA
+    yield "código sin pareja", en_rfc, en_una_linea("` `` "), UNA_LINEA
+    yield "enlace al RFC sin cerrar", en_la_tabla_del_readme, en_una_linea("](rfc.md#"), UNA_LINEA
+    yield "enlace a un ADR sin cerrar", en_la_tabla_del_readme, en_una_linea("](adr/ADR-001-"), ENLACE_A_ADR
+    yield "destino entre ángulos sin cerrar", en_rfc, en_una_linea("](< "), UNA_LINEA
+    yield "destino de muchos segmentos", en_rfc, lambda n: f"[x]({'a/' * (n // 2)})", ACUMULACION
+    yield "delimitadores sin pareja", en_flujo, en_una_linea("("), ACUMULACION
+    yield "formas asimétricas sin cerrar", en_flujo, lambda n: "[" + "a>" * (n // 2), UNA_LINEA
+    comillas = lambda n: 'a["\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
+    yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS
+    yield "flecha y espacios", en_flujo, lambda n: "a-->" + " " * n + "a", UNA_LINEA
+    yield "nombre de entidad largo", lambda t: en_mermaid("erDiagram", t), en_una_linea("-"), UNA_LINEA
+
+
+class CosteTest(unittest.TestCase):
+    def test_validar_un_documento_hostil_cuesta_tiempo_lineal(self):
+        for nombre, armar, texto, mayor in casos():
+            with self.subTest(caso=nombre):
+                self.assert_lineal(armar(texto(mayor // FACTOR_DE_TAMANO)), armar(texto(mayor)))
+
+    def assert_lineal(self, menor, mayor):
+        antes, despues = segundos_de(menor), segundos_de(mayor)
+        for _ in range(INTENTOS - 1):
+            if es_lineal(antes, despues) or despues >= SEGUNDOS_SIN_REPETIR:
+                break
+            antes, despues = min(antes, segundos_de(menor)), min(despues, segundos_de(mayor))
+        self.assertTrue(es_lineal(antes, despues), f"{antes:.3f} s y con {FACTOR_DE_TAMANO}n {despues:.3f} s")
+
+
+def segundos_de(archivos):
+    inicio = time.perf_counter()
+    validar(archivos)
+    return time.perf_counter() - inicio
+
+
+def es_lineal(antes, despues):
+    crece_de_mas = despues > SEGUNDOS_MEDIBLES and despues > antes * RAZON_MAXIMA
+    return despues < SEGUNDOS_DE_LA_PUERTA and not crece_de_mas
+
+
+if __name__ == "__main__":
+    unittest.main()

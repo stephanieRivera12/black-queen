@@ -100,6 +100,12 @@ class TestHistorial(unittest.TestCase):
             [(e.codigo, e.linea) for e in errores(texto)], [(HST_04, linea_de(texto, "2026-02-30"))]
         )
 
+    def test_origen_arquitectura_no_da_errores(self):
+        fila = FILA_1.replace("| prd |", "| arquitectura |")
+        self.assertEqual(codigos(prd_con_historial((fila,), "1", "aprobado")), [])
+        otra = FILA_1.replace("| prd |", "| otro |")
+        self.assertEqual(codigos(prd_con_historial((otra,), "1", "aprobado")), [HST_04])
+
     def test_origen_desconocido_da_HST_04(self):
         self.assertEqual(codigos(prd_con_historial((FILA_1.replace("| prd |", "| chat |"),), "1", "aprobado")), [HST_04])
 

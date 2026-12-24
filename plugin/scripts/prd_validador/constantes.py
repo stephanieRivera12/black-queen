@@ -47,6 +47,7 @@ PREFIJO_SECCION = "## "
 PATRON_CABECERA_SECCION = r"^##\s+(\d+)\b"
 PREFIJO_SUBSECCION = "### "
 NUMERO_SUBSECCION = 0
+NUMERO_SIN_SECCION = 0
 PATRON_SEPARADOR_TABLA = r"^:?-+:?$"
 PATRON_VINETA = r"^\s*(?:[-*+]|\d+\.)\s+"
 PATRON_PALABRA = r"\w"
@@ -89,7 +90,8 @@ PATRON_VERSION = r"^\d+$"
 VERSION_MINIMA = 1
 SEPARADOR_VALORES = ", "
 MOTIVO_NO_UTF8 = "el archivo no está en UTF-8"
-FORMATO_MOTIVO_TAMANO = "{tamano} > {maximo}"
+FORMATO_MOTIVO_TAMANO = "pesa {tamano} bytes y el máximo es {maximo}"
+ARREGLO_TAMANO = "Reduce su contenido hasta que quepa en ese máximo"
 PATRON_FECHA = r"^\d{4}-\d{2}-\d{2}$"
 ESPERADO_UNO_DE = "uno de: {valores}"
 ESPERADO_VERSION = "un entero mayor o igual que {minimo}"
@@ -219,7 +221,7 @@ COLUMNA_HISTORIAL_VERSION, COLUMNA_HISTORIAL_FECHA, COLUMNA_HISTORIAL_QUIEN, COL
     COLUMNAS_HISTORIAL[:4]
 )
 COLUMNA_HISTORIAL_ORIGEN, COLUMNA_HISTORIAL_REAPROBADO = COLUMNAS_HISTORIAL[5:]
-ORIGENES_HISTORIAL: Tuple[str, ...] = ("prd", "ux")
+ORIGENES_HISTORIAL: Tuple[str, ...] = ("prd", "ux", "arquitectura")
 VERSION_DESDE_LA_QUE_SE_EXIGE = 2
 PRIMERA_VERSION = 1
 MOTIVO_SIN_REAPROBAR_APROBADO = "no tiene fecha en \"Reaprobado\" y el PRD está aprobado"
