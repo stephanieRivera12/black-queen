@@ -166,4 +166,4 @@ Gasto total de la sonda: 0,12 USD.
 
 ## 4. Conclusión
 
-Todo pasa. El plan sigue sin cambios de enfoque.
+Todo pasa, salvo la vista de los diagramas en un editor, que no se probó. El plan sigue sin cambios de enfoque.
