@@ -32,6 +32,8 @@ MERMAID_PROHIBIDO = (
     ("```mermaid\nflowchart LR\n  A --> B\n\n## Lo que sigue", 1),
     ("- a\n\n    ```mermaid\n    flowchart LR\n      A --> B\n    ```", 3),
     ('<pre lang="mermaid">\nflowchart LR\n</pre>', 1),
+    ('```mermaid\nflowchart LR\n  A --> B\r  click A href "https://ejemplo.com"\n```', 4),
+    ('Antes\r```mermaid\rflowchart LR\r  A["<img src=x onerror=alert(1)>"]\r```', 4),
 )
 MERMAID_PERMITIDO = '```mermaid\nflowchart LR\n  A["Haz click<br/>en Guardar"] --> B["texto, click aquí"]\n```'
 
@@ -149,7 +151,7 @@ class TestMetacaracteresEnImpacto(ProyectoHostil):
 class TestMermaidPorLaCli(ProyectoHostil):
     def test_cada_contenido_prohibido_es_aqg_02_en_su_linea(self):
         for numero, (contenido, _) in enumerate(MERMAID_PROHIBIDO):
-            (self.carpeta / f"dibujo-{numero}.md").write_text(f"{contenido}\n", encoding="utf-8")
+            (self.carpeta / f"dibujo-{numero}.md").write_bytes(f"{contenido}\n".encode("utf-8"))
         r = self.validar()
         self.assertEqual((r.returncode, r.stderr), (2, ""))
         for numero, (contenido, linea) in enumerate(MERMAID_PROHIBIDO):

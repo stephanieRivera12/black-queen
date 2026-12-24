@@ -26,6 +26,10 @@ class LeerDocumentoTest(unittest.TestCase):
         documento = leer_documento(RUTA, "## Decisio\u0301n\r\nx\r\n")
         self.assertEqual(documento.secciones["decisi\u00f3n"].cuerpo[0].texto, "x")
 
+    def test_un_retorno_de_carro_suelto_tambien_corta_la_linea(self):
+        documento = leer_documento(RUTA, "## Resumen\rx\r\ry\r\nz")
+        self.assertEqual([linea.texto for linea in documento.lineas], ["## Resumen", "x", "", "y", "z"])
+
 
 class ListaDeTest(unittest.TestCase):
     def test_separa_por_comas(self):

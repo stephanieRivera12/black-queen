@@ -8,7 +8,7 @@ from typing import Callable, FrozenSet, Iterator, Mapping, Match, Optional, Sequ
 from arquitectura_validador.constantes import (
     ANCHO_TABULADOR, ARREGLO_SECCION_VACIA, ARREGLO_SIN_SECCION, CAMPO_ID, LENGUAJE_MERMAID, MARCA_CITA,
     MOTIVO_SECCION_VACIA, MOTIVO_SIN_SECCION, PATRON_APERTURA_BLOQUE, PATRON_CIERRE_BLOQUE,
-    PATRON_ENFASIS, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
+    PATRON_ENFASIS, PATRON_FIN_DE_LINEA, PATRON_PREFIJO_CITA, PATRON_PREFIJO_COMUN, PATRON_TITULO,
 )
 from arquitectura_validador.dominio.errores import Hallazgo
 from arquitectura_validador.dominio.tipos import BloqueCodigo, DocumentoArq, IdPieza
@@ -16,11 +16,14 @@ from arquitectura_validador.dominio.tramos import sin_tramos_de_texto
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL, SEPARADOR_CLAVE_VALOR, SEPARADOR_LINEAS, SEPARADOR_LISTA
 from prd_validador.dominio.markdown import Tabla, normalizar_comparacion, parsear, secciones_tituladas, tablas
 from prd_validador.dominio.tipos import Linea, Seccion
-from ux_validador.constantes import SEPARADOR_CRLF
+
+
+def con_saltos_unificados(texto: str) -> str:
+    return re.sub(PATRON_FIN_DE_LINEA, SEPARADOR_LINEAS, texto)
 
 
 def leer_documento(ruta: Path, texto: str) -> DocumentoArq:
-    documento = parsear(texto.replace(SEPARADOR_CRLF, SEPARADOR_LINEAS))
+    documento = parsear(con_saltos_unificados(texto))
     visibles = _sin_comentarios(sin_codigo(documento.lineas))
     # Un `##` dentro de código o de un comentario no abre una sección.
     secciones = secciones_tituladas(visibles[documento.linea_fin_encabezado:])

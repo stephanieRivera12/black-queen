@@ -151,6 +151,10 @@ class ContenidoProhibidoTest(unittest.TestCase):
     def test_los_estereotipos_de_estados_pasan(self):
         self.assertEqual(hallazgos("stateDiagram-v2\n  state c <<choice>>\n  [*] --> c"), [])
 
+    def test_un_retorno_de_carro_suelto_no_esconde_una_instruccion(self):
+        contenido = 'flowchart LR\n  a --> b\r  click a href "https://ejemplo.com"'
+        self.assertEqual(lineas_con_error(contenido), [("AQG-02", 4)])
+
     def test_en_un_bloque_sin_cerrar_tambien_se_reportan(self):
         documento = leer_documento(RUTA, '```mermaid\nflowchart LR\n  click A href "x"\n## Sigue')
         errores = [(e.error.codigo, e.error.linea) for e in reglas_mermaid(documento)]

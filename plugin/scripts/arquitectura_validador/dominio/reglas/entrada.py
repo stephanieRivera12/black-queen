@@ -12,7 +12,7 @@ from arquitectura_validador.constantes import (
     UX_SIN_INTERFAZ,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import linea_de_campo
+from arquitectura_validador.dominio.lectura import con_saltos_unificados, linea_de_campo
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, CAMPO_VERSION, LINEA_INICIAL
 from prd_validador.dominio.reglas.encabezado import COMPROBACIONES
@@ -34,7 +34,7 @@ class EntradaArq:
 
 
 def leer_entrada_arq(documento: DocumentoArq, texto: str) -> Tuple[Optional[EntradaArq], Tuple[ErrorArq, ...]]:
-    base, errores_de_ux = leer_entrada(texto)
+    base, errores_de_ux = leer_entrada(con_saltos_unificados(texto))
     conservados = tuple(ErrorArq(documento.ruta, error) for error in errores_de_ux)
     if base is None:
         return None, conservados

@@ -18,6 +18,9 @@ DECISION_PENDIENTE = "pendiente"
 DECISION_DECIDIDA = "decidida"
 DECISION_DESCARTADA = "descartada"
 
+# CommonMark también corta la línea en un `\r` suelto: GitHub vería líneas que aquí no se revisarían.
+PATRON_FIN_DE_LINEA = r"\r\n?"
+
 # Una cerca mermaid abre a cualquier sangría y dentro de cualquier construcción: ante la duda, se revisa.
 PATRON_APERTURA_BLOQUE = (
     r"^(?P<prefijo>[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*)"

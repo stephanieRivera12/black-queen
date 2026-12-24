@@ -164,6 +164,15 @@ class EntradaTest(unittest.TestCase):
         self.assertFalse(any("AQF-02" in l and "US-" in l for l in mensajes), mensajes)
         self.assertTrue(any("AQF-03" in l and "inicio.html" in l for l in mensajes), mensajes)
 
+    def test_un_retorno_de_carro_suelto_no_esconde_un_pedido(self):
+        archivos = archivos_del_ejemplo()
+        archivos["entrada.md"] = (
+            "---\ntipo: spec\nux: sin-interfaz\nproyecto: nuevo\nfecha: 2026-12-22\n---\n\n"
+            "## Pedido\n- T-001 — Programar\r- T-002 — Cancelar\n"
+        )
+        mensajes = lineas(archivos)
+        self.assertTrue(any("AQF-02" in l and "T-002" in l for l in mensajes), mensajes)
+
     def test_una_pantalla_no_sale_de_prototipo(self):
         for nombre in ("../prototipo/inicio.html", "../../taller", "."):
             with self.subTest(nombre=nombre):
