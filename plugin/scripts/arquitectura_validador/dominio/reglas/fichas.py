@@ -22,6 +22,10 @@ from arquitectura_validador.dominio.tipos import DocumentoArq, IdPieza, NombreEn
 from prd_validador.constantes import LINEA_INICIAL
 
 
+# (campo del encabezado, motivo, arreglo)
+DefectoDeCampo = Tuple[str, str, str]
+
+
 @dataclass(frozen=True)
 class Contexto:
     """Lo que existe fuera de las fichas y que ellas pueden nombrar."""
@@ -56,7 +60,8 @@ def _defecto(ficha: DocumentoArq, hallazgo: Hallazgo) -> ErrorArq:
     return error_arq(ficha.ruta, AQF_01, linea, motivo=motivo, arreglo=arreglo)
 
 
-def _defecto_de_campo(ficha: DocumentoArq, campo: str, motivo: str, arreglo: str) -> ErrorArq:
+def _defecto_de_campo(ficha: DocumentoArq, defecto: DefectoDeCampo) -> ErrorArq:
+    campo, motivo, arreglo = defecto
     return _defecto(ficha, (linea_de_campo(ficha, campo), motivo, arreglo))
 
 
@@ -65,16 +70,16 @@ def _campos(ficha: DocumentoArq) -> Iterator[ErrorArq]:
         ausente = campo not in ficha.campos
         if ausente or (campo in CAMPOS_FICHA_CON_VALOR and not ficha.campos[campo]):
             motivo = MOTIVO_FICHA_SIN_CAMPO.format(campo=campo)
-            yield _defecto_de_campo(ficha, campo, motivo, ARREGLO_FICHA_SIN_CAMPO.format(campo=campo))
+            yield _defecto_de_campo(ficha, (campo, motivo, ARREGLO_FICHA_SIN_CAMPO.format(campo=campo)))
     estado = ficha.campos.get(CAMPO_ESTADO_FICHA)
     if estado and estado not in ESTADOS_APROBACION:
         motivo = MOTIVO_FICHA_ESTADO.format(valor=estado)
-        yield _defecto_de_campo(ficha, CAMPO_ESTADO_FICHA, motivo, ARREGLO_ESTADO_APROBACION)
+        yield _defecto_de_campo(ficha, (CAMPO_ESTADO_FICHA, motivo, ARREGLO_ESTADO_APROBACION))
 
 
 def _formas(ficha: DocumentoArq) -> Iterator[ErrorArq]:
     return (
-        _defecto_de_campo(ficha, campo, MOTIVO_FICHA_VALOR.format(campo=campo, valor=valor), arreglo)
+        _defecto_de_campo(ficha, (campo, MOTIVO_FICHA_VALOR.format(campo=campo, valor=valor), arreglo))
         for campo, forma, arreglo in FORMAS_DE_FICHA
         for valor in lista_de(ficha.campos, campo)
         if not re.fullmatch(forma, valor)
@@ -90,12 +95,12 @@ def _carpeta(ficha: DocumentoArq) -> Iterator[ErrorArq]:
     carpeta = re.match(PATRON_CARPETA_FICHA, ficha.ruta.parent.name)
     if identificador and (carpeta is None or carpeta.group(1) != identificador):
         motivo = MOTIVO_FICHA_ID.format(id=identificador)
-        yield _defecto_de_campo(ficha, CAMPO_ID, motivo, ARREGLO_FICHA_ID.format(id=identificador))
+        yield _defecto_de_campo(ficha, (CAMPO_ID, motivo, ARREGLO_FICHA_ID.format(id=identificador)))
 
 
 def _repetidas(fichas: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
     return (
-        _defecto_de_campo(ficha, CAMPO_ID, MOTIVO_FICHA_REPETIDA.format(id=id_de(ficha)), ARREGLO_FICHA_REPETIDA)
+        _defecto_de_campo(ficha, (CAMPO_ID, MOTIVO_FICHA_REPETIDA.format(id=id_de(ficha)), ARREGLO_FICHA_REPETIDA))
         for ficha in con_id_repetido(fichas)
     )
 
