@@ -125,7 +125,7 @@ Si lo que choca es solo una pantalla, la pregunta es la misma con "En el diseño
    Incluye `revisar` si `revision.md` ya existe sin puntos abiertos y cambia una decisión o lo que hace el producto. Un cambio de redacción y los cambios del paso 9 no lo llevan.
 2. Saca la lista de lo afectado con `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/impacto_arquitectura.py" docs/arquitectura/<nombre> <ID o entidad>`. Muéstrasela: "Cambiar esto obliga a repasar 2 documentos: … El resto queda igual".
    - Si el PRD subió de versión, espera a que esté `aprobado` y usa `--desde-version <version_prd>` en lugar del ID. Actualiza `version_prd` solo después de mostrar la lista, que parte de la versión anterior.
-   - El script conoce los `ADR-`, las `F-`, los IDs del PRD o del pedido y las entidades. Si no encuentra uno de esos, confirma con ella cuál es.
+   - El script conoce los `ADR-`, las `F-`, los IDs del PRD o del pedido y las entidades. Si no encuentra uno de esos, confirma con ella cuál es. De una entidad solo da las fichas: busca además su nombre con Grep en los documentos generales y en `adr/`, y suma a la lista los que la usan.
    - El script no mira `decisiones.md`: busca ahí esos IDs con Grep. Con Grep buscas también, en toda la carpeta, lo que no conoce: una `RT-` por su ID, una decisión sin ADR por el nombre de lo elegido y un documento general por su archivo. La pieza es `rfc.md` en los dos primeros casos y el propio documento en el tercero.
 3. Lo de tus archivos lo cambias tú. Si cambia una decisión, vuelve a decidirla como en el paso 5. Si aparece o desaparece una `US-`, `FR-` o `T-`, confirma con ella la lista del paso 7 al día: la ficha nueva se hace como en el 8, y la que sobra se borra con el permiso de ella.
 4. Si aún no hay documentos generales, cierra la fila con `nada` y vuelve al paso en que estabas. Si los hay, lanza al arquitecto en la fase **cambio** con el pedido, la pieza que cambia y la lista, que no incluye esa pieza. Si avisa que hay que tocar otro documento, repite desde el punto 2 con ese.
@@ -141,7 +141,7 @@ No apruebas mientras quede algo de esto:
 
 Muéstrale un resumen corto: las decisiones principales, las que tomó Claude (delegado), los `Supuestos`, lo que quedó sin corregir en `revision.md`, cada funcionalidad en una línea con el enlace a su ficha, y qué cambió en lo que ella ya había aprobado. Dile que de cada ficha le bastan las cuatro primeras secciones y ofrece mostrarle la que quiera.
 
-Pregúntale "¿Apruebas la arquitectura completa?". Con su sí explícito, guárdalo en `## Respuestas`, pon `estado: aprobado` en `rfc.md` y en cada ficha, y corre otra vez `--estricto` para confirmarlo.
+Pregúntale "¿Apruebas la arquitectura completa?". Con su sí explícito, guárdalo en `## Respuestas`, pon `estado: aprobado` en `rfc.md` y en cada ficha, y corre otra vez `--estricto` para confirmarlo. No mira esos estados: comprueba con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`.
 
 Si para antes, dile qué quedó aprobado, qué falta y que puede volver con `/black-queen:arquitectura`.
 

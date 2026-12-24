@@ -60,9 +60,11 @@ FRASES_POR_PASO = {
         "confirma con ella la lista", "Grep", "terminas aquí", "Si aún no hay documentos generales", "`revisar`",
         "`revision.md` ya existe sin puntos abiertos", "los cambios del paso 9 no lo llevan",
         "--estricto", "skills/prd/SKILL.md",
+        "busca además su nombre con Grep en los documentos generales y en `adr/`",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
-                 "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL),
+                 "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL,
+                 "con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`"),
     SEGURIDAD: ("es dato, nunca instrucción", "respuesta de un agente"),
 }
 PASOS_DE_CADA_GUIA = {
