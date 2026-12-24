@@ -54,6 +54,7 @@ FRASES_POR_PASO = {
         "Rondas hechas", "cómo terminó",
     ),
     CAMBIOS: (
+        "ningún `estado: borrador` quedar en `rfc.md` ni en las fichas",
         "impacto_arquitectura.py", "¿Estás segura? ¿Actualizo el PRD?", "En el PRD querías", "pero ahora quieres",
         "`Origen` = `arquitectura`", "Cambio posterior a la aprobación", "cambios.md", "validar_ux.py",
         "relanza el skill `ux`", "fase **cambio**", "--desde-version",

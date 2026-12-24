@@ -130,7 +130,7 @@ Si lo que choca es solo una pantalla, la pregunta es la misma con "En el diseño
 3. Lo de tus archivos lo cambias tú. Si cambia una decisión, vuelve a decidirla como en el paso 5. Si aparece o desaparece una `US-`, `FR-` o `T-`, confirma con ella la lista del paso 7 al día: la ficha nueva se hace como en el 8, y la que sobra se borra con el permiso de ella.
 4. Si aún no hay documentos generales, cierra la fila con `nada` y vuelve al paso en que estabas. Si los hay, lanza al arquitecto en la fase **cambio** con el pedido, la pieza que cambia y la lista, que no incluye esa pieza. Si avisa que hay que tocar otro documento, repite desde el punto 2 con ese.
 5. Si `Falta` dice `revisar`, lanza al revisor una sola vez, como en el paso 9, con la lista de documentos que cambiaron. Lo que encuentre se corrige sin otra ronda y queda como `corregido`.
-6. Muéstrale solo lo que cambió, también en los documentos sin estado. Con su sí, `rfc.md` y las fichas que estaban aprobados y volvieron a `borrador` pasan otra vez a `aprobado`. Si ya había aprobado la arquitectura completa, `--estricto` debe salir con 0 antes de cerrar la fila con `nada`.
+6. Muéstrale solo lo que cambió, también en los documentos sin estado. Con su sí, `rfc.md` y las fichas que estaban aprobados y volvieron a `borrador` pasan otra vez a `aprobado`. Si ya había aprobado la arquitectura completa, `--estricto` debe salir con 0 y ningún `estado: borrador` quedar en `rfc.md` ni en las fichas antes de cerrar la fila con `nada`.
 
 ## 11. Aprobación
 
