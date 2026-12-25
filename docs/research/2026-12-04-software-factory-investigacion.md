@@ -121,9 +121,9 @@ Cada hito se valida con un proyecto pequeño real antes de pasar al siguiente.
 | H3 | **Contrato de construcción**: paquete que sale de las fases humanas (spec, ADRs, contratos, `units.json` con criterios ejecutables y dependencias) | Es la frontera entre humano y agente; junta lo que H0–H2 ya producen de verdad |
 | H4 | **Un bucle autónomo, una unidad**: implementador TDD + sensores deterministas + hook `Stop` + estado en archivos; medir tokens | Es el corazón; mejor probarlo pequeño |
 | H5 | Revisores separados (spec, arquitectura, seguridad, rendimiento) + juez de alcance + límite de rondas + cola de preguntas | Calidad sin depender de la autoevaluación |
-| H6 | Paralelismo: agente líder + worktrees (Orca) + grafo de unidades; frontend y backend separados; integración E2E en Docker Compose / LocalStack | Escala cuando una unidad ya funciona sola |
+| H6 | Paralelismo: agente líder + worktrees (Orca) + grafo de unidades; frontend y backend separados; integración E2E en Docker Compose / AWS Emulator (no LocalStack) | Escala cuando una unidad ya funciona sola |
 | H7 | Seguimiento: dashboard multi-proyecto con % de avance + reportes 8:00 y 18:00 (push) | Necesita el estado de H4–H6 |
-| H8 | Puertas finales: OWASP (ZAP), rendimiento (k6), SonarQube, despliegue | Cierra la línea |
+| H8 | Puertas finales: OWASP con pruebas de ataque activas (el escaneo básico con ZAP se adelantó a H4), rendimiento (k6), despliegue (SonarQube se adelantó a H4) | Cierra la línea |
 | H9 | Automejora: lessons → reglas/linters, evals del harness, poda de componentes, router de modelos | Solo tiene sentido con datos de corridas reales |
 
 ---
