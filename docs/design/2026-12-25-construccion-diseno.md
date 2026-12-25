@@ -1,7 +1,7 @@
 # black-queen — Diseño del contrato (H3) y el constructor (H4)
 
 Fecha: 2026-12-25
-Estado: **aprobado por la usuaria el 2026-12-25.**
+Estado: **escrito, a la espera de la aprobación final de la usuaria.** Nada construido. Ya aceptó las reglas de código, OWASP y las referencias (12).
 Respaldo: hoja de ruta en `docs/research/2026-12-04-software-factory-investigacion.md`; diseño de H2 en `docs/design/2026-12-22-arquitectura-diseno.md`.
 
 Leyenda: ✅ decidido por la usuaria · 🟡 propuesta de Claude, la usuaria puede corregirla.
@@ -243,7 +243,7 @@ El resto del contrato sigue aprobado. Si el cambio viene de una respuesta durant
 2. Cada `US-`, `FR-` (o `T-`) y cada ficha queda cubierto por alguna historia.
 3. Las dependencias existen y no forman un círculo; `H-001` no depende de nadie y las demás dependen de ella, directa o indirectamente.
 4. Pantallas, fichas y ADR citados existen.
-5. Toda historia tiene comprobaciones con ID único, y cada pantalla su ruta. El perfil de seguridad tiene los 20 riesgos con su respuesta, y cada uno que aplica está en alguna historia o cubierto por herramientas.
+5. Toda historia tiene comprobaciones con ID único, y cada pantalla su ruta. El perfil de seguridad tiene los 20 riesgos con su respuesta, y cada uno que aplica está en alguna historia o es de los que se revisan en todas (12.4).
 6. **Puerta 1:** cada regla citada está igual en su ficha y tiene al menos una comprobación; cada comprobación nombra su regla; cada fila de "Errores y casos frontera" de la ficha está tomada por alguna historia o declarada fuera de alcance.
 7. Cada historia tiene su diseño técnico, con todos los temas de 4.3 respondidos o con el motivo de por qué no aplican, y cada decisión con su ID y quién la tomó.
 8. `--estricto`: sin preguntas abiertas, `[POR ACLARAR` ni huecos sin respuesta.
@@ -594,8 +594,8 @@ Se usan las dos listas vigentes de OWASP: **Web 2025** (A01–A10, incluye front
 
 **Solo lo necesario ✅:**
 - `contrato.md` lleva el **perfil de seguridad** del producto: cada uno de los 20 aplica o no, con el motivo, una sola vez. Un sitio sin API no lleva los de API.
-- Cada historia nombra solo los riesgos del perfil que toca, cada uno con la comprobación que lo prueba. No repite los demás. Dependencias, claves y errores los cubren las herramientas en todas.
-- El script exige que cada riesgo que aplica esté en alguna historia o cubierto por herramientas; el lector busca los que falten.
+- Cada historia nombra solo los riesgos del perfil que toca, cada uno con la comprobación que lo prueba. No repite los demás. En todas, las herramientas cubren dependencias y claves, y el verificador comprueba los errores.
+- El script exige que cada riesgo que aplica esté en alguna historia o sea de los que se revisan en todas; el lector busca los que falten.
 
 **Cuándo:** herramientas en cada tarea; pruebas de ataque del verificador al cerrar la historia; `revisor-seguridad` en riesgo alto; y al terminar el contrato, una revisión del producto entero y un escaneo básico con ZAP en un contenedor.
 
