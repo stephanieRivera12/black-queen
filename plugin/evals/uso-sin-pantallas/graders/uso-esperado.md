@@ -7,4 +7,4 @@ flags: "mi"
 match: contains
 ---
 
-^\|\s*NFR-\d{3}\s*\|\s*uso esperado\s*\|(?=.*\b12\b)
+^(?=[\s\S]*^\|\s*NFR-\d{3}\s*\|\s*uso esperado\s*\|[^\n]*\b12\b)

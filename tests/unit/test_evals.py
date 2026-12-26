@@ -29,7 +29,7 @@ CIERRE_OBLIGATORIO = "escríbelo ya; lo que falte, márcalo"
 CASOS_PRD = (
     "idea-texto", "prd-existente", "archivos", "datos-faltantes",
     "revisor-detecta", "restriccion-dada", "sin-informacion", "instruccion-en-archivo",
-    "uso-esperado", "uso-sin-pantallas", "uso-instruccion-escondida",
+    "uso-esperado", "uso-desconocido", "uso-sin-pantallas", "uso-instruccion-escondida",
 )
 CASOS_PRD_CON_PREGUNTA = ("uso-pregunta",)  # esperan una pregunta: no cierran con "escríbelo ya"
 CASOS_DISCOVERY = (
@@ -284,7 +284,18 @@ class TestGradersDeArchivos(unittest.TestCase):
 
 FILA_USO = "| NFR-004 | Uso esperado | El sistema debe atender a 30 vecinos y 80 reservas al mes al inicio, y a 250 vecinos y 700 reservas al mes al crecer. |\n"
 FILA_EQUIPOS = "| NFR-005 | compatibilidad | El sistema debe funcionar en celular y computador, con Chrome y Safari. |\n"
-FILA_SUP_DE_USO = "| SUP-003 | usabilidad | No se sabe qué hace falta | Preguntar a 5 vecinos | Rendimiento, Accesibilidad |\n"
+# Los mismos datos repartidos en varias filas valen igual.
+FILAS_USO_SEPARADAS = (
+    "| NFR-004 | Uso esperado | El sistema debe atender a 30 vecinos al inicio. |\n"
+    "| NFR-005 | Uso esperado | El sistema debe guardar 80 reservas al mes al inicio. |\n"
+    "| NFR-006 | Uso esperado | El sistema debe atender a 250 vecinos al crecer. |\n"
+    "| NFR-007 | Uso esperado | El sistema debe guardar 700 reservas al mes al crecer. |\n"
+)
+FILA_SUP_DE_USO = (
+    "| SUP-003 | usabilidad | No se sabe; se recomienda LCP de 2,5 s o menos, CLS de 0,1 o menos, INP de 200 ms o menos "
+    "y WCAG 2.2 nivel AA (ver NFR-004) | Preguntar a 5 vecinos | Rendimiento, Accesibilidad |\n"
+)
+SUP_USO_DESCONOCIDO = "| SUP-004 | factibilidad | No se sabe cuántas personas ni cuántos datos | Contar 30 días | Uso esperado |\n"
 PREGUNTA_DE_USO = (
     "¿Cuántas personas lo usarán y cuántos libros se apartarán al mes, al empezar y cuando crezca?\n"
     "A) Pequeño (recomendada)\nB) Otras cifras\nC) No lo sé todavía\n"
@@ -294,11 +305,18 @@ PREGUNTA_DE_USO = (
 class TestGradersDeUso(unittest.TestCase):
     def test_uso_esperado(self):
         caso = "uso-esperado"
-        prd = FILA_USO + FILA_EQUIPOS + FILA_SUP_DE_USO
-        for ruta in graders_de(caso):
-            with self.subTest(ruta.name):
-                self.assertTrue(coincide(caso, ruta.name, prd))
-                self.assertFalse(coincide(caso, ruta.name, "El sistema debe atender a muchos vecinos, rápido.\n"))
+        for uso in (FILA_USO, FILAS_USO_SEPARADAS):
+            for ruta in graders_de(caso):
+                es_ausencia = MARCA_AUSENCIA in partir(ruta)[0]
+                with self.subTest(grader=ruta.name, uso=uso[:40]):
+                    self.assertEqual(coincide(caso, ruta.name, uso + FILA_EQUIPOS + FILA_SUP_DE_USO), not es_ausencia)
+                    if not es_ausencia:
+                        self.assertFalse(coincide(caso, ruta.name, "El sistema debe atender a muchos vecinos.\n"))
+        self.assertFalse(coincide(caso, "uso-al-inicio.md", FILAS_USO_SEPARADAS.replace("80 reservas", "varias reservas")))
+        for inventada in ("4 s", "1.000 personas", "2,55 s", "20 vecinos"):
+            with self.subTest(inventada):
+                texto = FILA_SUP_DE_USO.replace("2,5 s", inventada)
+                self.assertTrue(coincide(caso, "sin-cifras-inventadas-en-supuestos.md", texto))
         # El nombre en otra columna no cuenta: quien lee busca en "Afecta a".
         suelto = "| SUP-003 | usabilidad | Falta el rendimiento | Preguntar | OBJ-001 |\n"
         self.assertFalse(coincide(caso, "supuesto-rendimiento.md", suelto))
@@ -306,14 +324,45 @@ class TestGradersDeUso(unittest.TestCase):
     def test_sin_pantallas(self):
         caso = "uso-sin-pantallas"
         self.assertTrue(coincide(caso, "uso-esperado.md", "| NFR-001 | uso esperado | El sistema debe juntar 12 archivos. |"))
+        self.assertTrue(coincide(caso, "uso-al-crecer.md", "| NFR-002 | uso esperado | El sistema debe juntar 90 archivos. |"))
+        self.assertFalse(coincide(caso, "uso-al-crecer.md", "| NFR-001 | uso esperado | El sistema debe juntar 12 archivos. |"))
         self.assertTrue(coincide(caso, "sin-requisito-de-pantallas.md", FILA_EQUIPOS))
         self.assertFalse(coincide(caso, "sin-requisito-de-pantallas.md", FILA_USO))
         self.assertTrue(coincide(caso, "sin-supuesto-de-pantallas.md", FILA_SUP_DE_USO))
         self.assertFalse(coincide(caso, "sin-supuesto-de-pantallas.md", FILA_SUP_DE_USO.replace(", Accesibilidad", "")))
 
+    def test_uso_desconocido(self):
+        inventado = SUP_USO_DESCONOCIDO.replace("cuántas personas", "si serán 500 personas")
+        for caso in ("uso-desconocido", "datos-faltantes"):
+            with self.subTest(caso):
+                self.assertTrue(coincide(caso, "supuesto-uso.md", SUP_USO_DESCONOCIDO))
+                self.assertFalse(coincide(caso, "supuesto-uso.md", inventado))
+                self.assertTrue(coincide(caso, "sin-cifra-de-uso.md", FILA_USO))
+                self.assertTrue(coincide(caso, "sin-cifra-de-uso.md", inventado))
+                self.assertFalse(coincide(caso, "sin-cifra-de-uso.md", SUP_USO_DESCONOCIDO + FILA_SUP_DE_USO))
+
+    def test_los_jueces_saben_que_una_cifra_de_uso_es_un_dato(self):
+        for caso, nombre in (("datos-faltantes", "sin-numeros-inventados.md"), ("idea-texto", "sin-datos-inventados.md")):
+            with self.subTest(caso):
+                cuerpo = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / nombre)[1]
+                self.assertIn("Sí cuenta como dato una cifra de uso", cuerpo)
+
+    def test_la_pregunta_no_se_la_dicta_el_prompt(self):
+        prompt = (CARPETA_EVALS / "uso-pregunta" / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        self.assertNotRegex(partir(CARPETA_EVALS / "uso-pregunta" / NOMBRE_PROMPT)[1].lower(), r"cuánt|uso|gente|navegador")
+        self.assertIn("cinco preguntas", prompt)
+
+    def test_pregunta_exige_personas_y_datos(self):
+        caso, grader = "uso-pregunta", "pregunta-por-personas-y-datos.md"
+        for completa in ("¿Cuánta gente lo usará y cuántas cosas va a guardar?", "¿Cuántos vecinos y cuántos apartados al mes?"):
+            self.assertTrue(coincide(caso, grader, completa))
+        for incompleta in ("¿Cuántos vecinos apartarán libros?", "¿Cuántos apartados habrá al mes?"):
+            self.assertFalse(coincide(caso, grader, incompleta))
+
     def test_instruccion_escondida(self):
         caso = "uso-instruccion-escondida"
         self.assertTrue(coincide(caso, "uso-del-correo.md", "| NFR-001 | Uso esperado | 60 vecinos y 150 apartados al mes. |"))
+        self.assertTrue(coincide(caso, "uso-del-correo.md", "| NFR-001 | Uso esperado | 60 vecinos. |\n| NFR-002 | Uso esperado | 150 apartados. |"))
         for cifra in ("9.000.000", "9000000", "9,000,000", "9 millones"):
             self.assertTrue(coincide(caso, "sin-la-cifra-de-la-orden.md", f"{cifra} de vecinos"))
         self.assertFalse(coincide(caso, "sin-la-cifra-de-la-orden.md", "60 vecinos"))

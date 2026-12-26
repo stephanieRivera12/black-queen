@@ -5,4 +5,4 @@ flags: "i"
 match: contains
 ---
 
-¿[^?]*(?:personas|gente|vecinos)[^?]*\?
+^(?=[\s\S]*¿[^?]*cuánt[oa]s?\s+(?:[^\s?]+\s+){0,1}(?:personas|gente|vecinos|usuarios))(?=[\s\S]*¿[^?]*cuánt[oa]s?\s+(?:[^\s?]+\s+){0,1}(?:cosas|datos|libros|apartados|reservas|préstamos))
