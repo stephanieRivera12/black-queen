@@ -96,7 +96,7 @@ El estado de la puerta vive en `docs/prd/.prd-activo.json`:
 Los casos viven en `evals/` (uno por carpeta, con `prompt.md` y `graders/`) y los de regresión en `evals/regresiones/`.
 Cuestan dinero y necesitan red, así que se corren a mano antes de publicar una versión.
 Cada corrida cuesta entre 0,1 y 3,6 USD según el caso (medido en diciembre de 2026); `--runs 1` y `--ablation none` evitan repetirlo 3 veces y correrlo además sin el plugin.
-Se corre un caso a la vez. Este comando vale para los del PRD; los demás necesitan lo que se dice debajo:
+Se corre un caso a la vez. Este comando vale para los del PRD, incluidos los `uso-*`; los demás necesitan lo que se dice debajo:
 
 ```
 claude plugin eval plugin --case <nombre> --runs 1 --ablation none --threshold 0.8 --max-cost-usd 4 --allow-tools Write Edit --judge-model sonnet

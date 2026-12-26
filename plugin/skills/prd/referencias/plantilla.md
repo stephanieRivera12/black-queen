@@ -112,7 +112,13 @@ Criterios de aceptación:
 
 | ID | Categoría | Requisito |
 |---|---|---|
-| NFR-001 | <rendimiento, seguridad, privacidad, accesibilidad o disponibilidad> | El sistema debe …. |
+| NFR-001 | uso esperado | El sistema debe atender a <cuántas personas y cuántos datos> al inicio, y a <cuántas y cuántos> al crecer. |
+| NFR-002 | compatibilidad | El sistema debe funcionar en <equipos y navegadores>. |
+| NFR-003 | rendimiento | El sistema debe mostrar <qué> en <cuánto tiempo> o menos. |
+| NFR-004 | accesibilidad | El sistema debe cumplir <nivel>. |
+| NFR-005 | <rendimiento, seguridad, privacidad, accesibilidad o disponibilidad> | El sistema debe …. |
+
+<Uso esperado, compatibilidad, rendimiento y accesibilidad: si uno no se sabe, borra su fila y va como supuesto en la sección 8, no como dato por aclarar, con su nombre en "Afecta a". Sin pantallas, compatibilidad y accesibilidad no aplican.>
 
 ### Restricciones dadas (opcional)
 

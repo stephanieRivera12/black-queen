@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import re
 from typing import Iterable, Tuple
 
 from prd_validador.constantes import (
-    CADENA_VACIA, CATEGORIAS_NFR, COLUMNA_CATEGORIA, COLUMNA_HISTORIA, COLUMNA_ID,
-    COLUMNA_REQUISITO, COLUMNAS_RESTRICCION, CONECTOR_SI, FRASE_OBLIGATORIA, INICIO_CONDICIONAL,
-    INICIOS_EARS, NUMERO_SECCION_HISTORIAS, NUMERO_SECCION_REQUISITOS, REQ_01, REQ_02, REQ_03,
-    RST_01, SEPARADOR_VALORES, SUBSECCION_FUNCIONALES, SUBSECCION_NO_FUNCIONALES,
+    CADENA_VACIA, CATEGORIA_USO_ESPERADO, CATEGORIAS_NFR, COLUMNA_CATEGORIA, COLUMNA_HISTORIA,
+    COLUMNA_ID, COLUMNA_REQUISITO, COLUMNAS_RESTRICCION, CONECTOR_SI, FRASE_OBLIGATORIA, INICIO_CONDICIONAL,
+    INICIOS_EARS, NUMERO_SECCION_HISTORIAS, NUMERO_SECCION_REQUISITOS, PATRON_CIFRA, REQ_01, REQ_02,
+    REQ_03, REQ_04, RST_01, SEPARADOR_VALORES, SUBSECCION_FUNCIONALES, SUBSECCION_NO_FUNCIONALES,
     SUBSECCION_RESTRICCIONES,
 )
 from prd_validador.dominio.markdown import (
@@ -58,12 +59,25 @@ def regla_historia_del_requisito(doc: Documento, modo: Modo) -> Iterable[ErrorVa
     )
 
 
+def _categoria(fila: FilaTabla) -> str:
+    return normalizar_comparacion(_celda(fila, COLUMNA_CATEGORIA))
+
+
 def regla_categoria_no_funcional(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
     return tuple(
         error(REQ_03, fila.linea, requisito=_celda(fila, COLUMNA_ID),
               categoria=_celda(fila, COLUMNA_CATEGORIA), validas=SEPARADOR_VALORES.join(CATEGORIAS_NFR))
         for fila in _filas_de(doc, SUBSECCION_NO_FUNCIONALES)
-        if normalizar_comparacion(_celda(fila, COLUMNA_CATEGORIA)) not in CATEGORIAS_NFR
+        if _categoria(fila) not in CATEGORIAS_NFR
+    )
+
+
+def regla_uso_esperado_con_cifra(doc: Documento, modo: Modo) -> Iterable[ErrorValidacion]:
+    return tuple(
+        error(REQ_04, fila.linea, requisito=_celda(fila, COLUMNA_ID))
+        for fila in _filas_de(doc, SUBSECCION_NO_FUNCIONALES)
+        if _categoria(fila) == CATEGORIA_USO_ESPERADO
+        and not re.search(PATRON_CIFRA, _celda(fila, COLUMNA_REQUISITO))
     )
 
 
@@ -80,5 +94,6 @@ REGLAS_REQUISITOS: Tuple[Regla, ...] = (
     regla_forma_ears,
     regla_historia_del_requisito,
     regla_categoria_no_funcional,
+    regla_uso_esperado_con_cifra,
     regla_restricciones_completas,
 )

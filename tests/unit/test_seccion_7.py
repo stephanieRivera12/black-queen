@@ -3,9 +3,9 @@ import unittest
 from tests.ayudas import codigos, sin_seccion
 from tests.contexto import leer_ejemplo
 from tests.mutaciones import MUTACIONES, Mutacion, aplicar
-from prd_validador.constantes import REQ_01, REQ_02, REQ_03, RST_01
+from prd_validador.constantes import REQ_01, REQ_02, REQ_03, REQ_04, RST_01
 
-CODIGOS_SECCION_7 = (REQ_01, REQ_02, REQ_03, RST_01)
+CODIGOS_SECCION_7 = (REQ_01, REQ_02, REQ_03, REQ_04, RST_01)
 REQUISITO_SIMPLE = "El sistema debe permitir programar un recordatorio de pago con una fecha futura."
 REQUISITO_CON_SI = "Si la fecha elegida ya pasó, entonces el sistema debe rechazar el recordatorio y explicar el motivo."
 FILA_RESTRICCION = "| RES-001 | Los mensajes deben enviarse por el canal oficial de empresas de WhatsApp. | Decisión previa de la usuaria |"
@@ -13,6 +13,11 @@ FILA_RESTRICCION = "| RES-001 | Los mensajes deben enviarse por el canal oficial
 
 def con_requisito(requisito):
     return aplicar(leer_ejemplo(), Mutacion(REQUISITO_SIMPLE, requisito))
+
+
+def con_no_funcional(categoria, requisito):
+    nueva = f"| NFR-099 | {categoria} | {requisito} |\n"
+    return aplicar(leer_ejemplo(), Mutacion("\n### Restricciones dadas", f"{nueva}\n### Restricciones dadas"))
 
 
 class TestSeccion7(unittest.TestCase):
@@ -56,6 +61,27 @@ class TestSeccion7(unittest.TestCase):
     def test_categoria_se_compara_sin_mayusculas(self):
         texto = aplicar(leer_ejemplo(), Mutacion("| NFR-001 | Privacidad |", "| NFR-001 | PRIVACIDAD |"))
         self.assertEqual(codigos(texto), [])
+
+    def test_uso_esperado_y_compatibilidad_son_categorias_validas(self):
+        for categoria, requisito in (
+            ("Uso esperado", "El sistema debe atender a 40 personas al inicio."),
+            ("compatibilidad", "El sistema debe funcionar en los navegadores actuales."),
+        ):
+            with self.subTest(categoria):
+                self.assertEqual(codigos(con_no_funcional(categoria, requisito)), [])
+
+    def test_uso_esperado_sin_cifra_da_REQ_04(self):
+        for requisito in (
+            "El sistema debe atender a muchas personas.", "El sistema debe atender a quien nombra US-001.",
+            "El sistema debe atender a [POR ACLARAR: cuántas personas].", "",
+        ):
+            with self.subTest(requisito):
+                self.assertEqual(codigos(con_no_funcional("uso esperado", requisito)), [REQ_04])
+
+    def test_las_categorias_de_siempre_no_exigen_cifra(self):
+        for categoria in ("rendimiento", "seguridad", "privacidad", "accesibilidad", "disponibilidad"):
+            with self.subTest(categoria):
+                self.assertEqual(codigos(con_no_funcional(categoria, "El sistema debe responder pronto.")), [])
 
     def test_restricciones_son_opcionales(self):
         texto = aplicar(leer_ejemplo(), Mutacion(f"### Restricciones dadas\n\n| ID | Restricción | Origen |\n|---|---|---|\n{FILA_RESTRICCION}\n", ""))

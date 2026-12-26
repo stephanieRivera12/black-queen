@@ -56,9 +56,11 @@ Antes de redactar o completar un PRD, comprueba los bloqueantes: el problema, el
 
 ## 2. Preguntas
 
-Antes de la primera pregunta, lee `${CLAUDE_SKILL_DIR}/referencias/guia-de-preguntas.md` y síguela. Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Cada respuesta entra al brief como `B-NNN` con fuente "respuesta de la usuaria".
+Antes de la primera pregunta, lee `${CLAUDE_SKILL_DIR}/referencias/guia-de-preguntas.md` y síguela. Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Las de uso, equipos, velocidad y accesibilidad se hacen aunque ya se haya llegado al límite (2 como máximo en ligero, 4 en completo); solo después se muestra lo que falta y se pregunta si sigue o redacta. "Escríbelo ya" manda siempre. Cada respuesta entra al brief como `B-NNN` con fuente "respuesta de la usuaria".
 
-Si dice "escríbelo ya" (o "lo que falte, márcalo"), dejas de preguntar y pasas al paso 3 con lo que hay: los huecos quedan en **Falta** y el redactor los marca.
+Cuatro datos los leen las fases siguientes, así que en la sección 7 del brief empiezan por su nombre exacto: `Uso esperado`, `Compatibilidad`, `Rendimiento` y `Accesibilidad` (p. ej. «B-012 — Uso esperado: 40 personas y 200 pedidos al mes al inicio; 400 y 2.000 al crecer»). Sin respuesta quedan como supuesto, nunca como `[POR ACLARAR`. Con "No lo sé todavía" y con "escríbelo ya" queda el mismo: copias en la sección 8 del brief, como `B-NNN`, el «Supuesto: …» que la guía trae para ese dato, y no lo dejas en **Falta**. Sin pantallas, anotas que compatibilidad y accesibilidad no aplican.
+
+Si dice "escríbelo ya" (o "lo que falte, márcalo"), dejas de preguntar y pasas al paso 3 con lo que hay: los huecos quedan en **Falta** y el redactor los marca. Los cuatro datos de arriba van como supuesto; lee la guía si aún no lo hiciste.
 
 ## 3. Modo
 

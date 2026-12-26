@@ -144,7 +144,7 @@ class TestCliArquitectura(ProyectoArq):
     def test_las_bitacoras_de_historia_pueden_contar_lo_que_ya_no_existe(self):
         self.editar(self.prd, "| FR-004 |", "| FR-009 |")
         for ficha in self.carpeta.rglob("*.md"):
-            ficha.write_text(ficha.read_text(encoding="utf-8").replace("FR-004", "FR-009"), encoding="utf-8")
+            ficha.write_text(re.sub(r"\bFR-004\b", "FR-009", ficha.read_text(encoding="utf-8")), encoding="utf-8")
         (self.carpeta / "cambios.md").write_text("Se eliminó FR-004. [ficha](borrada.md)\n", encoding="utf-8")
         r = self.validar()
         self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
