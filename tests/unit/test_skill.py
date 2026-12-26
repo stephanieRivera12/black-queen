@@ -6,7 +6,7 @@ from typing import Dict, Tuple
 from tests.contexto import RAIZ
 from prd_validador.constantes import (
     BANDERA_ESTRICTO, CAMPO_ERRORES_RESTANTES, CAMPO_ESTADO, CAMPO_FALLOS, CAMPO_RUTA_PRD,
-    ESTADO_APROBADO, FALLOS_INICIALES, RUTA_ESTADO_PUERTA,
+    DATOS_DE_USO, ESTADO_APROBADO, FALLOS_INICIALES, RUTA_ESTADO_PUERTA,
 )
 
 CARPETA_SKILL = RAIZ / "plugin" / "skills" / "prd"
@@ -48,6 +48,7 @@ FRASES_OBLIGADAS = (
     BLOQUEO_ANTES_DE_REDACTAR, BLOQUEO_NO_APLICA_AL_REVISAR, REGLA_RONDA, FIN_DE_RONDAS,
     REGLA_SUPUESTO_ACEPTADO, LIMITE_ESTRICTO, CAMBIO_EN_EL_BRIEF,
 )
+USO_SIN_RESPUESTA = "Sin respuesta quedan como supuesto, nunca como `[POR ACLARAR`"
 VALOR_APROBADO = f"`{CAMPO_ESTADO}: {ESTADO_APROBADO}`"
 CONDICION_APROBACION = "la usuaria aprueba"
 RUTA_MANIFIESTO = RAIZ / "plugin" / ".claude-plugin" / "plugin.json"
@@ -100,6 +101,14 @@ class TestSkill(unittest.TestCase):
         self.assertIn(f"`{RUTA_ESTADO_PUERTA.as_posix()}`", cuerpo)
         self.assertIn(estado_inicial(), cuerpo)
         self.assertIn(f"`{CAMPO_ERRORES_RESTANTES}`", cuerpo)
+
+    def test_los_datos_de_uso_se_anotan_por_su_nombre_y_nunca_como_marca(self):
+        cuerpo = partir()[1]
+        preguntas = cuerpo[cuerpo.index("## 2. Preguntas"):cuerpo.index("## 3. Modo")]
+        for dato in DATOS_DE_USO:
+            with self.subTest(dato=dato):
+                self.assertIn(f"`{dato.capitalize()}`", preguntas)
+        self.assertIn(USO_SIN_RESPUESTA, preguntas)
 
     def test_validacion_estricta(self):
         self.assertIn(COMANDO_ESTRICTO, partir()[1])

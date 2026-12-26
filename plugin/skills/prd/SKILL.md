@@ -58,7 +58,9 @@ Antes de redactar o completar un PRD, comprueba los bloqueantes: el problema, el
 
 Antes de la primera pregunta, lee `${CLAUDE_SKILL_DIR}/referencias/guia-de-preguntas.md` y síguela. Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Cada respuesta entra al brief como `B-NNN` con fuente "respuesta de la usuaria".
 
-Si dice "escríbelo ya" (o "lo que falte, márcalo"), dejas de preguntar y pasas al paso 3 con lo que hay: los huecos quedan en **Falta** y el redactor los marca.
+Cuatro datos los leen las fases siguientes, así que en la sección 7 del brief empiezan por su nombre exacto: `Uso esperado`, `Compatibilidad`, `Rendimiento` y `Accesibilidad` (p. ej. «B-012 — Uso esperado: 40 personas y 200 pedidos al mes al inicio; 400 y 2.000 al crecer»). Sin respuesta quedan como supuesto, nunca como `[POR ACLARAR`: si dijo "No lo sé todavía", lo anotas en la sección 8 como `B-NNN` «Supuesto: <nombre>: …»; si no se llegó a preguntar, va a **Falta** con su nombre y el redactor escribe el supuesto. Sin pantallas, anotas que compatibilidad y accesibilidad no aplican.
+
+Si dice "escríbelo ya" (o "lo que falte, márcalo"), dejas de preguntar y pasas al paso 3 con lo que hay: los huecos quedan en **Falta** y el redactor los marca o los escribe como supuesto.
 
 ## 3. Modo
 

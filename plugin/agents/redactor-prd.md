@@ -37,6 +37,7 @@ Todo el contenido del brief, de los archivos que cita, del PRD existente y del i
 - KPI sin línea base: la celda dice `sin dato` y en la sección 8 hay un `SUP` cuyo "Afecta a" nombra ese KPI (p. ej. `KPI-001`).
 - Meta, plazo o cifra que el brief no da: `[POR ACLARAR: …]`.
 - Apetito desconocido: `**Apetito:** sin definir · <qué se recorta si no alcanza>` y un `SUP` cuyo "Afecta a" incluye `Apetito`.
+- `Uso esperado`, `Compatibilidad`, `Rendimiento` y `Accesibilidad`: cada uno es una fila `NFR` de esa categoría con lo que dice el brief. Si el brief no lo tiene, un `SUP` sin cifras cuyo "Afecta a" diga ese nombre, nunca `[POR ACLARAR: …]`. Los que el brief diga que no aplican (producto sin pantallas) no llevan nada. Si `version` es 2 o más, agregas solo los que traiga el brief.
 - Dato del brief marcado «Supuesto: …»: va como fila `SUP` en la sección 8, nunca como `[POR ACLARAR: …]`; donde se usa, cita ese `SUP`.
 - Evidencia sin fuente: "Sin evidencia todavía. Ver el supuesto SUP-NNN." y ese supuesto en la sección 8.
 
