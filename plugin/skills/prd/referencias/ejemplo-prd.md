@@ -204,7 +204,7 @@ Criterios de aceptación:
 | SUP-002 | usabilidad | Un dueño de negocio programa un recordatorio en menos de un minuto | Observar a 5 dueños programando su primer recordatorio | US-001 |
 | SUP-003 | factibilidad | El canal oficial de WhatsApp permite el volumen de mensajes que necesita un negocio pequeño | Revisar los límites del canal contra el uso esperado | RES-001, FR-003 |
 | SUP-004 | viabilidad | Los negocios pagarían por la herramienta si ahorra al menos dos horas semanales | Entrevistar a 10 dueños sobre cuánto pagarían | KPI-003 |
-| SUP-005 | usabilidad | No se sabe qué nivel de accesibilidad hace falta; se parte de WCAG 2.2 nivel AA, el de uso general | Preguntar a 10 dueños y clientes qué les cuesta ver, leer o tocar en su celular | Accesibilidad |
+| SUP-005 | usabilidad | No se sabe qué nivel de accesibilidad hace falta; se recomienda WCAG 2.2 nivel AA, el de uso general | Preguntar a 10 dueños y clientes qué les cuesta ver, leer o tocar en su celular | Accesibilidad |
 
 ## 9. Lanzamiento
 

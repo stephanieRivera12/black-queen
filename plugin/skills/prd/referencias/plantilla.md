@@ -118,7 +118,7 @@ Criterios de aceptación:
 | NFR-004 | accesibilidad | El sistema debe cumplir <nivel>. |
 | NFR-005 | <rendimiento, seguridad, privacidad, accesibilidad o disponibilidad> | El sistema debe …. |
 
-<Uso esperado, compatibilidad, rendimiento y accesibilidad: si uno no se sabe, borra su fila y va como supuesto en la sección 8, con su nombre en "Afecta a". Sin pantallas, compatibilidad y accesibilidad no aplican.>
+<Uso esperado, compatibilidad, rendimiento y accesibilidad: si uno no se sabe, borra su fila y va como supuesto en la sección 8, no como dato por aclarar, con su nombre en "Afecta a". Sin pantallas, compatibilidad y accesibilidad no aplican.>
 
 ### Restricciones dadas (opcional)
 

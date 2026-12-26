@@ -4,6 +4,7 @@ import unittest
 from typing import Dict, Tuple
 
 from tests.contexto import RAIZ
+from tests.unit.test_referencias import LIMITE_DE_USO
 from prd_validador.constantes import (
     BANDERA_ESTRICTO, CAMPO_ERRORES_RESTANTES, CAMPO_ESTADO, CAMPO_FALLOS, CAMPO_RUTA_PRD,
     DATOS_DE_USO, ESTADO_APROBADO, FALLOS_INICIALES, RUTA_ESTADO_PUERTA,
@@ -49,6 +50,8 @@ FRASES_OBLIGADAS = (
     REGLA_SUPUESTO_ACEPTADO, LIMITE_ESTRICTO, CAMBIO_EN_EL_BRIEF,
 )
 USO_SIN_RESPUESTA = "Sin respuesta quedan como supuesto, nunca como `[POR ACLARAR`"
+MISMO_SUPUESTO = "Con \"No lo sé todavía\" y con \"escríbelo ya\" queda el mismo"
+SIN_PANTALLAS = "Sin pantallas, anotas que compatibilidad y accesibilidad no aplican"
 VALOR_APROBADO = f"`{CAMPO_ESTADO}: {ESTADO_APROBADO}`"
 CONDICION_APROBACION = "la usuaria aprueba"
 RUTA_MANIFIESTO = RAIZ / "plugin" / ".claude-plugin" / "plugin.json"
@@ -108,7 +111,12 @@ class TestSkill(unittest.TestCase):
         for dato in DATOS_DE_USO:
             with self.subTest(dato=dato):
                 self.assertIn(f"`{dato.capitalize()}`", preguntas)
-        self.assertIn(USO_SIN_RESPUESTA, preguntas)
+        for frase in (USO_SIN_RESPUESTA, MISMO_SUPUESTO, SIN_PANTALLAS):
+            with self.subTest(frase=frase):
+                self.assertIn(frase, preguntas)
+
+    def test_el_limite_de_preguntas_dice_lo_mismo_que_la_guia(self):
+        self.assertIn(LIMITE_DE_USO, partir()[1])
 
     def test_validacion_estricta(self):
         self.assertIn(COMANDO_ESTRICTO, partir()[1])

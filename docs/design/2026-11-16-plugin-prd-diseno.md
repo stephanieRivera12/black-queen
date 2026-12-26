@@ -164,7 +164,7 @@ Criterios de aceptación:
 
 EARS en español: `Cuando` (evento), `Mientras` (estado), `Si… entonces` (no deseado), `Donde` (opcional), o la forma simple; siempre con `el sistema debe`. Un comportamiento por requisito, sin tecnología, sin repetir criterios de aceptación. Categorías de no funcionales: rendimiento, seguridad, privacidad, accesibilidad, disponibilidad, uso esperado, compatibilidad.
 
-(2026-12-25, issue 12) **Uso, equipos, velocidad y accesibilidad:** uso esperado, compatibilidad, rendimiento y accesibilidad quedan siempre en el mismo sitio, para que las fases siguientes los lean: un `NFR-` de esa categoría o, si no se sabe, un `SUP-` cuyo "Afecta a" lleva ese nombre. El uso esperado lleva cifras. Un producto sin pantallas no lleva compatibilidad ni accesibilidad. En modo ligero son dos preguntas como máximo. El script no exige que estén, para que los PRD aprobados antes sigan siendo válidos; si faltan, lo señala el revisor.
+(2026-12-25, issue 12) **Uso, equipos, velocidad y accesibilidad:** uso esperado, compatibilidad, rendimiento y accesibilidad quedan siempre en el mismo sitio, para que las fases siguientes los lean: un `NFR-` de esa categoría o, si no se sabe, un `SUP-` cuyo "Afecta a" lleva ese nombre. El uso esperado lleva cifras; el script (REQ-04) solo comprueba que haya alguna, no que sean de personas o datos ni que tengan sentido: eso lo juzga el revisor. Cuando no se sabe, el supuesto nombra el valor recomendado como recomendación, y el de uso no lleva cifras. Un producto sin pantallas no lleva compatibilidad ni accesibilidad. En modo ligero son dos preguntas como máximo, y se hacen aunque ya se haya llegado al límite de preguntas. El script no exige que estén, para que los PRD aprobados antes sigan siendo válidos; si faltan, lo señala el revisor.
 
 ✅ (2026-12-04) **Restricciones dadas:** el agente nunca sugiere tecnología, pero si la usuaria trae una restricción obligatoria (normativa, contrato, sistema existente, decisión previa), se registra tal cual con su origen. Es la única tabla del PRD donde puede aparecer tecnología, y solo si la trajo la usuaria. La fase de arquitectura las respeta como entrada.
 
@@ -260,7 +260,7 @@ Archivos por PRD: `docs/prd/<nombre>/brief.md`, `prd.md`, `revision.md`.
 - Orden: problema → segmento → objetivo y KPI → no-objetivos → historias → el resto.
 - **Bloqueantes:** el problema, al menos un segmento y al menos un objetivo con su KPI. Sin eso no se redacta.
 - Todo lo demás puede quedar como "no lo sé todavía": se convierte en `[POR ACLARAR]` o en supuesto.
-- Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Al llegar al límite, el skill muestra lo que falta y pregunta si sigue o redacta.
+- Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Al llegar al límite, el skill muestra lo que falta y pregunta si sigue o redacta. (2026-12-25, issue 12: antes hace las de uso, equipos, velocidad y accesibilidad.)
 - La usuaria puede decir "escríbelo ya" en cualquier momento.
 - ✅ (2026-12-04) **Resumen de lo decidido:** cada 3 o 4 preguntas, el skill abre con una o dos líneas de lo ya cerrado (problema, segmento, objetivo…). Si algo nuevo lo contradice, pregunta una sola vez cuál vale.
 - ✅ (2026-12-04) **El dolor se pregunta abierto primero**, sin asumir que es de dinero. Solo después profundiza en la dimensión que mencione la usuaria (tiempo, riesgo, carga mental, calidad del resultado, dinero…). Va en `guia-de-preguntas.md`.
