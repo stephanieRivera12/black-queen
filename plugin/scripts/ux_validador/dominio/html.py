@@ -5,13 +5,15 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Container, Dict, List, Optional, Sequence, Tuple
 
 from prd_validador.constantes import CADENA_VACIA
 from ux_validador.constantes import (
-    ATRIBUTO_CONTENIDO, ATRIBUTO_CUBRE, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_NOMBRE, ATRIBUTO_PING, ATRIBUTO_REL,
-    ATRIBUTO_SRC, ATRIBUTO_SRCDOC, ATRIBUTOS_CON_CANDIDATOS, ATRIBUTOS_CON_CSS, ATRIBUTOS_DE_ENLACE,
-    ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_ESTILO, ETIQUETA_META, ETIQUETA_META_REFRESH, ETIQUETA_SCRIPT,
+    ATRIBUTO_CONTENIDO, ATRIBUTO_CONTROL_LISTA, ATRIBUTO_CUBRE, ATRIBUTO_DESHABILITADO, ATRIBUTO_ESTADO_LISTA,
+    ATRIBUTO_HREF, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_LISTA, ATRIBUTO_NOMBRE, ATRIBUTO_OCULTO, ATRIBUTO_PING,
+    ATRIBUTO_REL, ATRIBUTO_SRC, ATRIBUTO_SRCDOC, ATRIBUTOS_CON_CANDIDATOS, ATRIBUTOS_CON_CSS, ATRIBUTOS_DE_ENLACE,
+    ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_BOTON, ETIQUETA_ESTILO, ETIQUETA_META, ETIQUETA_META_REFRESH,
+    ETIQUETA_NAVEGACION, ETIQUETA_SCRIPT,
     ETIQUETAS_NAVEGACION, META_ESTADO, META_REFRESH, META_VIEWPORT, PATRON_SEPARADOR_CUBRE, PATRON_URL_REFRESH,
     PREFIJO_EVENTO, SEPARADOR_CANDIDATOS,
 )
@@ -39,6 +41,18 @@ class BloqueEstilo:
 
 
 @dataclass(frozen=True)
+class MarcaLista:
+    """Un elemento que enseña un estado de una lista o uno de sus controles."""
+    lista: str
+    estado: str
+    control: str
+    etiqueta: str
+    se_pulsa: bool
+    oculta: bool
+    linea: int
+
+
+@dataclass(frozen=True)
 class Pagina:
     ruta: Path
     cubre: Optional[Tuple[str, ...]]
@@ -48,6 +62,7 @@ class Pagina:
     enlaces: Tuple[Enlace, ...]
     estilos: Tuple[BloqueEstilo, ...]
     scripts_en_linea: Tuple[int, ...]
+    listas: Tuple[MarcaLista, ...] = ()
 
 
 def separar_cubre(valor: str) -> Tuple[str, ...]:
@@ -77,6 +92,7 @@ class _Lector(HTMLParser):
         self._enlaces: List[Enlace] = []
         self._estilos: List[BloqueEstilo] = []
         self._scripts: List[int] = []
+        self._listas: List[MarcaLista] = []
         self._texto_estilo: Optional[List[str]] = None
         self._linea_estilo = 0
         self._texto_script: Optional[List[str]] = None
@@ -89,6 +105,7 @@ class _Lector(HTMLParser):
         return Pagina(
             ruta, self._cubre, self._viewport, self._estado,
             tuple(self._recursos), tuple(self._enlaces), tuple(self._estilos), tuple(sorted(self._scripts)),
+            tuple(self._listas),
         )
 
     def handle_starttag(self, tag: str, attrs: Sequence[Tuple[str, Optional[str]]]) -> None:
@@ -99,6 +116,7 @@ class _Lector(HTMLParser):
         self._leer_meta(tag, atributos, linea)
         self._leer_codigo_en_atributo(atributos, linea)
         self._leer_cuerpo(tag, atributos)
+        self._leer_lista(tag, attrs, linea)
         self._leer_estilo_en_atributo(atributos, linea)
         self._abrir_estilo(tag, linea)
         self._abrir_script(tag, atributos, linea)
@@ -152,6 +170,17 @@ class _Lector(HTMLParser):
         if tag == ETIQUETA_BODY and ATRIBUTO_CUBRE in atributos:
             self._cubre = separar_cubre(atributos[ATRIBUTO_CUBRE])
 
+    def _leer_lista(self, tag: str, attrs: Sequence[Tuple[str, Optional[str]]], linea: int) -> None:
+        # Aquí cuentan también los atributos sin valor, como `hidden` o `disabled`.
+        atributos = {nombre: (valor or CADENA_VACIA).strip() for nombre, valor in attrs}
+        if ATRIBUTO_LISTA in atributos:
+            self._listas.append(MarcaLista(
+                lista=atributos[ATRIBUTO_LISTA],
+                estado=atributos.get(ATRIBUTO_ESTADO_LISTA, CADENA_VACIA),
+                control=atributos.get(ATRIBUTO_CONTROL_LISTA, CADENA_VACIA),
+                etiqueta=tag, se_pulsa=_se_pulsa(tag, atributos), oculta=ATRIBUTO_OCULTO in atributos, linea=linea,
+            ))
+
     def _leer_estilo_en_atributo(self, atributos: Dict[str, str], linea: int) -> None:
         valores = (atributos[nombre] for nombre in ATRIBUTOS_CON_CSS if nombre in atributos)
         self._estilos.extend(BloqueEstilo(valor, True, linea) for valor in valores)
@@ -179,6 +208,13 @@ class _Lector(HTMLParser):
         if not self._script_con_src or CADENA_VACIA.join(self._texto_script).strip():
             self._scripts.append(self._linea_script)
         self._texto_script = None
+
+
+def _se_pulsa(tag: str, nombres: Container[str]) -> bool:
+    """Un enlace con destino o un botón activo: lo que también se alcanza con el teclado."""
+    if tag == ETIQUETA_NAVEGACION:
+        return ATRIBUTO_HREF in nombres
+    return tag == ETIQUETA_BOTON and ATRIBUTO_DESHABILITADO not in nombres
 
 
 def _lleva_codigo(atributo: str) -> bool:

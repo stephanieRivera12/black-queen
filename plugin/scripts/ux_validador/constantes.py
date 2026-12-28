@@ -15,6 +15,7 @@ PROYECTO_NUEVO = "nuevo"
 PROYECTO_EXISTENTE = "existente"
 
 CLAVE_ESTADO = "estado"
+DISENO_APROBADO = "aprobado"
 MARCA_NUEVO = "(nuevo)"
 
 # Títulos de las secciones `##` de DESIGN.md.
@@ -155,10 +156,12 @@ UXP_05 = "UXP-05"
 UXP_06 = "UXP-06"
 UXP_07 = "UXP-07"
 UXP_08 = "UXP-08"
+UXP_09 = "UXP-09"
 UXE_01 = "UXE-01"
 UXE_02 = "UXE-02"
 UXE_03 = "UXE-03"
 UXE_04 = "UXE-04"
+UXE_05 = "UXE-05"
 
 MENSAJES_UX = {
     UXD_01: ("Falta la sección \"{seccion}\" de DESIGN.md",
@@ -183,11 +186,14 @@ MENSAJES_UX = {
     UXP_07: ("La historia o tarea {id} no tiene ninguna pantalla que la cubra",
              "Añade {id} al data-cubre de la pantalla que la resuelve, o crea esa pantalla"),
     UXP_08: ("{motivo}", "{arreglo}"),
+    UXP_09: ("{motivo}", "{arreglo}"),
     UXE_01: ("{motivo}", "{arreglo}"),
     UXE_02: ("{motivo}", "{arreglo}"),
     UXE_03: ("{motivo}", "{arreglo}"),
     UXE_04: ("El PRD fuente {fuente} no tiene historias US-NNN",
              "Completa la sección 6 del PRD antes de diseñar, o usa otra fuente"),
+    UXE_05: ("{motivo}", "{arreglo}. Esta sección la decide la usuaria: si eres el diseñador, no la cambies y dilo en tu "
+             "lista final"),
 }
 
 MOTIVO_TABLA_SIN_GRUPO = "Una tabla de tokens no está bajo ninguna subsección de su grupo"
@@ -366,6 +372,89 @@ PATRON_ID_DE_ITEM = r"^- (\S+)"
 SEGMENTOS_NEUTROS = ("", ".")
 PASO_PROFUNDIDAD = 1
 
+# Listas que crecen: cómo se declaran en entrada.md y cómo se marcan en el prototipo.
+TITULO_LISTAS = "Listas que crecen"
+COLUMNA_ID_LISTA = "ID"
+COLUMNA_PANTALLA = "Pantalla"
+COLUMNA_FORMA = "Forma"
+COLUMNAS_LISTAS = (COLUMNA_ID_LISTA, "Lista", COLUMNA_PANTALLA, "Crece con", COLUMNA_FORMA, "Por qué")
+PATRON_ID_LISTA = r"L-\d{3}"
+PATRON_SIN_LISTAS = r"^Ninguna: *(?!<[^>]*>\s*$)\S"
+# Un comentario HTML o un bloque de código no declara nada. Bien cerrado, puede esconder la sección entera.
+# Dentro no puede abrirse otro igual: así algo que quedó sin cerrar no se une con lo que viene después.
+PATRON_BLOQUE_CERRADO = (
+    r"^ {0,3}(?P<cerca>`{3,}(?!`)|~{3,}(?!~))[^\n]*\n"
+    r"(?:(?!^ {0,3}(?P=cerca)[`~]*[^\s`~]).)*?^ {0,3}(?P=cerca)[`~]*[ \t]*$"
+    r"|<!--(?:(?!<!--).)*?-->"
+)
+# Sin cerrar, solo tapa lo que sigue dentro de la sección.
+PATRON_BLOQUE_SIN_CERRAR = r"(?:<!--|^ {0,3}(?:`{3}|~{3})).*\Z"
+PATRON_NO_ES_SALTO = r"[^\n]"
+LARGO_DE_CITA = 40
+MARCA_RECORTE = "…"
+ESPACIO = " "
+FORMA_PAGINAS = "paginas"
+FORMA_CARGAR_MAS = "cargar-mas"
+FORMA_AUTOMATICA = "automatico"
+FORMAS_DE_PEDIR_MAS = (FORMA_PAGINAS, FORMA_CARGAR_MAS, FORMA_AUTOMATICA)
+ESTADOS_DE_LISTA = ("cargando", "cargando-mas", "vacio", "fallo", "fin")
+CONTROL_REINTENTAR = "reintentar"
+ATRIBUTO_LISTA = "data-lista"
+ATRIBUTO_ESTADO_LISTA = "data-estado"
+ATRIBUTO_CONTROL_LISTA = "data-control"
+ATRIBUTO_DESHABILITADO = "disabled"
+ATRIBUTO_OCULTO = "hidden"
+ETIQUETA_BLOQUE_NAVEGACION = "nav"
+ETIQUETA_BOTON = "button"
+SEPARADOR_LISTADO = ", "
+NADA_MOSTRADO = "nada"
+MOTIVO_LISTAS_SIN_DECIDIR = "La sección \"## Listas que crecen\" de entrada.md no dice qué listas crecen"
+ARREGLO_LISTAS_SIN_DECIDIR = (
+    "Pregunta a la usuaria cómo quiere ver más en cada lista y anota la tabla, o \"Ninguna:\" con el motivo real"
+)
+MOTIVO_LISTAS_SIN_SECCION = (
+    "entrada.md no tiene la sección \"## Listas que crecen\" y esta UX no está aprobada: falta decidir cómo se "
+    "recorren sus listas"
+)
+MOTIVO_LISTAS_CONTRADICTORIAS = "entrada.md dice \"Ninguna\" y trae una tabla de listas que crecen, a la vez"
+ARREGLO_LISTAS_CONTRADICTORIAS = "Deja solo la tabla o solo la línea \"Ninguna: <por qué>\""
+MOTIVO_LISTAS_COLUMNAS = "La tabla de listas que crecen de entrada.md no tiene las columnas que le tocan"
+ARREGLO_LISTAS_COLUMNAS = "Usa las columnas \"{columnas}\""
+MOTIVO_LISTA_CELDA_VACIA = "Una lista que crece de entrada.md no llena la columna \"{columna}\""
+ARREGLO_LISTA_CELDA_VACIA = "Llena ese dato en su fila"
+MOTIVO_LISTA_ID_INVALIDO = "El ID \"{id}\" de una lista que crece no tiene la forma L-NNN"
+ARREGLO_LISTA_ID_INVALIDO = "Escríbelo con tres dígitos, como L-001"
+MOTIVO_LISTA_ID_REPETIDO = "El ID {id} está en dos listas que crecen de entrada.md"
+ARREGLO_LISTA_ID_REPETIDO = "Dale a cada lista su propio ID"
+MOTIVO_LISTA_FORMA_INVALIDA = "La forma \"{forma}\" de una lista que crece no es válida"
+ARREGLO_LISTA_FORMA_INVALIDA = "Usa una de: {formas}"
+MOTIVO_LISTA_SIN_PANTALLA = "La lista {id} dice que está en \"{pantalla}\", que no es una pantalla del prototipo"
+ARREGLO_LISTA_SIN_PANTALLA = "Crea la pantalla con ese nombre; en la tabla va el archivo sin carpeta, como inicio.html"
+MOTIVO_LISTA_OTRA_FORMA = (
+    "La lista {id} se recorre con \"{forma}\" según entrada.md, pero {pantalla} muestra: {en_ella}; "
+    "y todo el prototipo: {en_total}"
+)
+ARREGLO_LISTA_OTRA_FORMA = (
+    "Pon en {pantalla} el control con data-lista=\"{id}\" y data-control=\"{forma}\", sin hidden, y quita el de otra "
+    "forma; las paginas van en un <nav>, las demás en un enlace o botón"
+)
+MOTIVO_LISTA_SIN_ESTADOS = "La lista {id} no muestra en el prototipo: {estados}"
+ARREGLO_LISTA_SIN_ESTADOS = (
+    "Añade un ejemplo de cada uno con data-lista=\"{id}\" y data-estado=\"<estado>\", sin hidden"
+)
+MOTIVO_LISTA_SIN_REINTENTAR = "La lista {id} no tiene en el prototipo un botón para reintentar cuando falla"
+ARREGLO_LISTA_SIN_REINTENTAR = (
+    "Añade un enlace o botón con data-lista=\"{id}\" y data-control=\"reintentar\", sin hidden"
+)
+MOTIVO_LISTA_SIN_DECLARAR = "{pantalla} muestra la lista \"{id}\", que no está en la tabla de entrada.md"
+ARREGLO_LISTA_SIN_DECLARAR = (
+    "Quita sus marcas; si de verdad crece, se declara en \"## Listas que crecen\" con la forma que elija la usuaria"
+)
+AVISO_LISTAS_SIN_DECLARAR = (
+    "AVISO: entrada.md no tiene la sección \"## Listas que crecen\". Esta UX ya está aprobada y sigue siendo válida. "
+    "Si la reabres, decide antes con la usuaria cómo se recorre cada lista"
+)
+
 # Carpeta de UX, éxito y lectura de archivos.
 SUFIJO_AGENTE_DISENADOR = "disenador-ux"
 RUTA_PUNTERO_UX = Path("docs/ux/.ux-activo.json")
@@ -389,6 +478,9 @@ MOTIVO_FUERA_DE_CARPETA = "queda fuera de la carpeta"
 # CLI y puerta del diseñador.
 ARGUMENTO_CARPETA = "carpeta"
 AYUDA_CARPETA = "Carpeta de UX dentro del proyecto, por ejemplo docs/ux/taller"
+ARGUMENTO_FASE = "fase"
+OPCION_FASE = "--fase"
+AYUDA_FASE = "sistema: sin mirar el prototipo todavía; prototipo (por defecto): la carpeta completa"
 MENSAJE_CARPETA_INVALIDA = "La carpeta \"{carpeta}\" no existe o está fuera del proyecto"
 RAIZ_UX = Path("docs/ux")
 MOTIVO_ARCHIVO_AUSENTE = "no existe o no es un archivo"

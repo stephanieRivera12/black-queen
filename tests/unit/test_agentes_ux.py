@@ -47,7 +47,7 @@ FRASES_DISENADOR = (
     "toca solo lo que el pedido nombra",
     REFERENCIA_ANTI_GENERICO,
 )
-APARTADOS_REVISOR = ("Genérico de IA", "Copia de marca", "Alcance", "Proyecto existente")
+APARTADOS_REVISOR = ("Genérico de IA", "Copia de marca", "Alcance", "Proyecto existente", "Listas que crecen")
 FRASES_REVISOR = (
     "revision.md",
     "No corriges nada",
@@ -97,7 +97,7 @@ class TestDisenador(unittest.TestCase):
 
 
 class TestRevisor(unittest.TestCase):
-    def test_cuatro_apartados(self):
+    def test_cinco_apartados(self):
         cuerpo = partir(ruta(REVISOR))[1]
         for apartado in APARTADOS_REVISOR:
             with self.subTest(apartado=apartado):

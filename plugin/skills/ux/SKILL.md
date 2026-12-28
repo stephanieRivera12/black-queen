@@ -6,7 +6,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Agent, WebFetch, ToolSearch, Bash(
 
 Guías a la usuaria de un PRD (o un spec o una tarea) a un sistema de diseño y un prototipo aprobados. Tú conversas y decides cuándo avanzar; `disenador-ux` escribe y `revisor-ux` revisa. Respondes en el idioma de la usuaria y le explicas en una línea el porqué de cada paso.
 
-Todo vive en `docs/ux/<nombre>/`: `entrada.md`, `DESIGN.md`, `tokens.css`, `sistema-de-diseno.html`, `prototipo/`, `referencias/`, `referencias.md`, `revision.md` y `cambios.md`. `tokens.css` lo genera la puerta desde `DESIGN.md`; nadie lo escribe. Las referencias de este skill están en `${CLAUDE_SKILL_DIR}/referencias/` (`formato-design.md`, `anti-generico.md` y `ejemplos/`); se las pasas a los agentes con su ruta absoluta.
+Todo vive en `docs/ux/<nombre>/`: `entrada.md`, `DESIGN.md`, `tokens.css`, `sistema-de-diseno.html`, `prototipo/`, `referencias/`, `referencias.md`, `revision.md` y `cambios.md`. `tokens.css` lo genera la puerta desde `DESIGN.md`; nadie lo escribe. Las referencias de este skill están en `${CLAUDE_SKILL_DIR}/referencias/` (`formato-design.md`, `anti-generico.md`, `listas-que-crecen.md` y `ejemplos/`); se las pasas a los agentes con su ruta absoluta.
 
 ## 1. Dependencias
 
@@ -51,6 +51,8 @@ fecha: <AAAA-MM-DD>
 <lo que la usuaria contó de palabra>
 ```
 
+La sección `## Listas que crecen` se agrega en el paso 7, no antes: la decide la usuaria.
+
 ## 3. Proyecto existente
 
 Busca en el repo archivos de estilos (`.css`, `.scss`, tokens de Tailwind) o plantillas de interfaz (componentes, HTML). Si hay, escribes `proyecto: existente` en `entrada.md` y se lo dices: "ya tienes interfaz; el diseño actual se respeta y no cambio colores, tipografía ni componentes". Si no hay, `proyecto: nuevo`. Para un proyecto existente, el diseñador extrae primero el diseño actual (`impeccable extract`) y crea con los tokens existentes solo lo que falte y alguna pantalla necesite, marcándolo `(nuevo)`.
@@ -88,15 +90,18 @@ Guarda lo que llegue en `docs/ux/<nombre>/referencias/`. Escribe `docs/ux/<nombr
 
 ## 7. Prototipo y revisión
 
-1. Reescribe el puntero con la fase del prototipo, para que la puerta valide también las pantallas y la cobertura:
+1. **Listas que crecen.** Antes del prototipo, sigue `${CLAUDE_SKILL_DIR}/referencias/listas-que-crecen.md`: dice cuáles crecen, cómo preguntarlo en lenguaje llano con una recomendada, y la tabla exacta. Pregunta y espera su respuesta; después escribe `## Listas que crecen` en `entrada.md`. Si ninguna crece, no preguntas: escribes `Ninguna: <por qué>`, se lo dices en una línea y sigues.
+   Antes de lanzar al diseñador, `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_ux.py" docs/ux/<nombre> --fase sistema` debe salir con 0. Si sale con 2, lo corriges tú y, si falta una decisión, se la preguntas: el diseñador no puede arreglarlo y gastaría sus 3 intentos. Con `--fase sistema` no avisa si la sección falta, así que confirma también que `entrada.md` tiene una línea que es exactamente `## Listas que crecen`, sin nada más en el título. Si no está, no lo lanzas: la escribes o corriges. Repites las dos comprobaciones cada vez que cambies la tabla.
+2. Reescribe el puntero con la fase del prototipo, para que la puerta valide también las pantallas y la cobertura:
    `{"carpeta": "docs/ux/<nombre>", "activo": true, "fase": "prototipo", "fallos": 0, "errores_restantes": []}`
-   Después lanza `black-queen:disenador-ux` en la fase **prototipo**, con las mismas rutas del paso 6 y `DESIGN.md` ya aprobado. Escribe `prototipo/index.html` y una página por pantalla.
-2. Lee `errores_restantes` como en el paso 6.
-3. Lanza `black-queen:revisor-ux` con rutas absolutas: `DESIGN.md`, `sistema-de-diseno.html`, `prototipo/`, `entrada.md`, el PRD, `referencias/`, `referencias.md`, `${CLAUDE_SKILL_DIR}/referencias/anti-generico.md` y, desde la ronda 2, el `revision.md` anterior. Escribe `docs/ux/<nombre>/revision.md`, con cuatro apartados: Genérico de IA, Copia de marca, Alcance y Proyecto existente.
-4. **Genérico de IA** y **Copia de marca** vuelven al diseñador con el `revision.md` y el puntero reescrito. Máximo 2 rondas (una ronda = corrección + nueva revisión). Tras la 2.ª no relanzas aunque quede algo: se lo muestras tal como quedó.
-5. **Alcance** va siempre a la usuaria, nunca al diseñador: son cosas que el prototipo hace y el PRD no pide. Se las preguntas con el paso 8.
-6. **Proyecto existente:** lo que no respeta el diseño actual vuelve al diseñador junto con lo genérico.
-7. Dile a la usuaria cómo abrir `prototipo/index.html` (doble clic, sin servidor) y pide que navegue. Cada cambio que pida lo aplicas relanzando al diseñador con su pedido, que toca solo lo que el pedido nombra.
+   Después lanza `black-queen:disenador-ux` en la fase **prototipo**, con las mismas rutas del paso 6, `DESIGN.md` ya aprobado y `${CLAUDE_SKILL_DIR}/referencias/listas-que-crecen.md`. Escribe `prototipo/index.html` y una página por pantalla.
+3. Lee `errores_restantes` como en el paso 6.
+4. Lanza `black-queen:revisor-ux` con rutas absolutas: `DESIGN.md`, `sistema-de-diseno.html`, `prototipo/`, `entrada.md`, el PRD, `referencias/`, `referencias.md`, `${CLAUDE_SKILL_DIR}/referencias/anti-generico.md`, `${CLAUDE_SKILL_DIR}/referencias/listas-que-crecen.md` y, desde la ronda 2, el `revision.md` anterior. Escribe `docs/ux/<nombre>/revision.md`, con cinco apartados: Genérico de IA, Copia de marca, Alcance, Proyecto existente y Listas que crecen.
+5. **Genérico de IA** y **Copia de marca** vuelven al diseñador con el `revision.md` y el puntero reescrito. Máximo 2 rondas (una ronda = corrección + nueva revisión). Tras la 2.ª no relanzas aunque quede algo: se lo muestras tal como quedó.
+6. **Alcance** va siempre a la usuaria, nunca al diseñador: son cosas que el prototipo hace y el PRD no pide. Se las preguntas con el paso 8.
+7. **Proyecto existente:** lo que no respeta el diseño actual vuelve al diseñador junto con lo genérico.
+8. **Listas que crecen:** si una lista falta o sobra en la tabla, se lo preguntas a la usuaria como en el punto 1 y corriges la tabla antes de relanzar. Lo demás vuelve al diseñador junto con lo genérico.
+9. Dile a la usuaria cómo abrir `prototipo/index.html` (doble clic, sin servidor) y pide que navegue. En ese mismo mensaje le dices, por cada lista que crece, cómo se ve más, en qué pantalla están sus momentos y que al volver de un detalle queda donde estaba y con sus filtros. Si una es la recomendada y ella no la eligió, se lo recuerdas. Si elige otra forma, cambias primero la tabla de `entrada.md`. Cada cambio que pida lo aplicas relanzando al diseñador con su pedido, que toca solo lo que el pedido nombra.
 
 ## 8. Cambios y choques
 
@@ -121,9 +126,11 @@ Cada choque y su respuesta se anotan en `docs/ux/<nombre>/cambios.md`: fecha, la
 Solo apruebas si se cumplen las dos cosas:
 
 1. El PRD no está en `estado: en-revision`. Si lo está, no apruebas: la UX espera a que la usuaria reapruebe el PRD (con `/black-queen:prd`).
-2. `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_ux.py" docs/ux/<nombre>` sale con 0 (`OK: UX válida · N pantallas · c/o cubiertos`). Si sale con 2, o si `errores_restantes` del puntero no está vacío, se lo cuentas y no apruebas hasta corregirlo.
+2. Con `DESIGN.md` todavía en `estado: borrador`, `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_ux.py" docs/ux/<nombre>` sale con 0 (`OK: UX válida · N pantallas · c/o cubiertos`). Si sale con 2, o si `errores_restantes` del puntero no está vacío, se lo cuentas y no apruebas hasta corregirlo. Si ya dice `aprobado`, lo pasas a `borrador` antes de validar: con `aprobado` puesto, el validador solo avisa si faltan las listas que crecen. Si faltan, vuelves al punto 1 del paso 7.
 
 Con ambas y el sí explícito de la usuaria: pones `estado: aprobado` en el frontmatter de `DESIGN.md` (con la `fecha` de hoy) y `<meta name="estado" content="aprobado">` en `prototipo/index.html`. Vuelve a correr `validar_ux` para confirmar que sigue en 0.
+
+**Reabrir una UX aprobada.** Si la usuaria pide cambiarla, primero vuelves a `estado: borrador` en `DESIGN.md` y a `<meta name="estado" content="borrador">` en `prototipo/index.html`. Si `entrada.md` no trae `## Listas que crecen`, le explicas en una línea que esa UX es anterior a la pregunta y haces el punto 1 del paso 7. Si no la cambia, sigue siendo válida aunque el validador muestre un `AVISO`: no se reabre por eso.
 
 Cierre, también si la fase terminó sin aprobar o algo falló: si el puntero existe y está activo, lo reescribes con la misma `carpeta` y `"activo": false`. No cambies ni borres `carpeta`. Al final dile qué quedó aprobado y qué no.
 

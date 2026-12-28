@@ -14,6 +14,7 @@ from ux_validador.constantes import (
 
 IdCobertura = NewType("IdCobertura", str)
 CarpetaUx = NewType("CarpetaUx", Path)
+IdLista = NewType("IdLista", str)
 
 
 class TipoEntrada(Enum):

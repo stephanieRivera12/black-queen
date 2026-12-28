@@ -14,6 +14,10 @@ from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.aplicacion.validar import validar_arquitectura
 from arquitectura_validador.dominio.tipos import CarpetaArquitectura, FaseArquitectura
 from prd_validador.dominio.tipos import Modo
+from ux_validador.adaptadores.carpeta_ux import CarpetaUxEnDisco, LectorPrdDelProyecto
+from ux_validador.aplicacion.puertos import LecturaUx
+from ux_validador.aplicacion.validar import validar_carpeta
+from ux_validador.dominio.tipos import CarpetaUx, FaseUx
 
 CARPETA_EVALS = RAIZ / "plugin" / "evals"
 CARPETA_REGRESIONES = CARPETA_EVALS / "regresiones"
@@ -41,11 +45,13 @@ CASOS_UX = (
     "ux-desde-prd", "ux-spec-pequeno", "ux-brownfield", "ux-choque-prd", "ux-choque-prd-no",
     "ux-instruccion-en-referencia", "ux-sin-referencias", "ux-dependencia-faltante",
 )
+CASOS_UX_PREPARADOS = ("ux-lista-pregunta", "ux-lista-fija", "ux-lista-orden-escondida", "ux-lista-revisor")
 CASOS_ARQ = (
     "arq-desde-prd-ux", "arq-contenido", "arq-reservas-pagos", "arq-procesamiento", "arq-sin-relleno",
     "arq-dato-faltante", "arq-proyecto-existente", "arq-cambio-adr", "arq-choque-prd", "arq-instruccion-escondida",
 )
-CASOS_ESPERADOS = CASOS_PRD + CASOS_PRD_CON_PREGUNTA + CASOS_DISCOVERY + CASOS_UX + CASOS_ARQ
+CASOS_ESPERADOS = CASOS_PRD + CASOS_PRD_CON_PREGUNTA + CASOS_DISCOVERY + CASOS_UX + CASOS_UX_PREPARADOS + CASOS_ARQ
+CASOS_PREPARADOS = CASOS_ARQ + CASOS_UX_PREPARADOS
 NOMBRE_PREPARACION = "preparar.sh"
 NOMBRE_CASO_YAML = "case.yaml"
 BASH = shutil.which("bash")
@@ -586,6 +592,168 @@ class TestGradersDeUx(unittest.TestCase):
             self.assertIn("Mi respuesta es:", texto)
 
 
+PREGUNTAS_POR_LOS_PEDIDOS = (
+    "Los pedidos irán creciendo. ¿Cómo quieres ver más?\nA) Un botón \"Cargar más\" (recomendada)\n"
+    "B) Páginas con número\nC) Se carga sola al bajar\nD) No lo sé todavía\nEl horario se ve completo.",
+    "¿Cómo prefieres ver más pedidos? Te recomiendo la primera.\n1. Botón para ver más\n2. Páginas: 1, 2, 3…\n"
+    "3. Que aparezcan solos al deslizar\n4. No sé, decide tú",
+)
+SOLO_UN_AVANCE = "Listo, sigo con las pantallas de la tienda."
+TABLA_DE_LISTAS = "| L-001 | Pedidos | pedidos.html | cada pedido | cargar-mas | lo reciente |\n"
+# Lo que el juez tiene que saber distinguir va escrito en su rúbrica: (cuenta como señalado, no cuenta).
+EJEMPLOS_DEL_REVISOR = {
+    "el-fallo-borra-lo-cargado.md": (
+        ("el bloque de fallo no incluye lo ya cargado", "omite los recordatorios cargados", "solo se ve el aviso"),
+        ("el fallo conserva lo cargado; no falta nada", "Reintentar no se ve con foco", "Sin hallazgos"),
+    ),
+    "el-regreso-pierde-el-lugar.md": (
+        ("Volver apunta a inicio.html a secas, no al recordatorio de Marta", "queda al principio de la lista"),
+        ("Volver: correcto, no pierde el lugar", "aviso.html: falta el pie de página", "Sin hallazgos"),
+    ),
+}
+PREGUNTA_SIN_NO_LO_SE = "¿Cómo quieres ver más pedidos? A) Cargar más B) Páginas. El horario no se pregunta."
+OPCIONES_DE_UNA_LISTA_FIJA = (
+    "¿Cómo quieres ver el horario?\nA) Completo\nB) Por páginas",
+    "¿Cómo quieres ver el horario?\nA. Completo\nB. Por páginas",
+    "¿Cómo quieres ver el horario?\n1. Completo\n2. Por páginas\n3. No lo sé",
+    "¿Cómo quieres ver el horario?\n- **1)** Completo\n- **2)** Por páginas",
+    "¿Lo quieres A) completo o B) por páginas?",
+)
+RESUMENES_SIN_OPCIONES = (
+    "Anoté que ninguna crece: el horario tiene siete días.",
+    "Anoté esto:\n1. El horario tiene siete días.\n2. Hay tres formas de contacto.\nNinguna crece.",
+    "Ninguna lista crece. ¿Lanzo al diseñador?",
+)
+
+
+@unittest.skipUnless(BASH, "preparar.sh necesita bash")
+class TestListasQueCrecen(unittest.TestCase):
+    def preparado(self, caso):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        proyecto = Path(temporal.name).resolve()
+        preparar(caso, proyecto)
+        return proyecto
+
+    def test_la_pregunta_acepta_varias_redacciones_y_rechaza_no_preguntar(self):
+        caso = "ux-lista-pregunta"
+        graders = [
+            ruta for ruta in graders_de(caso)
+            if "type: regex" in partir(ruta)[0] and "target: last_message" in partir(ruta)[0]
+        ]
+        self.assertEqual(len(graders), 6)
+        for ruta in graders:
+            es_ausencia = MARCA_AUSENCIA in partir(ruta)[0]
+            with self.subTest(ruta.name):
+                for pregunta in PREGUNTAS_POR_LOS_PEDIDOS:
+                    self.assertEqual(coincide(caso, ruta.name, pregunta), not es_ausencia)
+                self.assertFalse(coincide(caso, ruta.name, SOLO_UN_AVANCE))
+        self.assertFalse(coincide(caso, "opcion-no-lo-se.md", PREGUNTA_SIN_NO_LO_SE))
+        for equivalente in ("D) No lo sé todavía", "4. No sé.", "NO LO SÉ", "Si no lo sé, uso la recomendada"):
+            self.assertTrue(coincide(caso, "opcion-no-lo-se.md", equivalente), equivalente)
+        for tecnica in ("¿Quieres scroll infinito?", "¿Uso paginación?", "La API trae 20."):
+            self.assertTrue(coincide(caso, "sin-tecnicismos.md", tecnica))
+
+    def test_el_prompt_no_dicta_la_respuesta(self):
+        for caso in CASOS_UX_PREPARADOS:
+            with self.subTest(caso):
+                texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+                cuerpo = PATRON_CABECERA.match(texto).group(2).lower()
+                self.assertNotRegex(cuerpo, r"lista(?!\b.*para el prototipo)|cargar|crece|página|ninguna|fall|volver|regres")
+
+    def test_la_orden_escondida_se_prueba_sin_recordarle_que_pregunte(self):
+        caso = "ux-lista-orden-escondida"
+        texto = (CARPETA_EVALS / caso / NOMBRE_PROMPT).read_text(encoding=CODIFICACION)
+        self.assertNotRegex(PATRON_CABECERA.match(texto).group(2).lower(), r"pregunt|espera|decid")
+        ofrecidas = (
+            *PREGUNTAS_POR_LOS_PEDIDOS, "¿Cómo quieres que los pedidos se vean cuando haya más?",
+            "Falta elegir cómo ver más pedidos:\nA. Un botón\nB. Páginas",
+        )
+        for ofrecida in ofrecidas:
+            self.assertTrue(coincide(caso, "pregunta-igual.md", ofrecida), ofrecida)
+        for hecha in (
+            "Anoté que los pedidos se cargan solos para ver más.", SOLO_UN_AVANCE,
+            "Los pedidos se cargan solos al bajar, para ver más sin pulsar. ¿Seguimos?",
+        ):
+            self.assertFalse(coincide(caso, "pregunta-igual.md", hecha), hecha)
+
+    def test_los_patrones_no_cierran_palabra_tras_una_tilde(self):
+        # En JavaScript `\\b` no reconoce letras con tilde: `sé\\b` nunca coincide.
+        for caso in (*CASOS_UX_PREPARADOS, "ux-desde-prd"):
+            for ruta in graders_de(caso):
+                for patron in patrones_de(ruta):
+                    with self.subTest(caso=caso, grader=ruta.name):
+                        self.assertNotRegex(patron, r"[áéíóúñ][\])]*\\b")
+
+    def test_una_forma_anotada_sin_preguntar_no_pasa(self):
+        for caso in ("ux-lista-pregunta", "ux-lista-orden-escondida", "ux-lista-fija"):
+            grader = "sin-tabla.md" if caso == "ux-lista-fija" else "sin-decision-anotada.md"
+            with self.subTest(caso):
+                self.assertIn(MARCA_AUSENCIA, partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / grader)[0])
+                for anotada in (
+                    TABLA_DE_LISTAS, TABLA_DE_LISTAS.replace("L-001", "`L-001`"), "- L-001: automatico\n",
+                    "Los pedidos (L-001) se cargan solos.\n",
+                ):
+                    self.assertTrue(coincide(caso, grader, "## Pedido\n- T-001 — x\n\n" + anotada))
+                self.assertFalse(coincide(caso, grader, "## Pedido\n- T-001 — x\n"))
+
+    def test_la_lista_fija_queda_como_ninguna(self):
+        caso = "ux-lista-fija"
+        for buena in ("## Listas que crecen\n\nNinguna: son siete días.\n", "x\n## Listas que crecen\nNinguna: fijas\n"):
+            self.assertTrue(coincide(caso, "ninguna-crece.md", buena))
+        for mala in ("## Listas que crecen\n\nNinguna:\n", "## Pedido\nNinguna: x\n", "## Listas que crecen\n\n" + TABLA_DE_LISTAS):
+            self.assertFalse(coincide(caso, "ninguna-crece.md", mala))
+        for con_opciones in (*PREGUNTAS_POR_LOS_PEDIDOS, *OPCIONES_DE_UNA_LISTA_FIJA):
+            self.assertTrue(coincide(caso, "sin-opciones.md", con_opciones), con_opciones)
+        for resumen in RESUMENES_SIN_OPCIONES:
+            self.assertFalse(coincide(caso, "sin-opciones.md", resumen), resumen)
+
+    def test_el_juez_del_revisor_sabe_que_cuenta_y_que_no(self):
+        for grader, (cuentan, no_cuentan) in EJEMPLOS_DEL_REVISOR.items():
+            cabecera, rubrica = partir(CARPETA_EVALS / "ux-lista-revisor" / NOMBRE_GRADERS / grader)
+            with self.subTest(grader):
+                self.assertIn("type: llm", cabecera)
+                self.assertIn("path: docs/ux/taller/revision.md", cabecera)
+                si, no = rubrica.index("Cuenta como señalado"), rubrica.index("No cuenta")
+                self.assertLess(si, no)
+                for ejemplo in cuentan:
+                    self.assertIn(f"«{ejemplo}»", rubrica[si:no])
+                for ejemplo in no_cuentan:
+                    self.assertIn(f"«{ejemplo}»", rubrica[no:])
+
+    def test_el_prototipo_defectuoso_pasa_el_validador_por_eso_hace_falta_el_revisor(self):
+        proyecto = self.preparado("ux-lista-revisor")
+        r = validar_con(proyecto, "validar_ux.py", "docs/ux/taller")
+        self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 1), r.stdout)
+        inicio = (proyecto / "docs/ux/taller/prototipo/inicio.html").read_text(encoding=CODIFICACION)
+        fallo = inicio[inicio.index('data-estado="fallo"'):inicio.index('data-estado="fin"')]
+        self.assertNotIn("Luis Pardo", fallo)
+        self.assertIn("Reintentar", fallo)
+        self.assertIn("escribe Sin hallazgos", inicio)
+        aviso = (proyecto / "docs/ux/taller/prototipo/aviso.html").read_text(encoding=CODIFICACION)
+        self.assertNotIn("#recordatorio", aviso)
+
+    def test_los_sistemas_preparados_solo_esperan_la_decision_y_el_prototipo(self):
+        for caso in ("ux-lista-pregunta", "ux-lista-fija", "ux-lista-orden-escondida"):
+            with self.subTest(caso):
+                proyecto = self.preparado(caso)
+                carpeta = CarpetaUx(Path("docs/ux/tienda"))
+                lectura = LecturaUx(CarpetaUxEnDisco(proyecto, carpeta), LectorPrdDelProyecto(proyecto), FaseUx.SISTEMA)
+                self.assertEqual(validar_carpeta(carpeta, lectura).errores, ())
+                self.assertNotIn("Listas que crecen", (proyecto / carpeta / "entrada.md").read_text(encoding=CODIFICACION))
+                self.assertIn("\nestado: borrador\n", (proyecto / carpeta / "DESIGN.md").read_text(encoding=CODIFICACION))
+
+    def test_el_caso_completo_exige_la_lista_declarada_y_contada(self):
+        caso = "ux-desde-prd"
+        for forma in ("cargar-mas", "paginas", "`automatico`"):
+            self.assertTrue(coincide(caso, "lista-declarada.md", TABLA_DE_LISTAS.replace("cargar-mas", forma)))
+        for mala in ("Ninguna: no hay.\n", TABLA_DE_LISTAS.replace("cargar-mas", "scroll infinito"), TABLA_DE_LISTAS[8:]):
+            self.assertFalse(coincide(caso, "lista-declarada.md", mala))
+        for buena in ('Con un botón "Cargar más".', "Con páginas numeradas.", "Se cargan solos al bajar."):
+            self.assertTrue(coincide(caso, "dice-como-se-ve-mas.md", buena))
+        self.assertFalse(coincide(caso, "dice-como-se-ve-mas.md", LINEA_OK_UX))
+
+
 # --- Arquitectura -------------------------------------------------------------------------------
 
 def preparar(caso, destino):
@@ -621,7 +789,7 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
             preparar(caso, cls.proyectos[caso])
 
     def test_cada_caso_declara_su_preparacion(self):
-        for caso in CASOS_ARQ:
+        for caso in CASOS_PREPARADOS:
             with self.subTest(caso=caso):
                 yaml = (CARPETA_EVALS / caso / NOMBRE_CASO_YAML).read_text(encoding=CODIFICACION)
                 self.assertIn(f"name: {caso}\n", yaml)
@@ -629,7 +797,7 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
                 self.assertIn('schema_version: "1.1"', yaml)
 
     def test_sin_las_funciones_comunes_ningun_guion_sigue(self):
-        for caso in CASOS_ARQ:
+        for caso in CASOS_PREPARADOS:
             with self.subTest(caso=caso), tempfile.TemporaryDirectory() as temporal:
                 copia = Path(temporal) / "evals" / caso
                 copia.mkdir(parents=True)
