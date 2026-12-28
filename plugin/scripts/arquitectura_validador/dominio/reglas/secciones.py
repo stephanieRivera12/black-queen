@@ -93,7 +93,8 @@ class Temas:
 def ids_nombrados(tabla: TablaLeida, columna: str, patron: str) -> Tuple[Mapping[str, int], Mapping[str, int]]:
     """Dónde aparece por última vez cada id de una columna, y cuántas veces."""
     nombrados = tuple(
-        (identificador, fila.linea) for fila in tabla.filas for identificador in re.findall(patron, fila.celdas[columna])
+        (identificador, fila.linea)
+        for fila in tabla.filas for identificador in re.findall(patron, fila.celdas[columna])
     )
     return dict(nombrados), Counter(identificador for identificador, _ in nombrados)
 

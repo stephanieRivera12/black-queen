@@ -83,6 +83,12 @@ def en_la_tabla_de(archivo, fila, columna):
     return armar
 
 
+def en_un_supuesto(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["rfc.md"] = archivos["rfc.md"].replace("- SUP-005:", texto)
+    return archivos
+
+
 def muchas_listas(tamano):
     fila = FILA_DE_LISTA.replace("L-001", "L-{n}")
     return "x | `id` | Ninguno | cargar-mas | último visto |\n" + "\n".join(
@@ -148,6 +154,8 @@ def casos():
         yield f"{hostil} en un tiempo límite", en_la_tabla_de(F2, FILA_DE_SERVICIO, 5), repetido_y_otra_cosa(hostil), UNA_LINEA
     for columna, hostil in ((0, "KPI-"), (0, "KPI-001 "), (1, "producto "), (2, "por definir ")):
         yield f"{hostil} en un KPI", en_la_tabla_de("rfc.md", FILA_DE_KPI, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
+    for hostil in (" ", "- ", "SUP-005 ", "SUP-005: por definir "):
+        yield f"{hostil} en un supuesto", en_un_supuesto, repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "muchas listas", en_la_tabla_de(F4, FILA_DE_LISTA, 1), muchas_listas, ACUMULACION
     comillas = lambda n: 'a[\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS

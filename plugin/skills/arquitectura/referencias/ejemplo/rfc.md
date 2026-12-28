@@ -114,6 +114,7 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 
 ## Supuestos
 
+- SUP-005: la web sigue WCAG 2.2 nivel AA, lo que recomienda el PRD, mientras se pregunta a dueños y clientes. Pedir más después cambia pantallas, no datos ni contratos.
 - Los recordatorios salen a una misma hora del día, con la zona horaria del negocio.
 - El aviso de un envío fallido se ve en la lista de recordatorios de la web.
 - El cliente pide no recibir más mensajes respondiendo BAJA, como le indica el mensaje. No importan las mayúsculas ni los espacios de alrededor, y recibe una confirmación. Cualquier otra respuesta se ignora y no se guarda.

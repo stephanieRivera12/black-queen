@@ -101,6 +101,11 @@ REGLAS_DE_FUNCIONAMIENTO = (
     "por qué el producto no puede saberlo y con qué lo mide el PRD", "antes de cortar, con número y unidad",
     "`Qué vence | Cuándo | Qué pasa`", "El tiempo límite de un servicio va en `Llamadas`, y la sesión, en `seguridad.md`",
 )
+REGLAS_DE_SUPUESTOS = (
+    "uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que todavía falta",
+    "su línea empieza `- SUP-NNN:` y dice qué se hace mientras tanto y qué cambiaría si resulta falso",
+    "No lo trates como un hecho confirmado",
+)
 REGLAS_DE_SEGURIDAD = (
     "`Riesgo | ¿Aplica? | Por qué | Control`", "nombra los 20 una sola vez", "un producto pequeño necesita pocas filas",
     "\"Buenas prácticas\" no es un control", "A02, A03 y A10 aplican siempre", "de forma que se pueda probar",
@@ -228,6 +233,9 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_trae_las_reglas_de_funcionamiento_y_medicion(self):
         self.assert_contiene(REGLAS_DE_FUNCIONAMIENTO, guia(GUIA_DOCUMENTOS))
+
+    def test_documentos_dice_como_tratar_los_supuestos_del_prd(self):
+        self.assert_contiene(REGLAS_DE_SUPUESTOS, guia(GUIA_DOCUMENTOS))
 
     def test_documentos_trae_las_reglas_de_seguridad_y_los_nombres_oficiales(self):
         self.assert_contiene(REGLAS_DE_SEGURIDAD, guia(GUIA_DOCUMENTOS))

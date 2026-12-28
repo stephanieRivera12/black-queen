@@ -1,19 +1,23 @@
 """Las secciones que se exigen desde una regla nueva: qué se tolera en lo ya aprobado y qué se rechaza."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, FrozenSet, Iterator, Optional, Tuple
 
 from arquitectura_validador.constantes import (
-    ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA, AVISO_REGLAS_NUEVAS,
-    FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, SECCIONES_DEL_RFC,
-    SECCIONES_DE_CONTRATOS, SECCIONES_DE_SEGURIDAD, SECCIONES_NUEVAS_DE_FICHA, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
+    AQR_08, ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA,
+    ARREGLO_SUPUESTO_SIN_SU_SI, ARREGLO_SUPUESTO_SIN_TRATAR, AVISO_REGLAS_NUEVAS, FORMATO_DOCUMENTO_CALLADO,
+    MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, MOTIVO_SUPUESTO_SIN_TRATAR, PATRON_SUPUESTO_TRATADO,
+    SECCIONES_DEL_RFC, SECCIONES_DE_CONTRATOS, SECCIONES_DE_SEGURIDAD, SECCIONES_NUEVAS_DE_FICHA, SECCION_SUPUESTOS,
+    SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
 )
 from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
-from arquitectura_validador.dominio.lectura import id_de, seccion_de
-from arquitectura_validador.dominio.partes import leer_parte, linea_de_comentario_abierto
+from arquitectura_validador.dominio.lectura import id_de, seccion_de, sin_enfasis
+from arquitectura_validador.dominio.partes import decide, leer_parte, linea_de_comentario_abierto
+from arquitectura_validador.dominio.prd import supuestos_de_uso
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CAMPO_ESTADO, ESTADO_APROBADO, LINEA_INICIAL
 from prd_validador.dominio.tipos import Documento
@@ -43,22 +47,48 @@ class Exigencia:
     documento: DocumentoArq
     # Quien lleva el estado: contratos.md y seguridad.md se aprueban con el RFC.
     aprobador: Optional[DocumentoArq]
-    seccion: str
+    # El título de la sección, o el id que esa sección debe responder.
+    pedido: str
     codigo: str
 
     @property
     def falta(self) -> bool:
-        return seccion_de(self.documento, self.seccion) is None
+        return seccion_de(self.documento, self.pedido) is None
+
+    @property
+    def motivo(self) -> str:
+        return MOTIVO_SIN_SECCION.format(seccion=self.pedido)
+
+    @property
+    def arreglo(self) -> str:
+        return (ARREGLO_APROBADO_SIN_SU_SI if self.aprobada else ARREGLO_SIN_SECCION_NUEVA).format(pedido=self.pedido)
 
     @property
     def aprobada(self) -> bool:
         return self.aprobador is not None and self.aprobador.campos.get(CAMPO_ESTADO) == ESTADO_APROBADO
 
 
+@dataclass(frozen=True)
+class ExigenciaDeSupuesto(Exigencia):
+    """Un supuesto del PRD que el RFC debe decir cómo trata."""
+
+    @property
+    def falta(self) -> bool:
+        return self.pedido not in _supuestos_tratados(self.documento)
+
+    @property
+    def motivo(self) -> str:
+        return MOTIVO_SUPUESTO_SIN_TRATAR.format(pedido=self.pedido)
+
+    @property
+    def arreglo(self) -> str:
+        return (ARREGLO_SUPUESTO_SIN_SU_SI if self.aprobada else ARREGLO_SUPUESTO_SIN_TRATAR).format(pedido=self.pedido)
+
+
 def reglas_exigencias(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
     toleradas = _toleradas(documentos)
     pendientes = (e for e in _exigencias(documentos) if e.falta and e not in toleradas)
-    return (*map(_sin_seccion, pendientes), *_ocultas(documentos))
+    return (*map(_error_de, pendientes), *_ocultas(documentos))
 
 
 def avisos_de_exigencias(documentos: DocumentosExigidos) -> Tuple[str, ...]:
@@ -66,7 +96,7 @@ def avisos_de_exigencias(documentos: DocumentosExigidos) -> Tuple[str, ...]:
     por_documento: Dict[str, Tuple[str, ...]] = {}
     for exigencia in _toleradas(documentos):
         nombre = citar(id_de(exigencia.documento) or exigencia.documento.ruta.name)
-        por_documento[nombre] = (*por_documento.get(nombre, ()), exigencia.seccion)
+        por_documento[nombre] = (*por_documento.get(nombre, ()), exigencia.pedido)
     callados = tuple(
         FORMATO_DOCUMENTO_CALLADO.format(documento=nombre, faltas=SEPARADOR_NOMBRES.join(faltas))
         for nombre, faltas in por_documento.items()
@@ -96,6 +126,7 @@ def _exigencias(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
     )
     return (
         *(Exigencia(doc, rfc, s, codigo) for doc, propias, debe in generales if debe for s, codigo in propias),
+        *(ExigenciaDeSupuesto(rfc, rfc, s, AQR_08) for s in supuestos_de_uso(documentos.prd) if rfc and rfc.escritas),
         *(Exigencia(ficha, ficha, s, codigo) for ficha in documentos.fichas for s, codigo in SECCIONES_NUEVAS_DE_FICHA),
     )
 
@@ -110,12 +141,17 @@ def _todo_no_aplica(contratos: DocumentoArq) -> bool:
     return leer_parte(LINEA_INICIAL, cuerpo).no_aplica
 
 
-def _sin_seccion(exigencia: Exigencia) -> ErrorArq:
-    arreglo = ARREGLO_APROBADO_SIN_SU_SI if exigencia.aprobada else ARREGLO_SIN_SECCION_NUEVA
+def _supuestos_tratados(rfc: DocumentoArq) -> FrozenSet[str]:
+    """Los que Supuestos nombra al empezar una línea, seguidos de lo que se hace con ellos."""
+    seccion = seccion_de(rfc, SECCION_SUPUESTOS)
+    cuerpo = seccion.cuerpo if seccion else ()
+    leidas = (re.match(PATRON_SUPUESTO_TRATADO, sin_enfasis(linea.texto)) for linea in cuerpo)
+    return frozenset(leida.group(1) for leida in leidas if leida and decide(leida.group(2)))
+
+
+def _error_de(exigencia: Exigencia) -> ErrorArq:
     return error_arq(
-        exigencia.documento.ruta, exigencia.codigo, LINEA_INICIAL,
-        motivo=MOTIVO_SIN_SECCION.format(seccion=exigencia.seccion), arreglo=arreglo.format(seccion=exigencia.seccion),
-    )
+        exigencia.documento.ruta, exigencia.codigo, LINEA_INICIAL, motivo=exigencia.motivo, arreglo=exigencia.arreglo)
 
 
 def _ocultas(documentos: DocumentosExigidos) -> Iterator[ErrorArq]:
@@ -124,13 +160,13 @@ def _ocultas(documentos: DocumentosExigidos) -> Iterator[ErrorArq]:
     return (
         error_arq(
             ruta, exigencia.codigo, linea_de_comentario_abierto(exigencia.documento),
-            motivo=MOTIVO_COMENTARIO_ABIERTO.format(seccion=exigencia.seccion), arreglo=ARREGLO_COMENTARIO_ABIERTO,
+            motivo=MOTIVO_COMENTARIO_ABIERTO.format(seccion=exigencia.pedido), arreglo=ARREGLO_COMENTARIO_ABIERTO,
         )
         for ruta, exigencia in ocultas.items()
     )
 
 
 def _esta_oculta(exigencia: Exigencia) -> bool:
-    seccion = seccion_de(exigencia.documento, exigencia.seccion)
+    seccion = seccion_de(exigencia.documento, exigencia.pedido)
     abierto = linea_de_comentario_abierto(exigencia.documento) if seccion else None
     return abierto is not None and abierto <= seccion.linea + len(seccion.cuerpo)

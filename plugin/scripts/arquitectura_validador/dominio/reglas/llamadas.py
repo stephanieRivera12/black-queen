@@ -41,9 +41,10 @@ _ARREGLOS_DE_TEMA = tuple(
 
 def reglas_llamadas(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
     previas = anteriores(documentos)
+    de_fichas = ((ficha, _defectos_de_ficha(ficha, ficha.ruta in previas)) for ficha in documentos.fichas)
     return (
         *_de_contratos(documentos),
-        *(error for ficha in documentos.fichas for error in errores_de(ficha, AQF_04, _defectos_de_ficha(ficha, ficha.ruta in previas))),
+        *(error for ficha, defectos in de_fichas for error in errores_de(ficha, AQF_04, defectos)),
         *_pantallas_pasadas(documentos.fichas),
     )
 
@@ -72,7 +73,9 @@ def _defectos_de_ficha(ficha: DocumentoArq, es_anterior: bool) -> Iterator[Halla
 
 def _defectos_de_parte(seccion: Seccion, forma: Forma) -> Iterator[Hallazgo]:
     parte = parte_de(seccion, forma.titulo)
-    return iter((sin_parte(seccion.linea, SECCION_LLAMADAS, forma),)) if parte is None else defectos_de_forma(parte, forma)
+    if parte is None:
+        return iter((sin_parte(seccion.linea, SECCION_LLAMADAS, forma),))
+    return defectos_de_forma(parte, forma)
 
 
 def _defectos_de_pantallas(ficha: DocumentoArq, seccion: Seccion) -> Iterator[Hallazgo]:

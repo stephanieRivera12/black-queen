@@ -211,10 +211,11 @@ SECCION_CIMIENTOS = "Cimientos"
 SECCION_CRECE = "Cómo crece"
 SECCION_ENTIDADES = "Entidades"
 SECCIONES_README = ("Qué es", SECCION_CONSTRUIDO, "Dónde seguir")
+SECCION_SUPUESTOS = "Supuestos"
 SECCIONES_RFC = (
     "Resumen", SECCION_RESTRICCIONES, "Arquitectura general", "Tecnologías", "Infraestructura y despliegue",
     "Rendimiento y disponibilidad", "Observabilidad", SECCION_CIMIENTOS, SECCION_CRECE, "Decisiones",
-    "Funcionalidades", "Supuestos",
+    "Funcionalidades", SECCION_SUPUESTOS,
 )
 SECCIONES_MODELO = (SECCION_ENTIDADES, "Relaciones", "Datos sensibles y conservación")
 COLUMNA_PARTE = "Parte"
@@ -324,7 +325,10 @@ ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigent
 
 # Lo que hay en una URL es de otro sitio, no de esta carpeta.
 PATRON_URL = r"(?i)https?://[^\s)<>\]|\"'`]+"
-PATRON_CITA = _FORMA_DE_CITA.format(prefijos="ADR|F|US|FR|NFR|RES|T")
+_PREFIJOS_DE_CITA = "ADR|F|US|FR|NFR|RES|T"
+PATRON_CITA = _FORMA_DE_CITA.format(prefijos=_PREFIJOS_DE_CITA)
+# Para saber a quién afecta un cambio cuentan más ids. No se exige que existan: antes no se miraban.
+PATRON_CITA_AMPLIA = _FORMA_DE_CITA.format(prefijos=f"{_PREFIJOS_DE_CITA}|KPI|SUP|L")
 
 # --- Carpeta, entradas y puerta -----------------------------------------------------------------
 
@@ -381,7 +385,7 @@ AYUDA_ESTRICTO = "Exige además lo necesario para aprobar"
 
 OPCION_DESDE_VERSION = "--desde-version"
 ARGUMENTO_OBJETIVO = "objetivo"
-AYUDA_OBJETIVO = "Un ID (ADR-001, F-001, FR-001) o el nombre de una entidad"
+AYUDA_OBJETIVO = "Un ID (ADR-001, F-001, FR-001, KPI-001, SUP-001, L-001) o el nombre de una entidad"
 AYUDA_DESDE_VERSION = "Lo afectado por los cambios del PRD posteriores a esa versión"
 MENSAJE_NADA_LO_USA = "Nada más lo usa"
 MENSAJE_OBJETIVO_INEXISTENTE = "\"{objetivo}\" no existe en esta arquitectura"
@@ -489,13 +493,15 @@ MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"
 ARREGLO_COMENTARIO_ABIERTO = "Ciérralo con --> o quítalo"
 REGLA_NUEVA = "La regla es nueva. "
 ARREGLO_SIN_SECCION_NUEVA = (
-    REGLA_NUEVA + "Añade \"## {seccion}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+    REGLA_NUEVA + "Añade \"## {pedido}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
     + " con el PRD, la UX y los Contratos"
 )
-ARREGLO_APROBADO_SIN_SU_SI = (
+_SIN_SU_SI = (
     REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, esa respuesta en \"## Respuestas\" de entrada.md "
     "falta o no es un sí claro: pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, "
-    "añade \"## {seccion}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+)
+ARREGLO_APROBADO_SIN_SU_SI = (
+    _SIN_SU_SI + "añade \"## {pedido}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
 )
 MOTIVO_SIN_PARTE = "En {seccion} falta \"### {parte}\""
 MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no trae su tabla ni dice por qué no aplica"
@@ -704,6 +710,13 @@ MOTIVO_KPI_SIN_DETALLE = "Falta decidir \"Qué se registra o por qué\" de {id}"
 ARREGLO_KPI_SIN_DETALLE = "Di qué dato se guarda y cuándo, o por qué se mide fuera; " + DECIDE_ARQUITECTO
 MOTIVO_VENCIMIENTO_SIN_DECIDIR = "Falta decidir \"{columna}\" en Vencimientos"
 ARREGLO_VENCIMIENTO_SIN_DECIDIR = "Llena esa celda; lo que ve la persona sale del PRD, y lo demás " + DECIDE_ARQUITECTO
+
+PREFIJO_SUPUESTO = "SUP"
+PATRON_SUPUESTO_TRATADO = r"^\s*(?:[-*+]\s+)?(SUP-\d{3})\s*:(.*)$"
+MOTIVO_SUPUESTO_SIN_TRATAR = "Supuestos no dice cómo se trata {pedido} del PRD"
+_LINEA_DE_SUPUESTO = "\"- {pedido}: <qué se hace mientras tanto>\" en \"## Supuestos\"; "
+ARREGLO_SUPUESTO_SIN_TRATAR = f"{REGLA_NUEVA}Añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
+ARREGLO_SUPUESTO_SIN_SU_SI = f"{_SIN_SU_SI}añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"

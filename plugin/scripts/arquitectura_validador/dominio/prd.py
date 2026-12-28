@@ -3,8 +3,19 @@ from __future__ import annotations
 
 from typing import Optional, Sequence, Tuple
 
+from prd_validador.constantes import DATOS_DE_USO
+from prd_validador.dominio.markdown import normalizar_comparacion
 from prd_validador.dominio.reglas.ids import ids_definidos
+from prd_validador.dominio.reglas.supuestos import afectados
 from prd_validador.dominio.tipos import Documento, IdPrd
+
+
+def supuestos_de_uso(prd: Optional[Documento]) -> Tuple[str, ...]:
+    """Los que ocupan el lugar de un dato: uso esperado, compatibilidad, rendimiento o accesibilidad."""
+    return tuple(
+        identificador for identificador, elementos in (afectados(prd) if prd else {}).items()
+        if any(normalizar_comparacion(elemento) in DATOS_DE_USO for elemento in elementos)
+    )
 
 
 def ids_del_prd(prd: Optional[Documento], prefijos: Tuple[str, ...]) -> Sequence[str]:

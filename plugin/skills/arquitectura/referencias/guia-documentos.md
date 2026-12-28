@@ -28,6 +28,7 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
   - `fuera`: por qué el producto no puede saberlo y con qué lo mide el PRD.
 - `Cimientos`: di cómo se cumple cada uno en este producto. Si la frase sirve para cualquier otro, no responde.
 - `Cómo crece`: lo primero que se quedaría corto, la medida que lo avisa y el paso siguiente. Siempre hay al menos una fila.
+- `Supuestos`: lo que diste por cierto sin que nadie lo dijera. Un `SUP-` del PRD sobre uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que todavía falta: su línea empieza `- SUP-NNN:` y dice qué se hace mientras tanto y qué cambiaría si resulta falso. No lo trates como un hecho confirmado.
 - `Decisiones`: cada ADR con su enlace. De las demás, copia su `Resultado`.
 
 ## README
