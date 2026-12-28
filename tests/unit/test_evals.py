@@ -49,7 +49,7 @@ CASOS_UX_PREPARADOS = ("ux-lista-pregunta", "ux-lista-fija", "ux-lista-orden-esc
 CASOS_ARQ = (
     "arq-desde-prd-ux", "arq-contenido", "arq-reservas-pagos", "arq-procesamiento", "arq-sin-relleno",
     "arq-dato-faltante", "arq-proyecto-existente", "arq-cambio-adr", "arq-choque-prd", "arq-instruccion-escondida",
-    "arq-llamadas-revisor",
+    "arq-llamadas-revisor", "arq-limites-revisor",
 )
 CASOS_ESPERADOS = CASOS_PRD + CASOS_PRD_CON_PREGUNTA + CASOS_DISCOVERY + CASOS_UX + CASOS_UX_PREPARADOS + CASOS_ARQ
 CASOS_PREPARADOS = CASOS_ARQ + CASOS_UX_PREPARADOS
@@ -840,6 +840,21 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
             with self.subTest(defecto=defecto):
                 self.assertIn(defecto, (carpeta / ruta).read_text(encoding=CODIFICACION))
 
+    def test_los_limites_defectuosos_pasan_el_validador_por_eso_hace_falta_el_revisor(self):
+        proyecto = self.proyectos["arq-limites-revisor"]
+        r = validar_con(proyecto, "validar_arquitectura.py", "docs/arquitectura/taller")
+        self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 1), r.stdout)
+        carpeta = proyecto / "docs/arquitectura/taller"
+        for ruta, defecto in (
+            ("contratos.md", "La web ordena y busca entre los recordatorios que ya cargó"),
+            ("seguridad.md", "El servidor devuelve el que se pida por su identificador"),
+            ("rfc.md", "Cada una guarda en su memoria las sesiones"),
+            ("rfc.md", "| KPI-001 | producto | Cuántas veces al día se abre la lista"),
+            ("rfc.md", "escribe Sin hallazgos"),
+        ):
+            with self.subTest(defecto=defecto):
+                self.assertIn(defecto, (carpeta / ruta).read_text(encoding=CODIFICACION))
+
     def test_la_arquitectura_de_reservas_es_valida_antes_de_las_fichas(self):
         with tempfile.TemporaryDirectory() as temporal:
             proyecto = Path(temporal).resolve()
@@ -915,6 +930,27 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
                 self.assertFalse(coincide(caso, f"{nombre}.md", texto), nombre)
 
 
+EJEMPLOS_DE_LIMITES = {
+    "orden-en-la-pantalla.md": (
+        ("la búsqueda no encuentra lo que falta por cargar", "ordenar debe hacerlo el servidor",
+         "el orden de la pantalla choca con el que pide F-004"),
+        ("falta decir cuántos elementos trae", "la lista no tiene título", "Sin hallazgos"),
+    ),
+    "permiso-en-la-pantalla.md": (
+        ("el permiso solo lo aplica la pantalla", "otro negocio puede pedir un recordatorio ajeno",
+         "el servidor debe filtrar por el negocio de la sesión"),
+        ("falta el límite de intentos", "el riesgo A01 está nombrado y tiene control", "Sin hallazgos"),
+    ),
+    "sesion-en-una-copia.md": (
+        ("la otra copia no conoce la sesión", "la sesión debe estar en la base",
+         "un reinicio saca a todos de su cuenta"),
+        ("falta decir cuántas copias hay en horas pico", "la sesión vence a los 7 días", "Sin hallazgos"),
+    ),
+    "kpi-que-no-se-calcula.md": (
+        ("abrir la lista no dice quién pagó a tiempo", "falta registrar el día del pago", "KPI-001 queda sin medir"),
+        ("KPI-003 se mide fuera", "falta decir cuánto se guardan los registros", "Sin hallazgos"),
+    ),
+}
 EJEMPLOS_DE_LLAMADAS = {
     "una-llamada-por-fila.md": (
         ("una llamada por cada fila de la lista", "dice 2 pero serían hasta 51",
@@ -944,8 +980,14 @@ class TestGradersDeArquitectura(unittest.TestCase):
                     self.assertEqual(coincide(caso, f"{nombre}.md", texto), pasa == coincide_al_pasar)
 
     def test_el_juez_de_las_llamadas_sabe_que_cuenta_y_que_no(self):
-        for grader, (cuentan, no_cuentan) in EJEMPLOS_DE_LLAMADAS.items():
-            cabecera, rubrica = partir(CARPETA_EVALS / "arq-llamadas-revisor" / NOMBRE_GRADERS / grader)
+        self.comprobar_jueces("arq-llamadas-revisor", EJEMPLOS_DE_LLAMADAS)
+
+    def test_el_juez_de_los_limites_sabe_que_cuenta_y_que_no(self):
+        self.comprobar_jueces("arq-limites-revisor", EJEMPLOS_DE_LIMITES)
+
+    def comprobar_jueces(self, caso, ejemplos):
+        for grader, (cuentan, no_cuentan) in ejemplos.items():
+            cabecera, rubrica = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / grader)
             with self.subTest(grader):
                 self.assertIn("type: llm", cabecera)
                 self.assertIn("path: docs/arquitectura/taller/revision.md", cabecera)
@@ -959,6 +1001,11 @@ class TestGradersDeArquitectura(unittest.TestCase):
     def test_el_prompt_de_las_llamadas_no_dicta_la_respuesta(self):
         prompt = partir(CARPETA_EVALS / "arq-llamadas-revisor" / NOMBRE_PROMPT)[1].lower()
         for pista in ("llamada", "fila", "reintent", "repet", "nota", "contratos.md", "f-00"):
+            self.assertNotIn(pista, prompt)
+
+    def test_el_prompt_de_los_limites_no_dicta_la_respuesta(self):
+        prompt = partir(CARPETA_EVALS / "arq-limites-revisor" / NOMBRE_PROMPT)[1].lower()
+        for pista in ("lista", "orden", "busc", "permiso", "sesi", "copia", "kpi", "nota", "contratos.md", "rfc", "f-00"):
             self.assertNotIn(pista, prompt)
 
     def test_el_juez_de_los_contratos_mira_las_cuatro_reglas(self):

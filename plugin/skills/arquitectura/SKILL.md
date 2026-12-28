@@ -28,7 +28,7 @@ Si pide algo concreto sobre una arquitectura que ya existe ("revisemos ADR-002",
 | `rfc.md` o una ficha en `borrador`, o `## Respuestas` no tiene su sí a "¿Apruebas la arquitectura completa?" | Paso 11 |
 | Nada de lo anterior | Pregúntale qué quiere cambiar |
 
-Si lo que toca ya está escrito y solo falta su sí, muéstraselo sin relanzar al arquitecto. Pero si el puntero del paso 6 nombra esta carpeta con `"activo": true`, el arquitecto quedó a medias: antes relánzalo para que complete lo que falte. Si el validador pide `Llamadas` en una arquitectura a medias, la regla es nueva: relánzalo en la fase **cambio** y dile a ella "Ahora también dejamos escrito cuántas veces pide datos cada pantalla, para que no se vuelva lenta cuando tengas muchos. Agrego esa parte y te la muestro; lo que ya decidiste no cambia". Si el error dice que su sí falta o no es claro, haz otra vez la pregunta del paso 11.
+Si lo que toca ya está escrito y solo falta su sí, muéstraselo sin relanzar al arquitecto. Pero si el puntero del paso 6 nombra esta carpeta con `"activo": true`, el arquitecto quedó a medias: antes relánzalo para que complete lo que falte. Si un error dice `La regla es nueva` en una arquitectura a medias, relánzalo en la fase **cambio** con esas secciones y dile a ella "Ahora también dejamos escrito cuánto se le pide al servidor, cómo se protege y cómo se mide, para que siga rápido y seguro cuando crezca. Agrego esa parte y te la muestro; lo que ya decidiste no cambia". Si el error dice que su sí falta o no es claro, haz otra vez la pregunta del paso 11.
 
 Para empezar de cero:
 
@@ -44,7 +44,7 @@ Si el repositorio ya tiene código, escribe `proyecto: existente` y busca en man
 
 ## 3. Restricciones
 
-En un solo mensaje pregunta lo que el PRD no diga y pueda limitar la elección: qué sabe usar quien lo construye, quién lo cuidará después, cuánto se puede gastar al mes, qué servicios ya paga y qué normas debe cumplir. Con un proyecto existente, incluye qué de lo encontrado se mantiene.
+En un solo mensaje pregunta lo que el PRD no diga y pueda limitar la elección: qué sabe usar quien lo construye, quién lo cuidará después, cuánto se puede gastar al mes, qué servicios ya paga y qué normas debe cumplir. Con un proyecto existente, incluye qué de lo encontrado se mantiene. Un `SUP-` del PRD sobre uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que falta: pregúntalo también aquí y guarda la respuesta en `## Respuestas`; si aún no lo sabe, el supuesto se mantiene.
 
 Lo que limita va a `## Restricciones`: una tabla `ID | Restricción | Origen | Tipo`, desde `RT-001`, con `Tipo` `obligatoria` o `preferida`. Las `RES-` del PRD ya son obligatorias y no se copian.
 
@@ -101,7 +101,7 @@ Con su sí, ponla en `estado: aprobado`. Haz el resto una por una, avisando al t
 
 ## 9. Revisión
 
-1. Corre `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_arquitectura.py" docs/arquitectura/<nombre>`. Si sale con 2, corrige los errores antes de revisar, repartidos como en el punto 4 del paso 6. Un `AVISO` sobre `Llamadas` no se corrige: esa arquitectura ya estaba aprobada y sigue siendo válida.
+1. Corre `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_arquitectura.py" docs/arquitectura/<nombre>`. Si sale con 2, corrige los errores antes de revisar, repartidos como en el punto 4 del paso 6. Un `AVISO` no se corrige: esa arquitectura ya estaba aprobada y sigue siendo válida.
 2. Lanza `black-queen:revisor-arquitectura` con rutas absolutas: la carpeta, el PRD, la carpeta de UX, `${CLAUDE_SKILL_DIR}/referencias/guia-diagramas.md` y, si ya existe, el `revision.md` anterior. Al recibir el nuevo, anota en su primera línea `Rondas hechas: <n>`, desde 0.
 3. Los hallazgos que terminan en "Decide la usuaria" se los preguntas a ella y los aplicas por el paso 10. Los demás van al arquitecto en la fase **cambio**, copiados en el encargo con los archivos que nombran.
 4. Escribe junto a cada punto de `revision.md` cómo terminó, en cuanto se sepa: `corregido, falta revisar`, una decisión, un supuesto, un cambio del PRD o fuera de alcance. Está abierto el que no lo dice o aún falta revisar. Si corregiste algo, vuelve al punto 2.
@@ -125,7 +125,7 @@ Si lo que choca es solo una pantalla, la pregunta es la misma con "En el diseño
    Incluye `revisar` si `revision.md` ya existe sin puntos abiertos y cambia una decisión o lo que hace el producto. Un cambio de redacción y los cambios del paso 9 no lo llevan.
 2. Saca la lista de lo afectado con `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/impacto_arquitectura.py" docs/arquitectura/<nombre> <ID o entidad>`. Muéstrasela: "Cambiar esto obliga a repasar 2 documentos: … El resto queda igual".
    - Si el PRD subió de versión, espera a que esté `aprobado` y usa `--desde-version <version_prd>` en lugar del ID. Actualiza `version_prd` solo después de mostrar la lista, que parte de la versión anterior.
-   - El script conoce los `ADR-`, las `F-`, los IDs del PRD o del pedido y las entidades. Si no encuentra uno de esos, confirma con ella cuál es. De una entidad solo da las fichas: busca además su nombre con Grep en los documentos generales y en `adr/`, y suma a la lista los que la usan.
+   - El script conoce los `ADR-`, las `F-`, los IDs del PRD o del pedido, las listas `L-` y las entidades. Si no encuentra uno de esos, confirma con ella cuál es. De una entidad solo da las fichas: busca además su nombre con Grep en los documentos generales y en `adr/`, y suma a la lista los que la usan.
    - El script no mira `decisiones.md`: busca ahí esos IDs con Grep. Con Grep buscas también, en toda la carpeta, lo que no conoce: una `RT-` por su ID, una decisión sin ADR por el nombre de lo elegido y un documento general por su archivo. La pieza es `rfc.md` en los dos primeros casos y el propio documento en el tercero.
 3. Lo de tus archivos lo cambias tú. Si cambia una decisión, vuelve a decidirla como en el paso 5. Si aparece o desaparece una `US-`, `FR-` o `T-`, confirma con ella la lista del paso 7 al día: la ficha nueva se hace como en el 8, y la que sobra se borra con el permiso de ella.
 4. Si aún no hay documentos generales, cierra la fila con `nada` y vuelve al paso en que estabas. Si los hay, lanza al arquitecto en la fase **cambio** con el pedido, la pieza que cambia y la lista, que no incluye esa pieza. Si avisa que hay que tocar otro documento, repite desde el punto 2 con ese.
@@ -139,7 +139,7 @@ No apruebas mientras quede algo de esto:
 1. El PRD o `DESIGN.md` no están en `aprobado`, o `cambios.md` tiene algo en `Falta`.
 2. `validar_ux.py` no pasa (salvo `sin-interfaz`), o `validar_arquitectura.py` con `--estricto` no sale con 0 y sin `AVISO` en lo que vas a aprobar.
 
-Muéstrale un resumen corto: las decisiones principales, las que tomó Claude (delegado), los `Supuestos`, lo que quedó sin corregir en `revision.md`, las pantallas que hacen más de 6 llamadas al abrir o se actualizan solas y por qué, cada funcionalidad en una línea con el enlace a su ficha, y qué cambió en lo que ella ya había aprobado. Dile que de cada ficha le bastan las cuatro primeras secciones y ofrece mostrarle la que quiera.
+Muéstrale un resumen corto: las decisiones principales, las que tomó Claude (delegado), los `Supuestos`, lo que quedó sin corregir en `revision.md`, las pantallas que hacen más de 6 llamadas al abrir o se actualizan solas y por qué, los `KPI-` que el producto no medirá, cada funcionalidad en una línea con el enlace a su ficha, y qué cambió en lo que ella ya había aprobado. Dile que de cada ficha le bastan las cuatro primeras secciones y ofrece mostrarle la que quiera.
 
 Pregúntale "¿Apruebas la arquitectura completa?". Con su sí explícito, guárdalo en `## Respuestas`, con esa pregunta tal cual y sus palabras, pon `estado: aprobado` en `rfc.md` y en cada ficha, y corre otra vez `--estricto` para confirmarlo. No mira esos estados: comprueba con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`. Si más tarde cambia de opinión, guárdalo como otra respuesta a esa misma pregunta, al final: vale la última.
 

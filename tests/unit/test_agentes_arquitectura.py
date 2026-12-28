@@ -43,6 +43,11 @@ FRASES_ARQUITECTO = (
     "La primera ficha aprobada",
     "Decide la usuaria",
 )
+# Lo que la guía pide decidir y el arquitecto no puede dar por hecho ni alargar.
+REGLA_DE_LO_NUEVO = (
+    "Un `SUP-` del PRD sigue siendo un supuesto", "cuánto dura algo que la persona ve vencer es una pregunta",
+    "Lo que no aplica se resuelve en una línea con su razón",
+)
 # En un fallo con dinero, envíos o borrados solo se escribe la consecuencia directa de un requisito.
 REGLA_DE_FALLOS = (
     "toca dinero, un envío o un borrado", "consecuencia directa de un requisito",
@@ -62,11 +67,20 @@ APARTADOS_REVISOR = (
     "Tecnología sin motivo",
     "Seguridad y cimientos",
     "Llamadas",
+    "Listas y funcionamiento",
+)
+LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO = (
+    "un riesgo marcado `No` que este producto sí tiene", "un control que no sirve para ese riesgo",
+    "un orden que empata", "se busca, filtra u ordena solo lo que la pantalla ya cargó", "un índice que no sirve",
+    "algo que alguien espera y tarda debería ir en segundo plano", "en la memoria o el disco de una sola copia",
+    "algo que caduca y `Vencimientos` no nombra", "con ese dato no se puede calcular el KPI",
+    "un KPI marcado `fuera` que el producto ya podría registrar", "un `SUP-` tratado como un hecho confirmado",
+    "un servicio de AWS sin decir si AWS Emulator lo soporta", "que la UX no declara",
 )
 LO_QUE_JUZGA_DE_LAS_LLAMADAS = (
     "por cada fila", "los mismos datos pedidos dos veces", "reintentos en más de una capa", "`Retry-After`",
     "caché compartida", "pestaña oculta", "un grupo sin máximo", "no es un hallazgo: el script ya avisa",
-    "los seis apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
+    "los siete apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
     "un `Motivo:` que no explica por qué no se puede agrupar", "una llamada que ningún `Contratos` define",
     "un servicio externo que la ficha usa y su tabla no nombra", "que no se detiene con la pestaña oculta",
     "una regla sin decidir", "una caché que no dice cuánto dura o qué la renueva",
@@ -203,6 +217,9 @@ class TestArquitecto(PruebaDeTextos):
     def test_no_decide_que_pasa_tras_un_fallo_delicado(self):
         self.assert_contiene(REGLA_DE_FALLOS, partir(ARQUITECTO)[1])
 
+    def test_ni_da_por_hecho_ni_alarga_lo_que_ahora_se_decide(self):
+        self.assert_contiene(REGLA_DE_LO_NUEVO, partir(ARQUITECTO)[1])
+
 
 class TestRevisor(PruebaDeTextos):
     def test_frases_fijadas(self):
@@ -210,6 +227,9 @@ class TestRevisor(PruebaDeTextos):
 
     def test_juzga_lo_que_el_script_no_puede_de_las_llamadas(self):
         self.assert_contiene(LO_QUE_JUZGA_DE_LAS_LLAMADAS, partir(REVISOR)[1])
+
+    def test_juzga_lo_que_el_script_no_puede_de_listas_seguridad_y_funcionamiento(self):
+        self.assert_contiene(LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO, partir(REVISOR)[1])
 
     def test_los_apartados_van_en_orden(self):
         cuerpo = partir(REVISOR)[1]
