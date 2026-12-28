@@ -32,11 +32,11 @@ Cada dato personal dice cuánto se conserva y qué lo borra, y ese borrado ocurr
 
 ## Contratos
 
-`## Llamadas` lleva la tabla `Tema | Regla` con estos cuatro temas. Cada regla dice lo que se hace en este producto, también cuando es "no se usa" y por qué:
+`## Llamadas` lleva la tabla `Tema | Regla` con estos cuatro temas. Cada regla dice lo que se hace en este producto, también cuando es "no se usa" y por qué. "Por definir" o "cuando convenga" no responden: si falta un dato, es una pregunta:
 
 - **Agrupar:** lo que una pantalla necesita junto se pide junto, y cada grupo tiene un máximo. Agrupar no es traerlo todo: solo viaja lo que la pantalla usa. El servidor tampoco consulta la base una vez por fila.
 - **Caché:** lo que se lee mucho y cambia poco, con cuánto dura y qué lo renueva. Lo privado nunca va en una caché compartida.
-- **Reintentos:** 2 como máximo y en una sola capa, que se nombra. La espera crece, lleva una parte al azar y respeta `Retry-After`. Solo se repite lo que no hace daño repetir.
+- **Reintentos:** 2 como máximo y en una sola capa, que se nombra. La espera crece, lleva una parte al azar y respeta `Retry-After`. Solo se repite lo que no hace daño repetir; si es un cobro, un envío o un borrado, se le pregunta a la usuaria.
 - **Máximos:** llamadas al abrir, tamaño de cada grupo y peticiones a la vez a otro servicio.
 
 Empieza por lo más simple que lo cumpla. Una capa intermedia, GraphQL o una caché aparte necesitan un requisito que las pida.
@@ -62,7 +62,7 @@ Si la funcionalidad cobra, envía o borra, agrega qué pasa si se cae a mitad y 
 - Cuenta lo que la pantalla pide para traer o cambiar datos. La página, los estilos, las imágenes y el código no cuentan.
 - `Llamadas` es un número fijo. Si dependiera de las filas ("una por cliente"), falta agrupar.
 - `Cuáles` nombra cada una como en `Contratos`, entre comillas de código: `` `GET /api/pedidos` ``. Si dos fichas usan la misma al abrir, se escribe igual en las dos y cuenta una vez.
-- Más de 6 al abrir una pantalla, sumando sus fichas, lleva en `Detalle` `Motivo: <por qué hacen falta>`.
+- Más de 6 al abrir una pantalla, sumando sus fichas, lleva en `Detalle` `Motivo: <por qué hacen falta>`. El 6 es un valor inicial propio de este plugin, no una norma externa.
 - Nadie espera que una pantalla se actualice sola si el PRD, la UX o `entrada.md` no lo dicen: entonces son 0 sin tocar nada, y va a `Supuestos` del RFC. Si hace falta, es mejor que el servidor avise: esa conexión cuenta al abrir. Si la pantalla pregunta, `Detalle` dice `Cada: <n> segundos` y `Para: <cuándo>`, y siempre se detiene con la pestaña oculta.
 
 `### A otros servicios` tiene una fila por servicio externo: cómo se agrupa, cuántas peticiones salen a la vez y cuántas veces se reintenta. Si el servicio no agrupa, el límite a la vez es lo que lo protege, y un trabajo grande sale en segundo plano. Los reintentos siguen la regla de `contratos.md`.

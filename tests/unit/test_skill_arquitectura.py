@@ -30,6 +30,8 @@ FRASES_POR_PASO = {
     ENTRADA: (
         "validar_prd.py", "validar_ux.py", "sin-interfaz", "version_prd", "T-001", "/black-queen:prd",
         "/black-queen:ux", "sin repetir", "[POR ACLARAR", "cambia F-003",
+        "la regla es nueva", "cuántas veces pide datos cada pantalla", "lo que ya decidiste no cambia",
+        "haz otra vez la pregunta del paso 11",
     ),
     EXISTENTE: ("proyecto: existente", "## Detectado", "es un hecho, no una regla"),
     RESTRICCIONES: ("## Restricciones", "RT-001", "obligatoria", "preferida"),

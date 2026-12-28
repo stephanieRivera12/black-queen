@@ -9,28 +9,29 @@ from dataclasses import dataclass
 from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    A_LA_VEZ_MINIMO, AQF_04, AQR_06, ARREGLO_A_LA_VEZ, ARREGLO_CANTIDAD, ARREGLO_COLUMNAS, ARREGLO_COMENTARIO_ABIERTO,
-    ARREGLO_CUALES, ARREGLO_MOMENTO, ARREGLO_MOMENTO_REPETIDO, ARREGLO_NO_APLICA_CON_PANTALLAS,
-    ARREGLO_NO_APLICA_Y_TABLA, ARREGLO_PANTALLA_AJENA, ARREGLO_PARTE, ARREGLO_PRESUPUESTO, ARREGLO_REINTENTOS,
-    ARREGLO_SERVICIO_SIN_DECIDIR, ARREGLO_SIN_LLAMADAS, ARREGLO_SIN_MOMENTO, ARREGLO_SONDEO, ARREGLO_TABLA_SIN_FILAS,
-    ARREGLO_TEMA, AVISO_SIN_LLAMADAS, COLUMNA_A_LA_VEZ, COLUMNA_REGLA, COLUMNA_REINTENTOS, COLUMNA_TEMA,
-    COLUMNAS_PANTALLAS, COLUMNAS_REGLAS, COLUMNAS_SERVICIOS, LLAMADAS_AL_ABRIR_SIN_MOTIVO, MOMENTO_ABRIR,
-    MOMENTO_QUIETA, MOMENTOS, MOTIVO_A_LA_VEZ, MOTIVO_CANTIDAD, MOTIVO_COLUMNAS, MOTIVO_COMENTARIO_ABIERTO,
-    MOTIVO_CUALES, MOTIVO_MOMENTO, MOTIVO_MOMENTO_REPETIDO, MOTIVO_NO_APLICA_CON_PANTALLAS, MOTIVO_NO_APLICA_Y_TABLA,
-    MOTIVO_PANTALLA_AJENA, MOTIVO_PARTE_SIN_DECIDIR, MOTIVO_PARTE_SIN_FILAS, MOTIVO_PRESUPUESTO, MOTIVO_REINTENTOS,
-    MOTIVO_SERVICIO_SIN_DECIDIR, MOTIVO_SIN_INTERVALO, MOTIVO_SIN_MOMENTO, MOTIVO_SIN_PARADA, MOTIVO_SIN_PARTE,
-    MOTIVO_SIN_SECCION, MOTIVO_TEMA, PARTE_PANTALLAS, PARTE_SERVICIOS, PATRON_INTERVALO, PATRON_MOTIVO, PATRON_PARADA,
-    PATRON_SI_A_TODO, REINTENTOS_MAXIMOS, SECCION_LLAMADAS, SECCION_RESPUESTAS, SEPARADOR_COLUMNAS,
-    SEPARADOR_NOMBRES, TEMAS_DE_LLAMADAS,
+    AQF_04, AQR_06, ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_A_LA_VEZ, ARREGLO_CANTIDAD, ARREGLO_COLUMNAS,
+    ARREGLO_COMENTARIO_ABIERTO, ARREGLO_CUALES, ARREGLO_MOMENTO, ARREGLO_MOMENTO_REPETIDO,
+    ARREGLO_NO_APLICA_CON_PANTALLAS, ARREGLO_NO_APLICA_Y_TABLA, ARREGLO_PANTALLA_AJENA, ARREGLO_PARTE,
+    ARREGLO_PRESUPUESTO, ARREGLO_REINTENTOS, ARREGLO_SERVICIO_SIN_DECIDIR, ARREGLO_SIN_LLAMADAS, ARREGLO_SIN_MOMENTO,
+    ARREGLO_SONDEO, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TEMA, ARREGLO_TEMA_REINTENTOS, AVISO_SIN_LLAMADAS, A_LA_VEZ_MINIMO,
+    COLUMNAS_PANTALLAS, COLUMNAS_REGLAS, COLUMNAS_SERVICIOS, COLUMNA_A_LA_VEZ, COLUMNA_REGLA, COLUMNA_REINTENTOS,
+    COLUMNA_TEMA, LLAMADAS_AL_ABRIR_SIN_MOTIVO, MOMENTOS, MOMENTO_ABRIR, MOMENTO_QUIETA, MOTIVO_A_LA_VEZ,
+    MOTIVO_CANTIDAD, MOTIVO_COLUMNAS, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_CUALES, MOTIVO_MOMENTO, MOTIVO_MOMENTO_REPETIDO,
+    MOTIVO_NO_APLICA_CON_PANTALLAS, MOTIVO_NO_APLICA_Y_TABLA, MOTIVO_PANTALLA_AJENA, MOTIVO_PARTE_SIN_DECIDIR,
+    MOTIVO_PARTE_SIN_FILAS, MOTIVO_PRESUPUESTO, MOTIVO_REINTENTOS, MOTIVO_SERVICIO_SIN_DECIDIR, MOTIVO_SIN_INTERVALO,
+    MOTIVO_SIN_MOMENTO, MOTIVO_SIN_PARADA, MOTIVO_SIN_PARTE, MOTIVO_SIN_SECCION, MOTIVO_TEMA, PARTE_PANTALLAS,
+    PARTE_SERVICIOS, PATRON_INTERVALO, PATRON_MOTIVO, PATRON_PARADA, REINTENTOS_MAXIMOS, SECCION_LLAMADAS,
+    SEPARADOR_COLUMNAS, SEPARADOR_NOMBRES, TEMAS_DE_LLAMADAS, TEMA_REINTENTOS,
 )
+from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
-from arquitectura_validador.dominio.lectura import id_de, seccion_de, sin_enfasis
+from arquitectura_validador.dominio.lectura import id_de, seccion_de
 from arquitectura_validador.dominio.llamadas import (
     LlamadasDePantalla, Parte, decide, esta_pendiente, leer_parte, limpia, linea_de_comentario_abierto,
     llamadas_de_pantallas, numero_de, pantallas_de, parte_de,
 )
 from arquitectura_validador.dominio.tipos import DocumentoArq
-from prd_validador.constantes import CADENA_VACIA, CAMPO_ESTADO, ESTADO_APROBADO, LINEA_INICIAL, SEPARADOR_LINEAS
+from prd_validador.constantes import CAMPO_ESTADO, ESTADO_APROBADO, LINEA_INICIAL
 from prd_validador.dominio.markdown import FilaTabla, normalizar_comparacion, subsecciones
 from prd_validador.dominio.tipos import Seccion
 from ux_validador.dominio.errores import citar
@@ -47,26 +48,37 @@ class DocumentosConLlamadas:
 
 
 def reglas_llamadas(documentos: DocumentosConLlamadas) -> Tuple[ErrorArq, ...]:
-    tolerados = _aprobados_sin_llamadas(documentos)
-    exigidas = (ficha for ficha in documentos.fichas if ficha not in tolerados)
+    callados = _aprobados_sin_llamadas(documentos)
+    exigidas = (ficha for ficha in documentos.fichas if ficha not in callados)
     return (
-        *(() if documentos.contratos in tolerados else _de_contratos(documentos)),
+        *(() if aprobo_todo(documentos.entrada) else _sin_el_si(documentos, callados)),
+        *(() if documentos.contratos in callados else _de_contratos(documentos)),
         *(_error(AQF_04, ficha, hallazgo) for ficha in exigidas for hallazgo in _defectos_de_ficha(ficha)),
         *_pantallas_pasadas(documentos.fichas),
     )
 
 
 def avisos_de_llamadas(documentos: DocumentosConLlamadas) -> Tuple[str, ...]:
-    nombres = tuple(citar(id_de(doc) or doc.ruta.name) for doc in _aprobados_sin_llamadas(documentos))
+    """De lo aprobado antes de esta regla; sin su sí a todo ya es un error."""
+    tolerados = _aprobados_sin_llamadas(documentos) if aprobo_todo(documentos.entrada) else ()
+    nombres = tuple(citar(id_de(doc) or doc.ruta.name) for doc in tolerados)
     return (AVISO_SIN_LLAMADAS.format(documentos=SEPARADOR_NOMBRES.join(nombres)),) if nombres else ()
 
 
+def _sin_el_si(documentos: DocumentosConLlamadas, callados: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
+    """Una muestra aprobada antes de la arquitectura completa no se salta la decisión."""
+    motivo = MOTIVO_SIN_SECCION.format(seccion=SECCION_LLAMADAS)
+    hallazgo = (LINEA_INICIAL, motivo, ARREGLO_APROBADO_SIN_SU_SI)
+    return (
+        _error(AQR_06 if doc is documentos.contratos else AQF_04, doc, hallazgo)
+        for doc in callados
+    )
+
+
 def _aprobados_sin_llamadas(documentos: DocumentosConLlamadas) -> Tuple[DocumentoArq, ...]:
-    """Los que la usuaria aprobó antes de esta regla: sin su sí a todo, una muestra aprobada no se la salta."""
-    if not _aprobo_todo(documentos.entrada):
-        return ()
     # contratos.md no tiene estado propio: se aprueba con el RFC.
-    con_estado = ((documentos.contratos, documentos.rfc), *((ficha, ficha) for ficha in documentos.fichas))
+    contratos = documentos.contratos if _debe_decidir_contratos(documentos) else None
+    con_estado = ((contratos, documentos.rfc), *((ficha, ficha) for ficha in documentos.fichas))
     return tuple(
         documento
         for documento, aprobador in con_estado
@@ -74,12 +86,6 @@ def _aprobados_sin_llamadas(documentos: DocumentosConLlamadas) -> Tuple[Document
         and aprobador.campos.get(CAMPO_ESTADO) == ESTADO_APROBADO
         and seccion_de(documento, SECCION_LLAMADAS) is None
     )
-
-
-def _aprobo_todo(entrada: Optional[DocumentoArq]) -> bool:
-    seccion = seccion_de(entrada, SECCION_RESPUESTAS) if entrada else None
-    texto = SEPARADOR_LINEAS.join(linea.texto for linea in seccion.cuerpo) if seccion else CADENA_VACIA
-    return re.search(PATRON_SI_A_TODO, sin_enfasis(texto)) is not None
 
 
 def _error(codigo: str, documento: DocumentoArq, hallazgo: Hallazgo) -> ErrorArq:
@@ -92,11 +98,17 @@ def _error(codigo: str, documento: DocumentoArq, hallazgo: Hallazgo) -> ErrorArq
 
 def _de_contratos(documentos: DocumentosConLlamadas) -> Iterator[ErrorArq]:
     contratos = documentos.contratos
-    if contratos is None or not contratos.escritas:  # De un archivo ausente o vacío ya se informó.
-        return iter(())
-    if documentos.sin_interfaz and _todo_no_aplica(contratos):
+    if contratos is None or not _debe_decidir_contratos(documentos):
         return iter(())
     return (_error(AQR_06, contratos, h) for h in _defectos_de_contratos(contratos, documentos.sin_interfaz))
+
+
+def _debe_decidir_contratos(documentos: DocumentosConLlamadas) -> bool:
+    """De un archivo ausente o vacío ya se informó, y sin pantallas el documento entero puede no aplicar."""
+    contratos = documentos.contratos
+    if contratos is None or not contratos.escritas:
+        return False
+    return not (documentos.sin_interfaz and _todo_no_aplica(contratos))
 
 
 def _todo_no_aplica(contratos: DocumentoArq) -> bool:
@@ -120,7 +132,8 @@ def _temas_sin_regla(parte: Parte) -> Iterator[Hallazgo]:
     filas = {normalizar_comparacion(limpia(fila.celdas[COLUMNA_TEMA])): fila for fila in parte.filas(COLUMNAS_REGLAS)}
     respondidos = frozenset(tema for tema, fila in filas.items() if decide(fila.celdas[COLUMNA_REGLA]))
     return (
-        (_linea_de(filas.get(normalizar_comparacion(tema)), parte), MOTIVO_TEMA.format(tema=tema), ARREGLO_TEMA)
+        (_linea_de(filas.get(normalizar_comparacion(tema)), parte), MOTIVO_TEMA.format(tema=tema),
+         ARREGLO_TEMA_REINTENTOS if tema == TEMA_REINTENTOS else ARREGLO_TEMA)
         for tema in TEMAS_DE_LLAMADAS
         if normalizar_comparacion(tema) not in respondidos
     )

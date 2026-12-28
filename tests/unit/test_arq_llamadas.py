@@ -61,6 +61,48 @@ def llamadas(cantidad, prefijo="x"):
     return " ".join(f"`GET /api/{prefijo}{n}`" for n in range(cantidad))
 
 
+PREGUNTA = "¿Apruebas la arquitectura completa?"
+NO_ES_UN_SI = (
+    "", '"No".', "**No**", '"Todavía no, falta algo".', "Todavia no", "Aún no", "Aun no", "Por ahora no, falta revisar F-003",
+    "Espera", "Nunca", "Pendiente", "[POR ACLARAR: falta su sí]", "Sí, pero falta F-003", "Sí, salvo F-003", "Sí, pero revisa F-003",
+    "Apruebo si Ana está conforme",
+    "Sí, cuando corrijas F-003", "Si cambias F-003, sí", "Apruebo si cambias F-003", "Sí, con cambios en F-003",
+    "Sí, menos lo del pago", "Claro que no", "No la apruebo", "Creo que sí", "Sí a los colores, no a lo demás",
+    "Lo pienso", "Mañana la apruebo", "Sí, solo la parte general", "Sí, quita F-003", "Sí\npero falta F-003",
+    "Sí\n\n  Pero falta F-003", "¿Sí?", "Sí. ¿Y F-003?", "Sí a los colores",
+)
+RESPUESTAS_SIN_APROBAR = (
+    f"- {PREGUNTA}\n- ¿Otra cosa? Sí", f"- {PREGUNTA}\n- Sí a los colores", f"- {PREGUNTA}\nSí",
+    f"<!-- {SI} -->", f"```\n{SI}\n```", "- ¿Apruebas la arquitectura general? Sí",
+    "- ¿Apruebas la arquitectura completa salvo F-003? Sí", "- ¿Apruebas los documentos generales? Sí",
+    "- Aprobación final: pendiente", f"{PREGUNTA} Sí, pero falta F-003", "Sí",
+)
+ES_UN_SI = (
+    "Sí", "si", "si, dale", "Si la apruebo", "**Sí**", "«Apruebo todo»", "Notable, la apruebo", "\n  Sí", "\n  - Sí",
+    "No tengo cambios, sí, la apruebo", "No tengo dudas, si, la apruebo", "Sí, sin cambios", "De acuerdo", "Dale", "Ok",
+    "Aprobada",
+)
+RESPUESTAS_CON_APROBACION = (
+    '- ¿Aprueba la arquitectura completa? "Sí"', "- ¿Apruebas la arquitectura? Sí", "- ¿Aprueba usted la arquitectura? Sí",
+    "- Aprobación final: Sí, apruebo la arquitectura completa", f"- **{PREGUNTA}** Sí", f"* {PREGUNTA} Sí",
+    f"{PREGUNTA} Sí\n\n¿Otra cosa? No", f"1. {PREGUNTA} Sí", f"{PREGUNTA} Sí", f"| {PREGUNTA} | Sí |", "- ¿Apruebas la arquitectura completa del taller? Sí",
+)
+# Fórmulas que dejan la decisión abierta y frases buenas que empiezan parecido.
+SIN_DECIDIR = (
+    "por definir", "Por definir en la construcción", "Pendiente", "Pendiente de confirmar", "Pendiente por definir",
+    "A definir", "A definir con el equipo", "TODO", "TODO: decidirlo", "todo", "no sé", "No lo sé", "no se", "Aún no se sabe",
+    "Todavía no lo sé", "Cuando convenga", "Cuando sea posible", "Según convenga", "Ya veremos", "Se decidirá al construir",
+    "n/a", "N/A", "<regla>", "...",
+)
+DECIDIDAS = (
+    "Todo llega en una respuesta", "Todos los datos llegan juntos", "No se usa, porque los estados cambian a cada momento",
+    "No se repite nada", "Pendientes y enviados llegan juntos", "Pendiente de pago y pagado llegan juntos",
+    "Por definición del servicio, uno por petición", "A definición del negocio se renueva cada hora",
+    "Cuando convenga al cliente, él pulsa actualizar", "Según el servicio: uno por petición",
+    "Aún no se usa: hoy la base responde sola",
+)
+
+
 class ConErrores(unittest.TestCase):
     def assert_error(self, archivos, archivo, fragmento, fase=FaseArquitectura.COMPLETA):
         """Solo hay errores de esta regla en ese archivo, y alguno dice lo esperado."""
@@ -90,6 +132,18 @@ class CompatibilidadTest(ConErrores):
     def test_con_todo_decidido_no_hay_aviso(self):
         self.assertEqual(lineas(archivos_del_ejemplo()), (EXITO,))
 
+    def test_un_contratos_sin_interfaz_que_dice_no_aplica_no_avisa(self):
+        archivos = cambiado(ENTRADA, "ux: docs/ux/taller", "ux: sin-interfaz")
+        archivos = {**archivos, CONTRATOS: "# Contratos\n\nNo aplica: es una tarea interna.\n"}
+        self.assertEqual(validar(archivos).avisos, ())
+        (aviso,) = validar({**archivos, CONTRATOS: "# Contratos\n\nJSON.\n"}).avisos
+        self.assertIn(CONTRATOS, aviso)
+
+    def test_con_pantallas_ese_no_aplica_si_avisa(self):
+        archivos = {**archivos_del_ejemplo(), CONTRATOS: "# Contratos\n\nNo aplica: es sencillo.\n"}
+        (aviso,) = validar(archivos).avisos
+        self.assertIn(CONTRATOS, aviso)
+
     def test_una_ficha_en_borrador_debe_decidirlo(self):
         self.assert_error(en_borrador(F4, sin_llamadas(F4)), F4, "Falta la sección \"Llamadas\"")
 
@@ -101,21 +155,33 @@ class CompatibilidadTest(ConErrores):
 
     def test_sin_el_si_a_la_arquitectura_completa_no_se_tolera(self):
         """Una ficha aprobada como muestra no se salta la decisión."""
-        for respuesta in (
-            "", "- ¿Apruebas la arquitectura completa?", '- ¿Apruebas la arquitectura completa? "No".',
-            '- ¿Apruebas la arquitectura completa? "Todavía no, falta algo".',
-            "- ¿Apruebas la arquitectura completa? Aún no", "- ¿Apruebas la arquitectura completa? **No**",
-            "- ¿Apruebas la arquitectura completa?\n- ¿Otra cosa? Sí",
-            f"<!-- {SI} -->",
-        ):
-            with self.subTest(respuesta=respuesta):
-                self.assert_error(cambiado(ENTRADA, SI, respuesta, sin_llamadas(F4)), F4, "Llamadas")
+        for respuestas in ("", *(f"- {PREGUNTA} {no}" for no in NO_ES_UN_SI), *RESPUESTAS_SIN_APROBAR):
+            with self.subTest(respuestas=respuestas):
+                self.assert_error(cambiado(ENTRADA, SI, respuestas, sin_llamadas(F4)), F4, "pregúntaselo a ella")
 
-    def test_vale_cualquier_forma_de_decir_que_si(self):
-        for respuesta in ("Sí", "si, dale", "**Sí**", "«Apruebo todo»", "Notable, la apruebo", "\n  Sí"):
-            with self.subTest(respuesta=respuesta):
-                archivos = cambiado(ENTRADA, SI, f"- ¿Apruebas la arquitectura completa? {respuesta}", sin_llamadas(F4))
-                self.assert_valido(archivos)
+    def test_vale_un_si_explicito_en_cualquier_redaccion(self):
+        for respuestas in (*(f"- {PREGUNTA} {si}" for si in ES_UN_SI), *RESPUESTAS_CON_APROBACION):
+            with self.subTest(respuestas=respuestas):
+                self.assert_valido(cambiado(ENTRADA, SI, respuestas, sin_llamadas(F4)))
+
+    def test_sin_ese_si_no_hay_aviso_de_que_ya_esta_aprobada(self):
+        resultado = validar(cambiado(ENTRADA, SI, "", anterior()))
+        self.assertEqual(resultado.avisos, ())
+        self.assertEqual({e.error.codigo for e in resultado.errores}, {"AQR-06", "AQF-04"})
+        self.assertIn((CONTRATOS, "AQR-06"), [(e.ruta.as_posix(), e.error.codigo) for e in resultado.errores])
+
+    def test_vale_la_ultima_respuesta(self):
+        primera, segunda = f"- {PREGUNTA} Todavía no", f"- {PREGUNTA} Sí"
+        self.assert_valido(cambiado(ENTRADA, SI, f"{primera}\n{segunda}", sin_llamadas(F4)))
+        self.assert_error(cambiado(ENTRADA, SI, f"{segunda}\n{primera}", sin_llamadas(F4)), F4, "Llamadas")
+
+    def test_el_mensaje_dice_que_la_regla_es_nueva_y_no_invita_a_inventar_el_si(self):
+        (linea,) = lineas(cambiado(ENTRADA, SI, "", sin_llamadas(F4)))
+        for frase in ("La regla es nueva", "## Respuestas", "pregúntaselo a ella", "no escribas un sí que no dio"):
+            self.assertIn(frase, linea)
+        (borrador,) = lineas(en_borrador(F4, sin_llamadas(F4)))
+        self.assertIn("La regla es nueva", borrador)
+        self.assertNotIn("## Respuestas", borrador)
 
     def test_una_seccion_mal_escrita_no_se_tolera_aunque_este_aprobada(self):
         self.assert_error(con_llamadas(F4, "Se harán pocas llamadas."), F4, "Desde las pantallas")
@@ -190,6 +256,12 @@ class DesdeLasPantallasTest(ConErrores):
         ):
             with self.subTest(detalle=detalle):
                 self.cambia(FILA_QUIETA, base.format(detalle), falta)
+        for intervalo in ("30 s", "5 min", "1 día", "2 dias", "1 hora", "2 horas", "1,5 minutos", "0,5 s", "1.5 min", "10s"):
+            with self.subTest(intervalo=intervalo):
+                self.assert_valido(cambiado(F4, FILA_QUIETA, base.format(f"Cada: {intervalo}. Para: al ocultar la pestaña")))
+        for intervalo in ("0 s", "0,0 min", "5 siglos", "5 m2", "30", "1,5"):
+            with self.subTest(intervalo=intervalo):
+                self.cambia(FILA_QUIETA, base.format(f"Cada: {intervalo}. Para: al ocultar la pestaña"), "cada cuánto")
         for detalle in ("Cada: 30 segundos. Para: al ocultar la pestaña o al terminar", "**Para:** al salir. **Cada:** 1 minuto"):
             with self.subTest(detalle=detalle):
                 self.assert_valido(cambiado(F4, FILA_QUIETA, base.format(detalle)))
@@ -279,7 +351,43 @@ class ContratosTest(ConErrores):
             self.assertEqual(propios, ["AQR-01"])
 
 
+class SinDecidirTest(ConErrores):
+    """La misma fórmula se rechaza como regla, como motivo y como razón."""
+
+    def casos(self, texto):
+        fila = next(f for f in archivos_del_ejemplo()[CONTRATOS].split("\n") if f.startswith("| Agrupar |"))
+        yield CONTRATOS, cambiado(CONTRATOS, fila, f"| Agrupar | {texto} |")
+        yield F4, cambiado(F4, "No aplica: solo lee la base de datos.", f"No aplica: {texto}")
+        yield F5, cambiado(F4, FILA_ABRIR, f"| inicio.html | al abrir | 6 | {llamadas(6)} | Motivo: {texto} |")
+
+    def test_una_formula_que_deja_la_decision_abierta_se_rechaza(self):
+        for texto in SIN_DECIDIR:
+            for archivo, archivos in self.casos(texto):
+                with self.subTest(texto=texto, archivo=archivo):
+                    self.assert_error(archivos, archivo, "Arreglo: ")
+
+    def test_una_frase_buena_que_empieza_parecido_se_acepta(self):
+        for texto in DECIDIDAS:
+            for archivo, archivos in self.casos(texto):
+                with self.subTest(texto=texto, archivo=archivo):
+                    self.assert_valido(archivos)
+
+    def test_los_reintentos_delicados_se_le_preguntan_a_la_usuaria(self):
+        pregunta = "un cobro, un envío o un borrado, se le pregunta a la usuaria"
+        self.assert_error(cambiado(F2, "| 5 | 1 |", "| 5 | 3 |"), F2, pregunta)
+        fila = next(f for f in archivos_del_ejemplo()[CONTRATOS].split("\n") if f.startswith("| Reintentos |"))
+        self.assert_error(cambiado(CONTRATOS, f"{fila}\n", ""), CONTRATOS, pregunta)
+        self.assertNotIn(pregunta, lineas(cambiado(CONTRATOS, "| Agrupar |", "| Otra |"))[0])
+
+
 class LoQueNoCuentaTest(ConErrores):
+    def test_un_subtitulo_repetido_se_revisa_entero(self):
+        otra = f"### Desde las pantallas\n\n{filas('al actuar: borrar | muchas | — | —')}\n\n### A otros servicios"
+        self.assert_error(cambiado(F4, "### A otros servicios", otra), F4, "número")
+
+    def test_un_comentario_abierto_despues_de_la_seccion_no_la_oculta(self):
+        self.assert_valido(cambiado(F4, "## Seguridad propia\n", "## Seguridad propia\n\n<!-- nota\n"))
+
     def test_lo_escrito_en_codigo_o_en_un_comentario_no_decide(self):
         seccion = seccion_llamadas(archivos_del_ejemplo()[F4]).removeprefix("## Llamadas\n")
         for abre, cierra in (("<!--", "-->"), ("```text", "```")):

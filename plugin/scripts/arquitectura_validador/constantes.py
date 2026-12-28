@@ -405,7 +405,8 @@ COLUMNAS_SERVICIOS = ("Servicio", "Cuándo", "Cómo se agrupa", COLUMNA_A_LA_VEZ
 COLUMNA_TEMA = "Tema"
 COLUMNA_REGLA = "Regla"
 COLUMNAS_REGLAS = (COLUMNA_TEMA, COLUMNA_REGLA)
-TEMAS_DE_LLAMADAS = ("Agrupar", "Caché", "Reintentos", "Máximos")
+TEMA_REINTENTOS = "Reintentos"
+TEMAS_DE_LLAMADAS = ("Agrupar", "Caché", TEMA_REINTENTOS, "Máximos")
 
 MOMENTO_ABRIR = "al abrir"
 MOMENTO_ACTUAR = "al actuar"
@@ -425,23 +426,70 @@ ADORNOS_DE_CELDA = "`* "
 # Una llamada nombrada: `GET /api/pedidos`, `QUERY pedidos`.
 PATRON_LLAMADA = r"`([A-Z]+ [^`\s]+)`"
 # Lo que se escribe cuando aún no se decidió, incluida la plantilla `<...>` sin rellenar.
-PATRON_SIN_DECIDIR = (
-    r"(?i)^(?:<[^<>]*>|por (?:definir|decidir|confirmar|aclarar|determinar)|pendiente|no aplica|n/a|tbd)?"
-    r"[\s:.…?¿—–-]*$"
+_FIN_DE_FRASE = r"[\s:.…?¿—–-]*$"
+# Dejan la decisión abierta aunque sigan con más texto.
+_FORMULAS_ABIERTAS = (
+    r"(?:por|a|falta) (?:definir|decidir|confirmar|aclarar|determinar)",
+    r"pendiente (?:hasta|para|(?:de|por) \w+[aei]r(?:lo|la)?)(?!\w)",
+    r"se (?:definirá|decidirá|determinará|verá)(?!\w)",
+    r"(?:(?:aún|aun|todavía|todavia) )?no (?:lo sé|sé|se sabe)(?!\w)",
+    r"ya (?:veremos|se verá)(?!\w)",
+    r"(?-i:TODO)(?!\w)",
 )
+# Solo cuando son toda la respuesta: "Todo llega en una respuesta" o "Pendientes y enviados…" sí deciden.
+_FORMULAS_VACIAS = (
+    r"<[^<>]*>", "pendiente", "todo", "no aplica", "n/a", "tbd", r"no (?:lo )?se",
+    r"(?:cuando|como|según|si) (?:convenga|se pueda|haga falta|hace falta|sea (?:posible|necesario))",
+)
+PATRON_SIN_DECIDIR = f"(?i)^(?:{'|'.join(_FORMULAS_ABIERTAS)}|(?:{'|'.join(_FORMULAS_VACIAS)})?{_FIN_DE_FRASE})"
 PATRON_RAZON_NO_APLICA = r"(?i)^no aplica\s*:(.*)$"
 PATRON_MOTIVO = r"(?i)(?<!\w)motivo\s*:([^.;]*)"
 PATRON_PARADA = r"(?i)(?<!\w)para\s*:([^.;]*)"
-PATRON_INTERVALO = r"(?i)(?<!\w)cada\s*:\s*[1-9][0-9]{0,5}\s*(?:segundo|minuto|hora)s?(?!\w)"
-# Su sí a la arquitectura completa: algo escrito después de la pregunta que no sea una negativa.
-PATRON_SI_A_TODO = r"(?i)apruebas la arquitectura completa[^\w¿]*(?!(?:no|todavía|aún|aun)(?!\w))\w"
+PATRON_INTERVALO = (
+    r"(?i)(?<!\w)cada\s*:\s*(?!0+(?:[.,]0+)?(?![\d.,]))[0-9]{1,6}(?:[.,][0-9]{1,3})?\s*"
+    r"(?:s|seg|segundos?|min|minutos?|h|horas?|d[ií]as?)(?!\w)"
+)
+
+# Su sí a la arquitectura completa. `alcance` guarda lo que la pregunta deje fuera ("completa salvo F-003").
+PATRON_PREGUNTA_FINAL = (
+    r"(?i)(?:aprueb(?:a|as)\s+(?:usted\s+)?(?:toda\s+)?la\s+arquitectura"
+    r"(?:\s+completa(?P<alcance>[^?¿:\n]{0,60}))?\s*[?:]"
+    r"|aprobaci[oó]n\s+final\s*:)"
+)
+PATRON_TITULO_O_VINETA = r"(?:[-*+]|\d{1,9}[.)])\s|[|#]"
+PATRON_SIN_SANGRIA = r"\S"
+PATRON_RESPUESTA_EN_OTRA_LINEA = r"[^\w\n]*\n\S"
+# "No tengo cambios" no es un no.
+PATRON_NO_INOFENSIVO = (
+    r"(?i)(?<!\w)(?:no (?:tengo|hay|veo|quiero|necesito)|sin)(?: (?:más|mas|ningún|ninguna))?"
+    r" (?:cambios?|dudas?|comentarios?|objeci[oó]n(?:es)?)(?!\w)"
+)
+# Un `si` sin tilde seguido de otra palabra es una condición, salvo "si la apruebo".
+PATRON_SI = (
+    r"(?i)(?<!\w)(?:sí|si(?=\s*(?:[^\w\s]|$))|apruebo|aprobad[ao]|de acuerdo|ok|vale|dale|claro"
+    r"|adelante|perfecto|por supuesto|yes)(?!\w)"
+)
+PATRON_RESERVA = (
+    r"(?i)[¿?]|\[|(?<!\w)(?:no|nunca|todavía|todavia|aún|aun|pero|salvo|excepto|menos|falta\w*|pendiente\w*|esper\w*"
+    r"|cuando|mientras|hasta|antes|después|despues|luego|primero|mañana|por ahora|creo|quizás?|tal vez|solo|sólo"
+    r"|solamente|parte|aunque|siempre que|a condición|con (?:los |unos |el |un )?cambios?|quita\w*|cambia\w*|corrig\w*"
+    r"|ajust[ae]\w*|agrega\w*|añad\w*|déjame|dejame"
+    r"|sí a (?:la|el|lo|las|los)|si(?=\s+\w)(?!\s+(?:la\s+)?apruebo))(?!\w)"
+)
 
 DECIDE_ARQUITECTO = "lo decide el arquitecto"
+REINTENTO_DELICADO = "si se repite un cobro, un envío o un borrado, se le pregunta a la usuaria"
 MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"Llamadas\""
 ARREGLO_COMENTARIO_ABIERTO = "Ciérralo con --> o quítalo"
+REGLA_NUEVA = "La regla es nueva. "
 ARREGLO_SIN_LLAMADAS = (
-    "Añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+    REGLA_NUEVA + "Añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
     + " con el PRD, la UX y los Contratos"
+)
+ARREGLO_APROBADO_SIN_SU_SI = (
+    REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, en entrada.md falta esa pregunta con su sí, en "
+    "\"## Respuestas\": pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, añade \"## Llamadas\" "
+    "como dice la guía de documentos; " + DECIDE_ARQUITECTO
 )
 MOTIVO_SIN_PARTE = "En Llamadas falta \"### {parte}\""
 MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no dice sus llamadas ni por qué no aplica"
@@ -480,11 +528,14 @@ ARREGLO_SERVICIO_SIN_DECIDIR = "Llena esa celda; " + DECIDE_ARQUITECTO
 MOTIVO_A_LA_VEZ = "\"Máximo a la vez\" dice \"{valor}\" y debe ser un número desde 1"
 ARREGLO_A_LA_VEZ = "Escribe cuántas peticiones salen a la vez como mucho; " + DECIDE_ARQUITECTO
 MOTIVO_REINTENTOS = "\"Reintentos\" dice \"{valor}\" y debe ser un número de 0 a {maximo}"
-ARREGLO_REINTENTOS = "Repite como mucho {maximo} veces, en una sola capa, y solo lo que no hace daño repetir"
+ARREGLO_REINTENTOS = (
+    "Repite como mucho {maximo} veces, en una sola capa, y solo lo que no hace daño repetir; " + REINTENTO_DELICADO
+)
 MOTIVO_TEMA = "En Llamadas falta la regla de \"{tema}\""
 ARREGLO_TEMA = (
     "Añade su fila con la regla de todo el producto, aunque sea que no se usa y por qué; " + DECIDE_ARQUITECTO
 )
+ARREGLO_TEMA_REINTENTOS = f"{ARREGLO_TEMA}; {REINTENTO_DELICADO}"
 AVISO_SIN_LLAMADAS = (
     "AVISO: {documentos} no dicen sus llamadas en \"## Llamadas\". Esta arquitectura ya está aprobada y sigue siendo "
     "válida. Se deciden cuando ese documento se reabra"

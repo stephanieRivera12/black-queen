@@ -28,7 +28,7 @@ Si pide algo concreto sobre una arquitectura que ya existe ("revisemos ADR-002",
 | `rfc.md` o una ficha en `borrador`, o `## Respuestas` no tiene su sí a "¿Apruebas la arquitectura completa?" | Paso 11 |
 | Nada de lo anterior | Pregúntale qué quiere cambiar |
 
-Si lo que toca ya está escrito y solo falta su sí, muéstraselo sin relanzar al arquitecto. Pero si el puntero del paso 6 nombra esta carpeta con `"activo": true`, el arquitecto quedó a medias: antes relánzalo para que complete lo que falte.
+Si lo que toca ya está escrito y solo falta su sí, muéstraselo sin relanzar al arquitecto. Pero si el puntero del paso 6 nombra esta carpeta con `"activo": true`, el arquitecto quedó a medias: antes relánzalo para que complete lo que falte. Si el validador pide `Llamadas` en una arquitectura a medias, la regla es nueva: relánzalo en la fase **cambio** y dile a ella "Ahora también dejamos escrito cuántas veces pide datos cada pantalla, para que no se vuelva lenta cuando tengas muchos. Agrego esa parte y te la muestro; lo que ya decidiste no cambia". Si ella ya la había aprobado completa y no consta, haz otra vez la pregunta del paso 11.
 
 Para empezar de cero:
 

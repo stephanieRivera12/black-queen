@@ -40,6 +40,7 @@ Recorre cada ficha paso a paso contra su diagrama, sus contratos, el modelo de d
   - una llamada, o una consulta a la base, por cada fila: suele verse como una lista que trae solo identificadores y otra llamada con `{id}` para completar cada uno, aunque la tabla diga un número fijo;
   - los mismos datos pedidos dos veces, en una ficha o entre varias, o vueltos a pedir cuando la respuesta ya los traía;
   - reintentos en más de una capa (pantalla, servidor, proceso de envío, librería), sin espera que crezca y parte al azar, sin respetar `Retry-After`, o de algo que hace daño repetir;
+  - una regla sin decidir ("cuando convenga", "se verá al construir"), una caché que no dice cuánto dura o qué la renueva, más de 2 reintentos en `contratos.md`, o un trabajo grande sin límite de peticiones a la vez ni segundo plano;
   - un grupo sin máximo, una respuesta con datos que la pantalla no usa, o algo privado en una caché compartida;
   - una pantalla que pregunta cada cierto tiempo sin que nadie lo pidiera, o que no se detiene con la pestaña oculta;
   - un `Motivo:` que no explica por qué no se puede agrupar, una llamada que ningún `Contratos` define, o un servicio externo que la ficha usa y su tabla no nombra.

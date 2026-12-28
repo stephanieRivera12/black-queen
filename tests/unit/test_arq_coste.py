@@ -90,9 +90,11 @@ def casos():
     yield "destino de muchos segmentos", en_rfc, lambda n: f"[x]({'a/' * (n // 2)})", ACUMULACION
     yield "delimitadores sin pareja", en_flujo, en_una_linea("("), ACUMULACION
     yield "formas asimétricas sin cerrar", en_flujo, lambda n: "[" + "a>" * (n // 2), UNA_LINEA
-    for hostil in ("Cada:  ", "Para: ", "Motivo : ", "`GET /a", "`A", "<", "..", "<!--", "No aplica:"):
+    for hostil in ("Cada:  ", "Para: ", "Motivo : ", "`GET /a", "`A", "<", "..", "<!--", "No aplica:", "por ", "pendiente de ", "0", "Cada: 0"):
         yield f"{hostil} en el detalle de una llamada", en_una_llamada, en_una_linea(hostil), UNA_LINEA
     yield "muchas pantallas distintas", en_una_llamada, muchas_pantallas, ACUMULACION
+    for hostil in ("si ", "- ¿Apruebas la arquitectura completa? sí\n", "aprueba  ", "no tengo ", "falta"):
+        yield f"{hostil} en las respuestas", en_las_respuestas, en_una_linea(hostil), UNA_LINEA
     yield "respuestas sin cerrar", en_las_respuestas, en_una_linea("Apruebas la arquitectura completa ? "), UNA_LINEA
     comillas = lambda n: 'a["\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS
