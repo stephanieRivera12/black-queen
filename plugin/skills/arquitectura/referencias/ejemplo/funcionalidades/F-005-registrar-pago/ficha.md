@@ -49,6 +49,8 @@ El negocio marca un recordatorio como pagado. Los avisos que faltaban a ese clie
 | Cliente | Lee de quién es el recordatorio |
 | Recordatorio | Marca pagado el elegido. Anota el pago registrado en los del cliente que ya existen. Cancela los programados |
 
+El día de la marca se registra para medir, como dice el [RFC](../../rfc.md#medición).
+
 ## Contratos
 
 `POST /api/recordatorios/{id}/pago` sigue las [convenciones](../../contratos.md).
@@ -78,6 +80,10 @@ No aplica: registrar un pago solo usa la base de datos.
 ## Listas
 
 No aplica: solo cambia filas de la lista, que es de la ficha de ver el estado.
+
+## Vencimientos
+
+No aplica: un pago marcado no caduca.
 
 ## Seguridad propia
 

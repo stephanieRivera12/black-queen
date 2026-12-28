@@ -10,19 +10,21 @@ from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
 from arquitectura_validador.constantes import (
     AQF_04, AQR_06, ARREGLO_A_LA_VEZ, ARREGLO_CANTIDAD, ARREGLO_CUALES, ARREGLO_MOMENTO, ARREGLO_MOMENTO_REPETIDO,
     ARREGLO_PANTALLA_AJENA, ARREGLO_PRESUPUESTO, ARREGLO_REINTENTOS, ARREGLO_SERVICIO_SIN_DECIDIR,
-    ARREGLO_SIN_MOMENTO, ARREGLO_SONDEO, ARREGLO_TEMA, ARREGLO_TEMA_REINTENTOS, A_LA_VEZ_MINIMO, COLUMNAS_PANTALLAS,
-    COLUMNAS_SERVICIOS, COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS, HAY_PANTALLAS, LLAMADAS_AL_ABRIR_SIN_MOTIVO, MOMENTOS,
-    MOMENTO_ABRIR, MOMENTO_QUIETA, MOTIVO_A_LA_VEZ, MOTIVO_CANTIDAD, MOTIVO_CUALES, MOTIVO_MOMENTO,
+    ARREGLO_SIN_MOMENTO, ARREGLO_SIN_TIEMPO_LIMITE, ARREGLO_SONDEO, ARREGLO_TEMA, ARREGLO_TEMA_REINTENTOS,
+    ARREGLO_TIEMPO_LIMITE, A_LA_VEZ_MINIMO, COLUMNAS_PANTALLAS, COLUMNAS_SERVICIOS, COLUMNAS_SERVICIOS_ANTERIORES,
+    COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS, COLUMNA_TIEMPO_LIMITE, HAY_PANTALLAS, LLAMADAS_AL_ABRIR_SIN_MOTIVO,
+    MOMENTOS, MOMENTO_ABRIR, MOMENTO_QUIETA, MOTIVO_A_LA_VEZ, MOTIVO_CANTIDAD, MOTIVO_CUALES, MOTIVO_MOMENTO,
     MOTIVO_MOMENTO_REPETIDO, MOTIVO_PANTALLA_AJENA, MOTIVO_PRESUPUESTO, MOTIVO_REINTENTOS,
-    MOTIVO_SERVICIO_SIN_DECIDIR, MOTIVO_SIN_INTERVALO, MOTIVO_SIN_MOMENTO, MOTIVO_SIN_PARADA, PARTE_PANTALLAS,
-    PARTE_SERVICIOS, PATRON_INTERVALO, PATRON_MOTIVO, PATRON_PARADA, REINTENTOS_MAXIMOS, SECCION_LLAMADAS,
-    SEPARADOR_NOMBRES, TEMAS_DE_LLAMADAS, TEMA_REINTENTOS,
+    MOTIVO_SERVICIO_SIN_DECIDIR, MOTIVO_SIN_INTERVALO, MOTIVO_SIN_MOMENTO, MOTIVO_SIN_PARADA,
+    MOTIVO_SIN_TIEMPO_LIMITE, MOTIVO_TIEMPO_LIMITE, PARTE_PANTALLAS, PARTE_SERVICIOS, PATRON_DURACION,
+    PATRON_INTERVALO, PATRON_MOTIVO, PATRON_PARADA, REINTENTOS_MAXIMOS, SECCION_LLAMADAS, SEPARADOR_NOMBRES,
+    TEMAS_DE_LLAMADAS, TEMA_REINTENTOS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
 from arquitectura_validador.dominio.lectura import seccion_de
 from arquitectura_validador.dominio.llamadas import LlamadasDePantalla, llamadas_de_pantallas, pantallas_de
 from arquitectura_validador.dominio.partes import decide, esta_pendiente, leer_parte, limpia, numero_de, parte_de
-from arquitectura_validador.dominio.reglas.exigencias import DocumentosExigidos
+from arquitectura_validador.dominio.reglas.exigencias import DocumentosExigidos, anteriores
 from arquitectura_validador.dominio.reglas.secciones import (
     Forma, Temas, defectos_de_forma, defectos_de_temas, errores_de, sin_parte,
 )
@@ -38,9 +40,10 @@ _ARREGLOS_DE_TEMA = tuple(
 
 
 def reglas_llamadas(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
+    previas = anteriores(documentos)
     return (
         *_de_contratos(documentos),
-        *(error for ficha in documentos.fichas for error in errores_de(ficha, AQF_04, _defectos_de_ficha(ficha))),
+        *(error for ficha in documentos.fichas for error in errores_de(ficha, AQF_04, _defectos_de_ficha(ficha, ficha.ruta in previas))),
         *_pantallas_pasadas(documentos.fichas),
     )
 
@@ -57,14 +60,14 @@ def _de_contratos(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
 # --- Cada ficha ---
 
 
-def _defectos_de_ficha(ficha: DocumentoArq) -> Iterator[Hallazgo]:
+def _defectos_de_ficha(ficha: DocumentoArq, es_anterior: bool) -> Iterator[Hallazgo]:
     seccion = seccion_de(ficha, SECCION_LLAMADAS)
     if seccion is None:
         return
     if not subsecciones(seccion) and leer_parte(seccion.linea, seccion.cuerpo).pendiente:
         return
     yield from _defectos_de_pantallas(ficha, seccion)
-    yield from _defectos_de_servicios(seccion)
+    yield from _defectos_de_servicios(seccion, es_anterior)
 
 
 def _defectos_de_parte(seccion: Seccion, forma: Forma) -> Iterator[Hallazgo]:
@@ -84,14 +87,18 @@ def _defectos_de_pantallas(ficha: DocumentoArq, seccion: Seccion) -> Iterator[Ha
     return iter((*de_filas, *_repetidas(filas), *_momentos_ausentes(filas, pantallas)))
 
 
-def _defectos_de_servicios(seccion: Seccion) -> Iterator[Hallazgo]:
-    de_forma = tuple(_defectos_de_parte(seccion, Forma(PARTE_SERVICIOS, COLUMNAS_SERVICIOS)))
+def _defectos_de_servicios(seccion: Seccion, es_anterior: bool) -> Iterator[Hallazgo]:
     parte = parte_de(seccion, PARTE_SERVICIOS)
+    sin_tiempo = parte is not None and any(t.encabezados == COLUMNAS_SERVICIOS_ANTERIORES for t in parte.tablas)
+    if sin_tiempo and not es_anterior:
+        return iter(((parte.linea, MOTIVO_SIN_TIEMPO_LIMITE, ARREGLO_SIN_TIEMPO_LIMITE),))
+    columnas = COLUMNAS_SERVICIOS_ANTERIORES if sin_tiempo else COLUMNAS_SERVICIOS
+    de_forma = tuple(_defectos_de_parte(seccion, Forma(PARTE_SERVICIOS, columnas)))
     if de_forma or parte is None:
         return iter(de_forma)
     return (
         hallazgo
-        for fila in parte.filas(COLUMNAS_SERVICIOS)
+        for fila in parte.filas(columnas)
         if not esta_pendiente(fila)
         for hallazgo in _defectos_de_servicio(fila)
     )
@@ -160,7 +167,11 @@ def _defectos_de_servicio(fila: FilaTabla) -> Iterator[Hallazgo]:
         if numero is None or not es_valido(numero):
             yield fila.linea, motivo.format(valor=citar(valor), maximo=REINTENTOS_MAXIMOS), arreglo.format(
                 maximo=REINTENTOS_MAXIMOS)
-    for columna in COLUMNAS_SERVICIOS:
+    # Una ficha anterior no tiene esta columna.
+    tiempo = limpia(fila.celdas.get(COLUMNA_TIEMPO_LIMITE, CADENA_VACIA))
+    if COLUMNA_TIEMPO_LIMITE in fila.celdas and re.fullmatch(PATRON_DURACION, tiempo) is None:
+        yield fila.linea, MOTIVO_TIEMPO_LIMITE.format(valor=citar(tiempo)), ARREGLO_TIEMPO_LIMITE
+    for columna in COLUMNAS_SERVICIOS_ANTERIORES:
         if columna not in (COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS) and not decide(fila.celdas[columna]):
             yield fila.linea, MOTIVO_SERVICIO_SIN_DECIDIR.format(columna=columna), ARREGLO_SERVICIO_SIN_DECIDIR
 

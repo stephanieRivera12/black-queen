@@ -7,8 +7,8 @@ from typing import Dict, FrozenSet, Iterator, Optional, Tuple
 
 from arquitectura_validador.constantes import (
     ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA, AVISO_REGLAS_NUEVAS,
-    FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, SECCIONES_DE_CONTRATOS,
-    SECCIONES_DE_SEGURIDAD, SECCIONES_NUEVAS_DE_FICHA, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
+    FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, SECCIONES_DEL_RFC,
+    SECCIONES_DE_CONTRATOS, SECCIONES_DE_SEGURIDAD, SECCIONES_NUEVAS_DE_FICHA, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
 )
 from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
@@ -16,6 +16,7 @@ from arquitectura_validador.dominio.lectura import id_de, seccion_de
 from arquitectura_validador.dominio.partes import leer_parte, linea_de_comentario_abierto
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CAMPO_ESTADO, ESTADO_APROBADO, LINEA_INICIAL
+from prd_validador.dominio.tipos import Documento
 from ux_validador.dominio.errores import citar
 from ux_validador.dominio.listas import ListaQueCrece
 
@@ -28,6 +29,8 @@ class DocumentosExigidos:
     contratos: Optional[DocumentoArq]
     seguridad: Optional[DocumentoArq]
     fichas: Tuple[DocumentoArq, ...]
+    # None sin PRD, o si no se puede leer.
+    prd: Optional[Documento]
     sin_interfaz: bool
     # Las que declara la UX; None si no se puede saber.
     listas: Optional[Tuple[ListaQueCrece, ...]]
@@ -84,14 +87,15 @@ def _toleradas(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
 
 
 def _exigencias(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
-    contratos, seguridad = documentos.contratos, documentos.seguridad
+    rfc, contratos, seguridad = documentos.rfc, documentos.contratos, documentos.seguridad
     generales = (
-        (contratos, SECCIONES_DE_CONTRATOS, contratos and _debe_decidir(contratos, documentos.sin_interfaz)),
         # De un archivo vacío ya se informó.
+        (rfc, SECCIONES_DEL_RFC, rfc and rfc.escritas),
+        (contratos, SECCIONES_DE_CONTRATOS, contratos and _debe_decidir(contratos, documentos.sin_interfaz)),
         (seguridad, SECCIONES_DE_SEGURIDAD, seguridad and seguridad.escritas),
     )
     return (
-        *(Exigencia(doc, documentos.rfc, s, codigo) for doc, propias, debe in generales if debe for s, codigo in propias),
+        *(Exigencia(doc, rfc, s, codigo) for doc, propias, debe in generales if debe for s, codigo in propias),
         *(Exigencia(ficha, ficha, s, codigo) for ficha in documentos.fichas for s, codigo in SECCIONES_NUEVAS_DE_FICHA),
     )
 

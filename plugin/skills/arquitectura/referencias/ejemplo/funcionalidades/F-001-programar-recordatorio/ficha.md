@@ -96,6 +96,10 @@ No aplica: programar solo usa la base de datos.
 
 No aplica: la búsqueda de clientes trae pocos y no sigue, y la lista de recordatorios es de la ficha de ver el estado.
 
+## Vencimientos
+
+No aplica: lo que se guarda aquí no caduca. Lo que pasa con un aviso vencido está en la ficha del envío.
+
 ## Seguridad propia
 
 | Abuso | Control |

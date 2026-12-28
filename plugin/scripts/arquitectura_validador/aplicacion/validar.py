@@ -25,6 +25,7 @@ from arquitectura_validador.dominio.reglas.exigencias import (
     DocumentosExigidos, avisos_de_exigencias, reglas_exigencias,
 )
 from arquitectura_validador.dominio.reglas.fichas import Contexto, reglas_cobertura_arq, reglas_fichas
+from arquitectura_validador.dominio.reglas.funcionamiento import reglas_funcionamiento
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
 from arquitectura_validador.dominio.reglas.llamadas import reglas_llamadas
 from arquitectura_validador.dominio.reglas.listas import reglas_listas
@@ -133,7 +134,7 @@ def _errores_de_fichas(revision: _Revision) -> Errores:
 
 
 def _errores_de_lo_exigido(documentos: DocumentosExigidos) -> Errores:
-    reglas = (reglas_exigencias, reglas_llamadas, reglas_listas, reglas_seguridad)
+    reglas = (reglas_exigencias, reglas_llamadas, reglas_listas, reglas_seguridad, reglas_funcionamiento)
     return tuple(error for regla in reglas for error in regla(documentos))
 
 
@@ -145,6 +146,7 @@ def _exigidos(revision: _Revision) -> DocumentosExigidos:
         contratos=documentos.get(Path(ARCHIVO_CONTRATOS)),
         seguridad=documentos.get(Path(ARCHIVO_SEGURIDAD)),
         fichas=() if revision.fase is FaseArquitectura.GENERAL else revision.carpeta.fichas,
+        prd=revision.requisitos.prd,
         # Sin entrada legible no se puede juzgar.
         sin_interfaz=entrada is None or entrada.ux is None,
         listas=_listas_de_la_ux(revision),

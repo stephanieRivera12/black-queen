@@ -10,6 +10,7 @@ Cada cosa se escribe en un solo sitio y los demás la enlazan. Si vale para todo
 | Contratos | `contratos.md`: formato de errores, fechas y versiones | Sus endpoints o eventos, con sus errores |
 | Llamadas | `contratos.md`: reglas de agrupar, caché, reintentos y máximos | Qué llama cada pantalla y cada servicio, y cuántas veces |
 | Listas | `contratos.md`: tamaños y reglas de toda lista que crece | Qué lista crece, su orden, sus filtros y cómo se pide más |
+| Funcionamiento | `rfc.md`: qué va en segundo plano, varias copias y cómo se mide cada `KPI-` | El tiempo límite de cada servicio y lo que vence |
 | Seguridad | `seguridad.md`: los 20 riesgos de OWASP, sesión, límites, permisos, secretos y registros | Los abusos de esta funcionalidad y su control |
 | Decisiones | ADR o una línea en el RFC | Los ADR que la afectan, en `adr` |
 
@@ -18,7 +19,13 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
 ## RFC
 
 - `Restricciones`: las `RES-` del PRD, que son obligatorias, y las `RT-` de `entrada.md`.
+- `Funcionamiento` va después de `Infraestructura y despliegue`, con la tabla `Tema | Regla` y estos dos temas:
+  - **Segundo plano:** qué se hace sin que nadie espere, dónde queda lo pendiente para que un reinicio no lo pierda y qué pasa si un trabajo se repite. Si no hay nada, "No se usa" y por qué.
+  - **Varias copias:** qué comparten dos copias encendidas a la vez. La sesión, los límites, los archivos subidos y lo pendiente nunca viven en la memoria o el disco de una sola, y dos copias no hacen el mismo trabajo dos veces.
 - `Rendimiento y disponibilidad`: cada `NFR-` del PRD, con cómo se cumple y cómo se mide, con número.
+- `Medición` va después de `Observabilidad`, con la tabla `KPI | Dónde se mide | Qué se registra o por qué`. Cada `KPI-` del PRD tiene una fila; sin ninguno, `No aplica: <razón>`:
+  - `producto`: qué dato se guarda, en qué momento, y cómo sale de ahí el número. Con lo mínimo y sin datos personales que no hagan falta.
+  - `fuera`: por qué el producto no puede saberlo y con qué lo mide el PRD.
 - `Cimientos`: di cómo se cumple cada uno en este producto. Si la frase sirve para cualquier otro, no responde.
 - `Cómo crece`: lo primero que se quedaría corto, la medida que lo avisa y el paso siguiente. Siempre hay al menos una fila.
 - `Decisiones`: cada ADR con su enlace. De las demás, copia su `Resultado`.
@@ -114,7 +121,7 @@ Si la funcionalidad cobra, envía o borra, agrega qué pasa si se cae a mitad y 
 - Más de 6 al abrir una pantalla, sumando sus fichas, lleva en `Detalle` `Motivo: <por qué hacen falta>`. El 6 es un valor inicial propio de este plugin, no una norma externa.
 - Nadie espera que una pantalla se actualice sola si el PRD, la UX o `entrada.md` no lo dicen: entonces son 0 sin tocar nada, y va a `Supuestos` del RFC. Si hace falta, es mejor que el servidor avise: esa conexión cuenta al abrir. Si la pantalla pregunta, `Detalle` dice `Cada: <n> segundos` y `Para: <cuándo>`, y siempre se detiene con la pestaña oculta.
 
-`### A otros servicios` tiene una fila por servicio externo: cómo se agrupa, cuántas peticiones salen a la vez y cuántas veces se reintenta. Si el servicio no agrupa, el límite a la vez es lo que lo protege, y un trabajo grande sale en segundo plano. Los reintentos siguen la regla de `contratos.md`.
+`### A otros servicios` tiene una fila por servicio externo: cómo se agrupa, cuántas peticiones salen a la vez y cuántas veces se reintenta. Si el servicio no agrupa, el límite a la vez es lo que lo protege, y un trabajo grande sale en segundo plano. Los reintentos siguen la regla de `contratos.md`. `Tiempo límite` es lo que se espera la respuesta antes de cortar, con número y unidad: sin él, un servicio que no contesta deja esperando a todos.
 
 `Listas` va después de `Llamadas`. Lleva una fila por lista que la ficha trae, con las columnas `Lista | Orden | Desempate | Filtros | Forma | Continúa`, o `No aplica: <razón>`. Cada lista va en una sola ficha:
 
@@ -124,5 +131,7 @@ Si la funcionalidad cobra, envía o borra, agrega qué pasa si se cae a mitad y 
 - `Continúa` es `último visto` con `cargar-mas` y `automatico`, o `hasta la página N` con `paginas`.
 
 `Contratos` dice cómo se pide lo siguiente, y `Errores y casos frontera`, qué se ve si falla al pedir más y cuándo se acaba.
+
+`Vencimientos` va después de `Listas`, con la tabla `Qué vence | Cuándo | Qué pasa`, o `No aplica: <razón>`. Es lo que caduca con el tiempo en esta ficha: un enlace, una reserva sin pagar, un trabajo a medias. El tiempo límite de un servicio va en `Llamadas`, y la sesión, en `seguridad.md`.
 
 Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda que falta.

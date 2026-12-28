@@ -4,7 +4,6 @@ Si el control sirve para ese riesgo, lo juzga el revisor."""
 from __future__ import annotations
 
 import re
-from collections import Counter
 from typing import Iterator, Tuple
 
 from arquitectura_validador.constantes import (
@@ -19,7 +18,7 @@ from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo
 from arquitectura_validador.dominio.partes import decide, esta_pendiente, limpia
 from arquitectura_validador.dominio.reglas.exigencias import DocumentosExigidos
 from arquitectura_validador.dominio.reglas.secciones import (
-    Forma, TablaLeida, Temas, defectos_de_temas, errores_de, leer_tabla,
+    Forma, TablaLeida, Temas, defectos_de_temas, errores_de, ids_nombrados, leer_tabla,
 )
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.dominio.markdown import FilaTabla
@@ -47,11 +46,7 @@ def _defectos_de_riesgos(seguridad: DocumentoArq) -> Iterator[Hallazgo]:
 
 
 def _defectos_de_ids(tabla: TablaLeida) -> Iterator[Hallazgo]:
-    nombrados = tuple(
-        (identificador, fila.linea)
-        for fila in tabla.filas for identificador in re.findall(PATRON_ID_RIESGO, fila.celdas[COLUMNA_RIESGO])
-    )
-    veces, lineas = Counter(identificador for identificador, _ in nombrados), dict(nombrados)
+    lineas, veces = ids_nombrados(tabla, COLUMNA_RIESGO, PATRON_ID_RIESGO)
     for identificador, linea in lineas.items():
         if identificador not in RIESGOS_OWASP:
             yield linea, MOTIVO_RIESGO_INEXISTENTE.format(id=identificador), ARREGLO_RIESGO_INEXISTENTE

@@ -42,6 +42,13 @@ Una plataforma administrada corre la web y el proceso de envío como dos proceso
 
 Las migraciones se aplican antes de arrancar la versión nueva. Las copias de seguridad se guardan menos de 30 días y se prueban restaurándolas.
 
+## Funcionamiento
+
+| Tema | Regla |
+|---|---|
+| Segundo plano | El envío de recordatorios: ninguna pantalla espera a WhatsApp. Lo pendiente vive en la tabla de recordatorios, así que un reinicio no lo pierde, y repetir un trabajo no manda dos mensajes |
+| Varias copias | La web y el envío pueden correr con más de una. La sesión, los límites y lo pendiente están en PostgreSQL, y nada importante en la memoria o el disco de una copia. Dos envíos nunca toman el mismo recordatorio |
+
 ## Rendimiento y disponibilidad
 
 | Requisito | Cómo se cumple | Cómo se mide |
@@ -58,6 +65,14 @@ Las migraciones se aplican antes de arrancar la versión nueva. Las copias de se
 Cada envío queda registrado con su identificador, su resultado y su hora, sin nombre ni teléfono.
 
 Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes que fallan (máximo 5 %) y clientes que piden no recibir más (máximo 3 %). Si el proceso de envío se detiene, se avisa a quien mantiene el producto.
+
+## Medición
+
+| KPI | Dónde se mide | Qué se registra o por qué |
+|---|---|---|
+| KPI-001 | producto | Al marcar un pago, el día y el vencimiento de ese recordatorio, sin nombre ni monto. Está a tiempo si se marcó hasta el día del vencimiento |
+| KPI-002 | producto | Lo mismo que el anterior: los días entre el vencimiento y la marca |
+| KPI-003 | fuera | El PRD lo mide con una encuesta: el producto no sabe cuánto tiempo dedica el negocio a cobrar |
 
 ## Cimientos
 
@@ -116,9 +131,10 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - El cliente nuevo se registra en el mismo formulario del recordatorio.
 - Dos recordatorios programados iguales (cliente, monto y las dos fechas) son el mismo: no se guarda el segundo.
 - El reintento sale en la siguiente revisión, unos minutos después del fallo, con hasta 30 segundos más al azar. Si WhatsApp pide esperar, se espera.
-- Cada proceso pide a WhatsApp 5 mensajes a la vez como máximo.
+- Cada proceso pide a WhatsApp 5 mensajes a la vez como máximo y corta cada petición a los 10 segundos.
 - Un envío sin resultado se da por perdido a los cinco minutos. Lo revisa cada vuelta del proceso de envío.
 - El producto envía desde un solo número de WhatsApp. Por eso una baja vale para ese teléfono en todos los negocios que ya lo tienen. Un negocio que lo registre después debe confirmar la aceptación.
+- El producto no conoce el día real del pago: para medir usa el día en que el negocio lo marca. Esos registros se guardan un año.
 - El pago se marca sobre un recordatorio y cancela todos los programados del cliente.
 - La lista de recordatorios muestra primero la fecha de aviso más reciente y se actualiza al recargar. Sus tamaños son un punto de partida: se ajustan si tarda en abrir.
 - Sin conexión, la web avisa, conserva lo escrito y deja reintentar.

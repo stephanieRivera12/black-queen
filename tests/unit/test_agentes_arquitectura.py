@@ -93,6 +93,14 @@ REGLAS_DE_LISTAS = (
     "un campo que nunca se repite, como `id`", "`hasta la página N` con `paginas`", "Cada lista va en una sola ficha",
     "qué se ve si falla al pedir más y cuándo se acaba",
 )
+REGLAS_DE_FUNCIONAMIENTO = (
+    "`Funcionamiento` va después de `Infraestructura y despliegue`", "qué se hace sin que nadie espere",
+    "dónde queda lo pendiente para que un reinicio no lo pierda", "qué pasa si un trabajo se repite",
+    "nunca viven en la memoria o el disco de una sola", "dos copias no hacen el mismo trabajo dos veces",
+    "`KPI | Dónde se mide | Qué se registra o por qué`", "sin datos personales que no hagan falta",
+    "por qué el producto no puede saberlo y con qué lo mide el PRD", "antes de cortar, con número y unidad",
+    "`Qué vence | Cuándo | Qué pasa`", "El tiempo límite de un servicio va en `Llamadas`, y la sesión, en `seguridad.md`",
+)
 REGLAS_DE_SEGURIDAD = (
     "`Riesgo | ¿Aplica? | Por qué | Control`", "nombra los 20 una sola vez", "un producto pequeño necesita pocas filas",
     "\"Buenas prácticas\" no es un control", "A02, A03 y A10 aplican siempre", "de forma que se pueda probar",
@@ -218,6 +226,9 @@ class TestGuias(PruebaDeTextos):
     def test_documentos_trae_las_reglas_de_las_listas(self):
         self.assert_contiene(REGLAS_DE_LISTAS, guia(GUIA_DOCUMENTOS))
 
+    def test_documentos_trae_las_reglas_de_funcionamiento_y_medicion(self):
+        self.assert_contiene(REGLAS_DE_FUNCIONAMIENTO, guia(GUIA_DOCUMENTOS))
+
     def test_documentos_trae_las_reglas_de_seguridad_y_los_nombres_oficiales(self):
         self.assert_contiene(REGLAS_DE_SEGURIDAD, guia(GUIA_DOCUMENTOS))
         self.assert_contiene([f"| {i} | {nombre} |" for i, nombre in RIESGOS_OWASP.items()], guia(GUIA_DOCUMENTOS))
@@ -252,7 +263,7 @@ class TestEjemplo(unittest.TestCase):
     def test_las_reglas_de_llamadas_cuadran_con_la_ficha_que_envia_y_con_los_supuestos(self):
         contratos, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("contratos.md", "rfc.md"))
         envio = leer_ejemplo_arquitectura("funcionalidades/F-002-enviar-recordatorio/ficha.md")
-        self.assertRegex(envio, r"(?m)^\| WhatsApp \|.*\| 5 \| 1 \|$")
+        self.assertRegex(envio, r"(?m)^\| WhatsApp \|.*\| 5 \| 1 \| 10 segundos \|$")
         for frase in ("una sola capa, el proceso de envío, y una sola vez", "más hasta 30 segundos al azar",
                       "5 peticiones a la vez de cada proceso a WhatsApp"):
             self.assertIn(frase, contratos)

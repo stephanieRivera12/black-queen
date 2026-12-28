@@ -401,7 +401,10 @@ COLUMNA_DETALLE = "Detalle"
 COLUMNAS_PANTALLAS = (COLUMNA_PANTALLA, COLUMNA_MOMENTO, COLUMNA_LLAMADAS, COLUMNA_CUALES, COLUMNA_DETALLE)
 COLUMNA_A_LA_VEZ = "Máximo a la vez"
 COLUMNA_REINTENTOS = "Reintentos"
-COLUMNAS_SERVICIOS = ("Servicio", "Cuándo", "Cómo se agrupa", COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS)
+COLUMNA_TIEMPO_LIMITE = "Tiempo límite"
+# Las que había antes de pedir el tiempo límite: siguen valiendo en una ficha ya aprobada.
+COLUMNAS_SERVICIOS_ANTERIORES = ("Servicio", "Cuándo", "Cómo se agrupa", COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS)
+COLUMNAS_SERVICIOS = (*COLUMNAS_SERVICIOS_ANTERIORES, COLUMNA_TIEMPO_LIMITE)
 COLUMNA_TEMA = "Tema"
 COLUMNA_REGLA = "Regla"
 COLUMNAS_REGLAS = (COLUMNA_TEMA, COLUMNA_REGLA)
@@ -449,10 +452,10 @@ PATRON_SIN_DECIDIR = f"(?i)^\\(?(?:{'|'.join(_FORMULAS_ABIERTAS)}|(?:{'|'.join(_
 PATRON_RAZON_NO_APLICA = r"(?i)^no aplica\s*:(.*)$"
 PATRON_MOTIVO = r"(?i)(?<!\w)motivo\s*:([^.;]*)"
 PATRON_PARADA = r"(?i)(?<!\w)para\s*:([^.;]*)"
-PATRON_INTERVALO = (
-    r"(?i)(?<!\w)cada\s*:\s*(?!0+(?:[.,]0+)?(?![\d.,]))[0-9]{1,6}(?:[.,][0-9]{1,3})?\s*"
-    r"(?:s|seg|segundos?|min|minutos?|h|horas?|d[ií]as?)(?!\w)"
-)
+_CANTIDAD_POSITIVA = r"(?!0+(?:[.,]0+)?(?![\d.,]))[0-9]{1,6}(?:[.,][0-9]{1,3})?\s*"
+_UNIDADES = r"s|seg|segundos?|min|minutos?|h|horas?|d[ií]as?"
+PATRON_INTERVALO = rf"(?i)(?<!\w)cada\s*:\s*{_CANTIDAD_POSITIVA}(?:{_UNIDADES})(?!\w)"
+PATRON_DURACION = rf"(?i){_CANTIDAD_POSITIVA}(?:ms|milisegundos?|{_UNIDADES})\.?"
 
 # Su sí a la arquitectura completa, en `## Respuestas`: una viñeta, una fila o un párrafo que empieza por la pregunta.
 PATRON_ENTRE_APUNTES = r"\n(?=(?:[-*+]|\d{1,9}[.)])\s|[|#])|(?<=\n)\n(?=\S)"
@@ -535,6 +538,12 @@ MOTIVO_REINTENTOS = "\"Reintentos\" dice \"{valor}\" y debe ser un número de 0 
 ARREGLO_REINTENTOS = (
     "Repite como mucho {maximo} veces, en una sola capa, y solo lo que no hace daño repetir; " + REINTENTO_DELICADO
 )
+MOTIVO_SIN_TIEMPO_LIMITE = "\"A otros servicios\" no tiene la columna \"Tiempo límite\""
+ARREGLO_SIN_TIEMPO_LIMITE = (
+    REGLA_NUEVA + "Añádela al final, con lo que se espera a cada servicio antes de cortar; " + DECIDE_ARQUITECTO
+)
+MOTIVO_TIEMPO_LIMITE = "\"Tiempo límite\" dice \"{valor}\" y debe ser un tiempo, como 10 segundos"
+ARREGLO_TIEMPO_LIMITE = "Escribe cuánto se espera al servicio antes de cortar; " + DECIDE_ARQUITECTO
 MOTIVO_TEMA = "En {seccion} falta la regla de \"{tema}\""
 ARREGLO_TEMA = (
     "Añade su fila con la regla de todo el producto, aunque sea que no se usa y por qué; " + DECIDE_ARQUITECTO
@@ -665,6 +674,37 @@ MOTIVO_RIESGO_SIN_DECIDIR = "Falta decidir \"{columna}\" de un riesgo"
 ARREGLO_RIESGO_SIN_RAZON = "Di qué tiene o qué no tiene este producto para que aplique o no; " + DECIDE_ARQUITECTO
 ARREGLO_RIESGO_SIN_CONTROL = "Un riesgo que aplica dice con qué se controla aquí; " + DECIDE_ARQUITECTO
 
+# --- Funcionamiento y medición --------------------------------------------------------------------
+
+SECCION_FUNCIONAMIENTO = "Funcionamiento"
+TEMAS_DE_FUNCIONAMIENTO = ("Segundo plano", "Varias copias")
+SECCION_MEDICION = "Medición"
+PREFIJO_KPI = "KPI"
+COLUMNA_KPI = "KPI"
+COLUMNA_DONDE = "Dónde se mide"
+COLUMNA_QUE_SE_REGISTRA = "Qué se registra o por qué"
+COLUMNAS_MEDICION = (COLUMNA_KPI, COLUMNA_DONDE, COLUMNA_QUE_SE_REGISTRA)
+PATRON_ID_KPI = r"(?<![\w-])KPI-\d{1,6}(?![\w-])"
+PATRON_DONDE = r"(?i)producto|fuera"
+SECCION_VENCIMIENTOS = "Vencimientos"
+COLUMNAS_VENCIMIENTOS = ("Qué vence", "Cuándo", "Qué pasa")
+
+HAY_KPI = "el PRD tiene KPI"
+MOTIVO_KPI_AUSENTE = "En Medición no se dice cómo se mide {id}"
+ARREGLO_KPI_AUSENTE = (
+    "Añade su fila con lo que registra el producto, o \"fuera\" y por qué no puede medirlo; " + DECIDE_ARQUITECTO
+)
+MOTIVO_KPI_INEXISTENTE = "{id} no está en el PRD"
+ARREGLO_KPI_INEXISTENTE = "Usa un KPI del PRD; si falta uno, lo decide la usuaria en el PRD"
+MOTIVO_KPI_REPETIDO = "{id} está repetido en Medición"
+ARREGLO_KPI_REPETIDO = "Déjalo en una sola fila"
+MOTIVO_DONDE = "\"Dónde se mide\" dice \"{valor}\" y debe ser producto o fuera"
+ARREGLO_DONDE = "Elige uno; si el producto no puede registrarlo, es fuera; " + DECIDE_ARQUITECTO
+MOTIVO_KPI_SIN_DETALLE = "Falta decidir \"Qué se registra o por qué\" de {id}"
+ARREGLO_KPI_SIN_DETALLE = "Di qué dato se guarda y cuándo, o por qué se mide fuera; " + DECIDE_ARQUITECTO
+MOTIVO_VENCIMIENTO_SIN_DECIDIR = "Falta decidir \"{columna}\" en Vencimientos"
+ARREGLO_VENCIMIENTO_SIN_DECIDIR = "Llena esa celda; lo que ve la persona sale del PRD, y lo demás " + DECIDE_ARQUITECTO
+
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"
 AQE_03 = "AQE-03"
@@ -679,6 +719,7 @@ AQR_04 = "AQR-04"
 AQR_05 = "AQR-05"
 AQR_06 = "AQR-06"
 AQR_07 = "AQR-07"
+AQR_08 = "AQR-08"
 AQF_01 = "AQF-01"
 AQF_02 = "AQF-02"
 AQF_03 = "AQF-03"
@@ -692,7 +733,8 @@ AQX_01 = "AQX-01"
 # Lo que se exige desde una regla posterior a las primeras arquitecturas: (sección, código si falta).
 SECCIONES_DE_CONTRATOS = ((SECCION_LLAMADAS, AQR_06), (SECCION_LISTAS, AQR_06))
 SECCIONES_DE_SEGURIDAD = ((SECCION_RIESGOS, AQR_07), (SECCION_CONTROLES, AQR_07))
-SECCIONES_NUEVAS_DE_FICHA = ((SECCION_LLAMADAS, AQF_04), (SECCION_LISTAS, AQF_05))
+SECCIONES_DEL_RFC = ((SECCION_FUNCIONAMIENTO, AQR_08), (SECCION_MEDICION, AQR_08))
+SECCIONES_NUEVAS_DE_FICHA = ((SECCION_LLAMADAS, AQF_04), (SECCION_LISTAS, AQF_05), (SECCION_VENCIMIENTOS, AQF_05))
 
 _LIBRE = ("{motivo}", "{arreglo}")
 
@@ -716,6 +758,7 @@ MENSAJES_ARQUITECTURA = {
     AQR_05: _LIBRE,
     AQR_06: _LIBRE,
     AQR_07: _LIBRE,
+    AQR_08: _LIBRE,
     AQF_01: _LIBRE,
     AQF_02: ("{id} no tiene ninguna funcionalidad que lo cubra",
              "Añade {id} a cubre en la ficha que lo resuelve, o crea esa ficha"),

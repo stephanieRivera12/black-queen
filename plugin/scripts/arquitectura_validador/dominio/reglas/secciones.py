@@ -1,6 +1,8 @@
 """Lo que comparten las secciones que se deciden con una tabla: su forma y sus temas."""
 from __future__ import annotations
 
+import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Iterator, Mapping, Optional, Tuple
 
@@ -86,6 +88,14 @@ class Temas:
     @property
     def forma(self) -> Forma:
         return Forma(self.seccion, COLUMNAS_REGLAS, self.exigida_por)
+
+
+def ids_nombrados(tabla: TablaLeida, columna: str, patron: str) -> Tuple[Mapping[str, int], Mapping[str, int]]:
+    """Dónde aparece por última vez cada id de una columna, y cuántas veces."""
+    nombrados = tuple(
+        (identificador, fila.linea) for fila in tabla.filas for identificador in re.findall(patron, fila.celdas[columna])
+    )
+    return dict(nombrados), Counter(identificador for identificador, _ in nombrados)
 
 
 def reglas_por_tema(tabla: TablaLeida) -> Mapping[str, FilaTabla]:

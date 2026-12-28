@@ -3,7 +3,7 @@ import time
 import unittest
 
 from tests import contexto  # noqa: F401
-from tests.unit.test_arq_llamadas import F4
+from tests.unit.test_arq_llamadas import F2, F4
 from tests.unit.test_arq_listas import FILA as FILA_DE_LISTA
 from tests.unit.test_arq_aplicacion import F1, archivos_del_ejemplo, validar
 
@@ -29,6 +29,11 @@ SEGUNDOS_DE_LA_PUERTA = 30.0
 # Antes de fallar se repite y se toma el mejor tiempo: una pausa de la máquina no es coste.
 INTENTOS = 3
 
+FILA_DE_SERVICIO = (
+    "| WhatsApp | En cada revisión, por lo que ya toca enviar | No agrupa: su API recibe un mensaje por petición. "
+    "Sale en segundo plano, en el proceso de envío | 5 | 1 | 10 segundos |"
+)
+FILA_DE_KPI = "| KPI-002 | producto | Lo mismo que el anterior: los días entre el vencimiento y la marca |"
 FILA_DE_RIESGO = (
     "| A03: piezas de terceros con fallos | Sí | Usa paquetes de otros | Versiones fijas y revisión automática en cada cambio |"
 )
@@ -139,6 +144,10 @@ def casos():
         yield f"{hostil} en un tamaño", en_la_tabla_de("contratos.md", "| Tamaño máximo | 50 |", 1), en_una_linea(hostil), UNA_LINEA
     for columna, hostil in ((0, "A01 "), (0, "API"), (1, "sí"), (3, "ninguno "), (3, "no aplica")):
         yield f"{hostil} en un riesgo", en_la_tabla_de("seguridad.md", FILA_DE_RIESGO, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
+    for hostil in ("0", "9", "1,", "10 s ", "0,0 "):
+        yield f"{hostil} en un tiempo límite", en_la_tabla_de(F2, FILA_DE_SERVICIO, 5), repetido_y_otra_cosa(hostil), UNA_LINEA
+    for columna, hostil in ((0, "KPI-"), (0, "KPI-001 "), (1, "producto "), (2, "por definir ")):
+        yield f"{hostil} en un KPI", en_la_tabla_de("rfc.md", FILA_DE_KPI, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "muchas listas", en_la_tabla_de(F4, FILA_DE_LISTA, 1), muchas_listas, ACUMULACION
     comillas = lambda n: 'a[\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS

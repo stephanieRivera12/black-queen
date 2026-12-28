@@ -30,6 +30,13 @@ El diagrama está en la [página de entrada](README.md#cómo-está-construido).
 
 Una plataforma administrada con la base incluida.
 
+## Funcionamiento
+
+| Tema | Regla |
+|---|---|
+| Segundo plano | No se usa: reservar responde en el momento y la pasarela avisa cuando cobra |
+| Varias copias | Turnos, sesiones y límites están en PostgreSQL, y nada en la memoria de una copia |
+
 ## Rendimiento y disponibilidad
 
 | Requisito | Cómo se cumple | Cómo se mide |
@@ -40,6 +47,12 @@ Una plataforma administrada con la base incluida.
 ## Observabilidad
 
 Cada reserva queda registrada con su identificador y su hora, sin nombres.
+
+## Medición
+
+| KPI | Dónde se mide | Qué se registra o por qué |
+|---|---|---|
+| KPI-001 | fuera | El PRD lo mide con el registro de la administración |
 
 ## Cimientos
 

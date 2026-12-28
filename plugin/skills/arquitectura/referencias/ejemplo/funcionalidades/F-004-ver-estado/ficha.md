@@ -88,6 +88,10 @@ No aplica: solo lee la base de datos.
 |---|---|---|---|---|---|
 | L-001 | `enviar_el`, lo más reciente primero | `id` | Ninguno | cargar-mas | último visto |
 
+## Vencimientos
+
+No aplica: la lista solo lee y su marca para seguir no caduca.
+
 ## Seguridad propia
 
 | Abuso | Control |
