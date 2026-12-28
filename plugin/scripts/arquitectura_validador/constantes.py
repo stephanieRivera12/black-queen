@@ -473,9 +473,11 @@ _ACOMPANA_AL_SI = (
     r"\d{4} \d{2} \d{2}", r"\d{1,2} \d{1,2} \d{4}",
 )
 # La respuesta entera son fórmulas conocidas y al menos una dice que sí. Con cualquier otra cosa se vuelve a preguntar.
+# El tope evita que un texto repetido, como "apruebo todo está bien", se pueda partir de miles de maneras.
+_HASTA_CINCO = "{0,5}"
 PATRON_SI = (
-    f"(?:(?:{'|'.join(_ACOMPANA_AL_SI)}) )*(?:{'|'.join(_DICE_QUE_SI)})"
-    f"(?: (?:{'|'.join((*_DICE_QUE_SI, *_ACOMPANA_AL_SI))}))*"
+    f"(?:(?:{'|'.join(_ACOMPANA_AL_SI)}) ){_HASTA_CINCO}(?:{'|'.join(_DICE_QUE_SI)})"
+    f"(?: (?:{'|'.join((*_DICE_QUE_SI, *_ACOMPANA_AL_SI))})){_HASTA_CINCO}"
 )
 
 DECIDE_ARQUITECTO = "lo decide el arquitecto"

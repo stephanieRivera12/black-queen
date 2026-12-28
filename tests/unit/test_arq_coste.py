@@ -31,6 +31,7 @@ INTENTOS = 3
 SECUENCIAS = ("*", "_", "`", "[", "(", "<", "<!--", "{", '"', "-")
 DETALLE_DE_LLAMADA = "La pantalla no se actualiza sola"
 CELDA_DE_DECISION = "| SQLite o MongoDB | ADR-002 |"
+SI_FINAL = '"Sí, la apruebo"'
 
 
 def en_una_linea(secuencia):
@@ -71,6 +72,17 @@ def en_las_respuestas(texto):
     return archivos
 
 
+def en_el_si_final(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["entrada.md"] = archivos["entrada.md"].replace(SI_FINAL, texto)
+    return archivos
+
+
+def repetido_y_otra_cosa(secuencia):
+    """Lo repetido encaja desde el principio y solo falla al final, que es cuando un patrón vuelve atrás."""
+    return lambda tamano: secuencia * (tamano // len(secuencia)) + "otra cosa"
+
+
 def en_mermaid(tipo, texto):
     return al_final_de(F1, f"```mermaid\n{tipo}\n{texto}\n```")
 
@@ -93,9 +105,10 @@ def casos():
     for hostil in ("Cada:  ", "Para: ", "Motivo : ", "`GET /a", "`A", "<", "..", "<!--", "No aplica:", "por ", "pendiente de ", "0", "Cada: 0"):
         yield f"{hostil} en el detalle de una llamada", en_una_llamada, en_una_linea(hostil), UNA_LINEA
     yield "muchas pantallas distintas", en_una_llamada, muchas_pantallas, ACUMULACION
-    for hostil in ("si ", "- ¿Apruebas la arquitectura completa? sí\n", "aprueba  ", "no tengo ", "falta",
-                   "no tengo cambios ", "apruebo todo bien ", "\n"):
+    for hostil in ("si ", "- ¿Apruebas la arquitectura completa? sí\n", "aprueba  ", "no tengo ", "falta", "\n"):
         yield f"{hostil} en las respuestas", en_las_respuestas, en_una_linea(hostil), UNA_LINEA
+    for hostil in ("si ", "no tengo cambios ", "apruebo todo bien ", "apruebo todo está bien "):
+        yield f"{hostil} en el sí final", en_el_si_final, repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "respuestas sin cerrar", en_las_respuestas, en_una_linea("Apruebas la arquitectura completa ? "), UNA_LINEA
     comillas = lambda n: 'a["\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS
