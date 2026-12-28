@@ -380,10 +380,15 @@ COLUMNA_FORMA = "Forma"
 COLUMNAS_LISTAS = (COLUMNA_ID_LISTA, "Lista", COLUMNA_PANTALLA, "Crece con", COLUMNA_FORMA, "Por qué")
 PATRON_ID_LISTA = r"L-\d{3}"
 PATRON_SIN_LISTAS = r"^Ninguna: *(?!<[^>]*>\s*$)\S"
-# Un comentario HTML o un bloque de código no declara nada. Sin cierre, llegan hasta el final.
-PATRON_NO_DECLARA = (
-    r"^ {0,3}(?P<cerca>`{3,}|~{3,})[^\n]*\n(?:.*?^ {0,3}(?P=cerca)[`~]*[ \t]*$|.*\Z)|<!--(?:.*?-->|.*\Z)"
+# Un comentario HTML o un bloque de código no declara nada. Bien cerrado, puede esconder la sección entera.
+# Dentro no puede abrirse otro igual: así algo que quedó sin cerrar no se une con lo que viene después.
+PATRON_BLOQUE_CERRADO = (
+    r"^ {0,3}(?P<cerca>`{3,}(?!`)|~{3,}(?!~))[^\n]*\n"
+    r"(?:(?!^ {0,3}(?P=cerca)[`~]*[^\s`~]).)*?^ {0,3}(?P=cerca)[`~]*[ \t]*$"
+    r"|<!--(?:(?!<!--).)*?-->"
 )
+# Sin cerrar, solo tapa lo que sigue dentro de la sección.
+PATRON_BLOQUE_SIN_CERRAR = r"(?:<!--|^ {0,3}(?:`{3}|~{3})).*\Z"
 PATRON_NO_ES_SALTO = r"[^\n]"
 LARGO_DE_CITA = 40
 MARCA_RECORTE = "…"

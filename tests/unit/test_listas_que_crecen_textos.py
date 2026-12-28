@@ -108,7 +108,9 @@ REGLAS_DEL_PASO = (
     "Si ninguna crece, no preguntas: escribes `Ninguna: <por qué>`, se lo dices en una línea y sigues.",
     "debe salir con 0. Si sale con 2, lo corriges tú y, si falta una decisión, se la preguntas: el diseñador no puede "
     "arreglarlo y gastaría sus 3 intentos.",
-    "Repites esta comprobación cada vez que cambies la tabla.",
+    "Con `--fase sistema` no avisa si la sección falta, así que confirma también que `entrada.md` tiene una línea que es "
+    "exactamente `## Listas que crecen`, sin nada más en el título. Si no está, no lo lanzas: la escribes o corriges.",
+    "Repites las dos comprobaciones cada vez que cambies la tabla.",
 )
 REGLAS_DEL_SKILL = (
     "con cinco apartados: Genérico de IA, Copia de marca, Alcance, Proyecto existente y Listas que crecen.",
@@ -261,6 +263,7 @@ class TestSkill(ConFrases):
         comando = f'validar_ux.py" docs/ux/<nombre> {OPCION_FASE} {FASE_SISTEMA}`'
         self.assertIn(comando, paso)
         self.assertLess(paso.index(comando), paso.index("black-queen:disenador-ux"))
+        self.assertLess(paso.index("exactamente `## Listas que crecen`"), paso.index("black-queen:disenador-ux"))
         self.assertLess(paso.index("escribe `## Listas que crecen`"), paso.index(comando))
 
 

@@ -117,6 +117,7 @@ class TestDeclaracion(unittest.TestCase):
         tabla = COLUMNAS + FILA
         for escondida in (
             f"<!--\n{tabla}-->\n", f"```markdown\n{tabla}```\n", f"~~~\n{tabla}~~~\n", f"<!-- sin cerrar\n{tabla}",
+            f"```\n{tabla}", f"~~~md\n{tabla}",
             "<!-- Ninguna: no hay. -->\n", "```\nNinguna: no hay.\n```\n",
         ):
             with self.subTest(escondida):
@@ -128,11 +129,35 @@ class TestDeclaracion(unittest.TestCase):
                 self.assertEqual(([lista.id for lista in declaracion.listas], errores), (["L-007"], ()))
                 self.assertEqual(declaracion.listas[0].linea, LINEA_PRIMERA_FILA + muestra.count("\n"))
 
+    def test_lo_que_quedo_sin_cerrar_antes_no_esconde_la_seccion(self):
+        muestra = f"```markdown\n{COLUMNAS}{FILA.replace('L-001', 'L-009')}```\n\n"
+        for suelto in ("<!-- falta cerrar", "Usa `<!--` en el pie", "```", "```html\n<p>", "~~~", "````\n```"):
+            for dentro in ("", muestra, "<!-- una nota -->\n\n"):
+                with self.subTest(suelto, dentro=dentro):
+                    texto = f"{CABECERA}{suelto}\n\n## Listas que crecen\n\n{dentro}{COLUMNAS}{FILA}"
+                    declaracion, errores = leer_listas(texto)
+                    self.assertEqual(([lista.id for lista in declaracion.listas], errores), (["L-001"], ()))
+                    self.assertEqual(texto.split("\n")[declaracion.listas[0].linea - 1] + "\n", FILA)
+
+    def test_una_seccion_entera_dentro_de_algo_bien_cerrado_no_decide_nada(self):
+        seccion = f"## Listas que crecen\n\n{COLUMNAS}{FILA}"
+        for abre, cierra in (("<!--", "-->"), ("```", "```"), ("~~~md", "~~~"), ("````markdown\n```js\n```", "````")):
+            with self.subTest(abre):
+                declaracion, errores = leer_listas(f"{CABECERA}\n{abre}\n{seccion}{cierra}\n")
+                self.assertEqual((declaracion.declarada, errores), (False, ()))
+
+    def test_una_nota_sin_cerrar_tras_el_motivo_no_borra_el_motivo(self):
+        self.assertEqual(motivos(entrada("Ninguna: son siete días. <!-- nota\n")), [])
+
     def test_miles_de_comentarios_sin_cerrar_no_cuelgan_la_puerta(self):
-        for relleno in ("x<!--" * 40_000, "```\n" * 40_001, "~~~a\n" * 40_000):
+        for relleno in (
+            "```a\n~~~b\n" * 20_000, "`" * 200_000, "<!--\n```\n" * 20_001,
+            "x<!--" * 40_000, "```\n" * 40_001, "~~~a\n" * 40_000,
+        ):
             with self.subTest(relleno[:5]):
                 inicio = time.perf_counter()
                 leer_listas(entrada(relleno))
+                leer_listas(f"{CABECERA}{relleno}\n## Listas que crecen\n\nNinguna: x\n")
                 self.assertLess(time.perf_counter() - inicio, SEGUNDOS_RAZONABLES)
 
     def test_una_seccion_entera_comentada_es_como_si_no_estuviera(self):

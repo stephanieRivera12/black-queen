@@ -134,6 +134,14 @@ class TestTablaAntesDeLanzarAlDisenador(ProyectoConListas):
         (linea,) = r.stdout.strip().splitlines()
         self.assertTrue(linea.startswith("UXE-05"), linea)
 
+    def test_sin_el_titulo_exacto_esta_fase_pasa_y_por_eso_el_skill_lo_confirma(self):
+        self.sin_aprobar()
+        self.editar("entrada.md", "## Listas que crecen", "## Listas que crecen (UX)")
+        self.assertEqual(self.validar_fase("sistema").returncode, 0)
+        r = self.pasar_la_puerta()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn('no tiene la sección "## Listas que crecen"', r.stderr)
+
     def test_una_fase_que_no_existe_no_valida(self):
         r = self.validar_fase("otra")
         self.assertNotEqual(r.returncode, 0)
@@ -187,6 +195,11 @@ class TestUxYaAprobadas(ProyectoConListas):
 
 
 class TestFronteraYSeguridad(ProyectoConListas):
+    def test_un_pedido_con_algo_sin_cerrar_no_esconde_la_decision(self):
+        self.sin_aprobar()
+        self.editar("entrada.md", "## Listas que crecen", "Texto pegado: <!-- y un bloque\n```\n\n## Listas que crecen")
+        self.assert_valido()
+
     def test_muchas_listas_y_solo_se_nombra_la_que_falla(self):
         filas = "".join(
             f"| L-{n:03d} | Lista {n} | inicio.html | cada uso | cargar-mas | lo reciente |\n" for n in range(1, 200))

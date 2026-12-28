@@ -3,21 +3,22 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterable, Mapping, Tuple
 
 from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.markdown import (
     FilaTabla, Tabla, normalizar_comparacion, parsear, secciones_tituladas, tablas,
 )
-from prd_validador.dominio.tipos import ErrorValidacion, Seccion
+from prd_validador.dominio.tipos import ErrorValidacion, Linea, Seccion
 from ux_validador.constantes import (
     ARREGLO_LISTA_CELDA_VACIA, ARREGLO_LISTA_FORMA_INVALIDA, ARREGLO_LISTA_ID_INVALIDO, ARREGLO_LISTA_ID_REPETIDO,
     ARREGLO_LISTAS_COLUMNAS, ARREGLO_LISTAS_CONTRADICTORIAS, ARREGLO_LISTAS_SIN_DECIDIR, COLUMNA_FORMA,
     COLUMNA_ID_LISTA, COLUMNA_PANTALLA, COLUMNAS_LISTAS, FORMAS_DE_PEDIR_MAS, MARCA_VALOR, MOTIVO_LISTA_CELDA_VACIA,
     MOTIVO_LISTA_FORMA_INVALIDA, MOTIVO_LISTA_ID_INVALIDO, MOTIVO_LISTA_ID_REPETIDO, MOTIVO_LISTAS_COLUMNAS,
-    MOTIVO_LISTAS_CONTRADICTORIAS, MOTIVO_LISTAS_SIN_DECIDIR, PATRON_ID_LISTA, PATRON_NO_DECLARA, PATRON_NO_ES_SALTO,
-    PATRON_SIN_LISTAS, SEPARADOR_COLUMNAS, SEPARADOR_CRLF, SEPARADOR_LF, SEPARADOR_LISTADO, TITULO_LISTAS, UXE_05,
+    MOTIVO_LISTAS_CONTRADICTORIAS, MOTIVO_LISTAS_SIN_DECIDIR, PATRON_BLOQUE_CERRADO, PATRON_BLOQUE_SIN_CERRAR,
+    PATRON_ID_LISTA, PATRON_NO_ES_SALTO, PATRON_SIN_LISTAS, SEPARADOR_COLUMNAS, SEPARADOR_CRLF, SEPARADOR_LF,
+    SEPARADOR_LISTADO, TITULO_LISTAS, UXE_05,
 )
 from ux_validador.dominio.errores import citar, error_ux
 from ux_validador.dominio.tipos import IdLista
@@ -42,19 +43,25 @@ class DeclaracionListas:
 
 
 def leer_listas(texto: str) -> Tuple[DeclaracionListas, Errores]:
-    documento = parsear(_sin_lo_que_no_declara(texto.replace(SEPARADOR_CRLF, SEPARADOR_LF)))
+    documento = parsear(_vaciar(PATRON_BLOQUE_CERRADO, texto.replace(SEPARADOR_CRLF, SEPARADOR_LF)))
     seccion = secciones_tituladas(documento.lineas).get(normalizar_comparacion(TITULO_LISTAS))
     if seccion is None:
         return DeclaracionListas(False), ()
+    seccion = replace(seccion, cuerpo=_sin_lo_que_quedo_abierto(seccion.cuerpo))
     halladas = tablas(seccion.cuerpo)
     filas = tuple(map(_sin_marcas, _filas(halladas)))
     errores = _errores(seccion, halladas, filas)
     return DeclaracionListas(True, tuple(map(_lista, _sanas(filas, errores))), not errores), errores
 
 
-def _sin_lo_que_no_declara(texto: str) -> str:
-    """Vacía comentarios y bloques de código sin mover las líneas."""
-    return re.sub(PATRON_NO_DECLARA, _en_blanco, texto, flags=re.DOTALL | re.MULTILINE)
+def _sin_lo_que_quedo_abierto(cuerpo: Tuple[Linea, ...]) -> Tuple[Linea, ...]:
+    textos = _vaciar(PATRON_BLOQUE_SIN_CERRAR, SEPARADOR_LF.join(linea.texto for linea in cuerpo)).split(SEPARADOR_LF)
+    return tuple(Linea(linea.numero, texto) for linea, texto in zip(cuerpo, textos))
+
+
+def _vaciar(patron: str, texto: str) -> str:
+    """Quita lo que coincide sin mover las líneas."""
+    return re.sub(patron, _en_blanco, texto, flags=re.DOTALL | re.MULTILINE)
 
 
 def _en_blanco(tramo: "re.Match[str]") -> str:
