@@ -15,6 +15,7 @@
     h1 { font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-line-height); letter-spacing: var(--type-heading-lg-letter-spacing); }
     h2 { font-size: var(--type-heading-md-size); line-height: var(--type-heading-md-line-height); }
     a { color: var(--color-primary); }
+    footer { padding: var(--space-md); border-top: 1px solid var(--color-hairline); }
     nav { display: flex; gap: var(--space-md); padding: var(--space-md); background: var(--color-surface-soft); border-bottom: 1px solid var(--color-hairline); }
     .card { background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: var(--radius-md);
       padding: var(--space-lg); box-shadow: var(--shadow-sm); margin-bottom: var(--space-md); }
@@ -37,7 +38,10 @@
     .alerta-aviso { background: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning); }
     .etiqueta { display: inline-block; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-pill);
       font-size: var(--type-caption-size); line-height: var(--type-caption-line-height); letter-spacing: var(--type-caption-letter-spacing); }
-    .lista { display: grid; gap: var(--space-md); grid-template-columns: 1fr; }
+    .lista { display: grid; gap: var(--space-md); grid-template-columns: 1fr; margin: 0 0 var(--space-md); padding: 0; list-style: none; }
+    .lista .card { margin: 0; }
+    h3 { margin: var(--space-xl) 0 var(--space-md); color: var(--color-ink); font-size: var(--type-body-md-size); line-height: var(--type-body-md-line-height); }
+    .hueco * { display: inline-block; background: var(--color-hairline); color: transparent; border-color: transparent; border-radius: var(--radius-sm); }
     @media (min-width: 1024px) {
       .lista { grid-template-columns: 1fr 1fr; }
       main { padding: var(--space-xxl) var(--space-lg); }
@@ -59,28 +63,109 @@
       <a class="btn" href="aviso.html">Programar recordatorio</a>
     </section>
 
-    <section>
-      <h2>Estado de los recordatorios</h2>
+    <section aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista">Estado de los recordatorios</h2>
       <p class="alerta alerta-exito">Recordatorio guardado para Marta Gil.</p>
-      <div class="lista">
-        <article class="card">
+      <ul class="lista">
+        <li class="card" id="recordatorio-marta">
+          <strong>Marta Gil</strong> <span class="etiqueta alerta">Programado</span>
+          <p class="ayuda">Vence el 20 de diciembre.</p>
+          <a class="btn btn-terciario" href="aviso.html">Ver el mensaje de Marta Gil</a>
+        </li>
+        <li class="card">
           <strong>Luis Pardo</strong> <span class="etiqueta alerta-exito">Enviado</span>
           <p class="ayuda">Vence el 20 de diciembre.</p>
           <a class="btn btn-terciario" href="aviso.html">Marcar como pagado</a>
-        </article>
-        <article class="card">
+        </li>
+        <li class="card">
           <strong>Ana Ruiz</strong> <span class="etiqueta alerta-error">No llegó</span>
           <p class="ayuda">El envío falló: llámale por teléfono.</p>
           <a class="btn btn-terciario" href="tel:+34600000000">Llamar</a>
-        </article>
-        <article class="card">
+        </li>
+        <li class="card">
           <strong>Pedro Sanz</strong> <span class="etiqueta alerta-aviso">No acepta mensajes</span>
           <p class="ayuda">No se le pueden programar recordatorios.</p>
-        </article>
+        </li>
+      </ul>
+      <a class="btn btn-terciario" href="#cargando-mas" data-lista="L-001" data-control="cargar-mas">Cargar más recordatorios</a>
+    </section>
+
+    <section aria-labelledby="titulo-estados">
+      <h2 id="titulo-estados">Los momentos de esta lista</h2>
+      <p class="ayuda">Esta parte solo existe en el prototipo: enseña cómo se ve la lista en cada momento. Al volver del mensaje de un cliente, la lista queda en ese mismo cliente.</p>
+
+      <h3>Mientras carga por primera vez</h3>
+      <div data-lista="L-001" data-estado="cargando">
+        <p role="status">Cargando recordatorios…</p>
+        <ul class="lista" aria-hidden="true">
+          <li class="card hueco">
+            <strong>Nombre del cliente</strong> <span class="etiqueta">Estado</span>
+            <p class="ayuda">Vence el 00 de diciembre.</p>
+            <span class="btn btn-terciario">Acción</span>
+          </li>
+          <li class="card hueco">
+            <strong>Nombre del cliente</strong> <span class="etiqueta">Estado</span>
+            <p class="ayuda">Vence el 00 de diciembre.</p>
+            <span class="btn btn-terciario">Acción</span>
+          </li>
+        </ul>
       </div>
-      <p class="card ayuda">Todavía no hay recordatorios. Programa el primero con el botón de arriba.</p>
-      <p class="card ayuda">Cargando recordatorios…</p>
+
+      <h3 id="cargando-mas">Mientras carga más</h3>
+      <div data-lista="L-001" data-estado="cargando-mas">
+        <ul class="lista">
+          <li class="card">
+            <strong>Luis Pardo</strong> <span class="etiqueta alerta-exito">Enviado</span>
+            <p class="ayuda">Vence el 20 de diciembre.</p>
+            <a class="btn btn-terciario" href="aviso.html">Marcar como pagado</a>
+          </li>
+        </ul>
+        <p role="status">Cargando más recordatorios…</p>
+        <ul class="lista" aria-hidden="true">
+          <li class="card hueco">
+            <strong>Nombre del cliente</strong> <span class="etiqueta">Estado</span>
+            <p class="ayuda">Vence el 00 de diciembre.</p>
+            <span class="btn btn-terciario">Acción</span>
+          </li>
+          <li class="card hueco">
+            <strong>Nombre del cliente</strong> <span class="etiqueta">Estado</span>
+            <p class="ayuda">Vence el 00 de diciembre.</p>
+            <span class="btn btn-terciario">Acción</span>
+          </li>
+        </ul>
+      </div>
+
+      <h3>Cuando todavía no hay nada</h3>
+      <div class="card" data-lista="L-001" data-estado="vacio">
+        <p>Todavía no hay recordatorios. Programa el primero en el formulario de arriba.</p>
+      </div>
+
+      <h3>Cuando falla al cargar más</h3>
+      <div data-lista="L-001" data-estado="fallo">
+        <ul class="lista">
+          <li class="card">
+            <strong>Luis Pardo</strong> <span class="etiqueta alerta-exito">Enviado</span>
+            <p class="ayuda">Vence el 20 de diciembre.</p>
+            <a class="btn btn-terciario" href="aviso.html">Marcar como pagado</a>
+          </li>
+        </ul>
+        <p class="alerta alerta-error" role="alert">No pudimos cargar más recordatorios. Los que ya ves siguen aquí.</p>
+        <a class="btn btn-terciario" href="#cargando-mas" data-lista="L-001" data-control="reintentar">Reintentar</a>
+      </div>
+
+      <h3>Cuando ya no hay más</h3>
+      <div data-lista="L-001" data-estado="fin">
+        <ul class="lista">
+          <li class="card">
+            <strong>Luis Pardo</strong> <span class="etiqueta alerta-exito">Enviado</span>
+            <p class="ayuda">Vence el 20 de diciembre.</p>
+            <a class="btn btn-terciario" href="aviso.html">Marcar como pagado</a>
+          </li>
+        </ul>
+        <p class="ayuda" role="status">Estos son todos los recordatorios.</p>
+      </div>
     </section>
   </main>
+  <footer><p class="ayuda">Taller Los Olivos</p></footer>
 </body>
 </html>

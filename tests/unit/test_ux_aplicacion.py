@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,6 +24,10 @@ ARCHIVOS_EJEMPLO = {
     ruta.relative_to(RUTA_EJEMPLOS_UX).as_posix(): ruta.read_text(encoding="utf-8")
     for ruta in RUTA_EJEMPLOS_UX.rglob("*") if ruta.is_file()
 }
+
+
+HTML_SIN_LISTAS = re.sub(
+    r' data-(?:lista|estado|control)="[^"]*"', "", ARCHIVOS_EJEMPLO["prototipo/inicio.html"])
 
 
 class LectorFalso:
@@ -198,6 +203,56 @@ class TestFaseSistema(unittest.TestCase):
         escritor = EscritorFalso()
         regenerar_y_validar(CARPETA, LecturaUx(LectorFalso(SIN_PROTOTIPO), leer_prd_del_ejemplo, FaseUx.SISTEMA), escritor)
         self.assertEqual(len(escritor.escrito), 1)
+
+
+SECCION_LISTAS = "\n## Listas que crecen\n\n"
+
+
+def con_listas(seccion):
+    """El ejemplo con otra sección de listas (o sin ella, con None)."""
+    antes = ARCHIVOS_EJEMPLO["entrada.md"].split("## Listas que crecen")[0].rstrip()
+    return {**ARCHIVOS_EJEMPLO, "entrada.md": antes + "\n" + ("" if seccion is None else SECCION_LISTAS + seccion)}
+
+
+class TestListasQueCrecen(unittest.TestCase):
+    def test_el_ejemplo_declara_su_lista_y_no_avisa(self):
+        self.assertIn("| L-001 |", ARCHIVOS_EJEMPLO["entrada.md"])
+        self.assertEqual(validar().avisos, ())
+
+    def test_una_ux_que_no_declara_sus_listas_es_valida_y_avisa_en_otra_linea(self):
+        viejo = {**con_listas(None), "prototipo/inicio.html": HTML_SIN_LISTAS}
+        resultado = validar(viejo)
+        self.assertEqual(codigos(resultado), [])
+        exito, aviso = formatear_ux(resultado)
+        self.assertEqual(exito, "OK: UX válida · 2 pantallas · 5/5 cubiertos")
+        self.assertTrue(aviso.startswith("AVISO: "))
+
+    def test_un_producto_sin_listas_que_crecen_no_lleva_nada_mas(self):
+        resultado = validar({**con_listas("Ninguna: solo hay siete días.\n"), "prototipo/inicio.html": HTML_SIN_LISTAS})
+        self.assertEqual((codigos(resultado), resultado.avisos), ([], ()))
+
+    def test_una_seccion_mal_escrita_es_uxe_05(self):
+        self.assertIn("UXE-05", codigos(validar(con_listas("Por ver.\n"))))
+
+    def test_quitar_un_estado_del_prototipo_es_uxp_09(self):
+        html = ARCHIVOS_EJEMPLO["prototipo/inicio.html"].replace('data-estado="fin"', "")
+        self.assertEqual(codigos(validar({**ARCHIVOS_EJEMPLO, "prototipo/inicio.html": html})), ["UXP-09"])
+
+    def test_el_indice_no_sirve_de_pantalla_de_una_lista(self):
+        entrada = ARCHIVOS_EJEMPLO["entrada.md"].replace("inicio.html", "index.html")
+        self.assertEqual(codigos(validar({**ARCHIVOS_EJEMPLO, "entrada.md": entrada})), ["UXP-09"])
+
+    def test_en_la_fase_sistema_se_revisa_la_tabla_pero_no_el_prototipo_ni_se_avisa(self):
+        for seccion, esperados in (("Por ver.\n", ["UXE-05"]), (None, [])):
+            with self.subTest(seccion):
+                entrada = con_listas(seccion)["entrada.md"]
+                resultado = validar_en(FaseUx.SISTEMA, {**SIN_PROTOTIPO, "entrada.md": entrada})
+                self.assertEqual((codigos(resultado), resultado.avisos), (esperados, ()))
+        self.assertEqual(codigos(validar_en(FaseUx.SISTEMA, SIN_PROTOTIPO)), [])
+
+    def test_con_errores_no_se_mezcla_el_aviso(self):
+        lineas = formatear_ux(validar({k: v for k, v in con_listas(None).items() if k != "tokens.css"}))
+        self.assertFalse([linea for linea in lineas if linea.startswith("AVISO")])
 
 
 class TestFormatear(unittest.TestCase):
