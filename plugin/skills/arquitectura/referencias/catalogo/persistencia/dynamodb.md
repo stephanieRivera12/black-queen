@@ -1,7 +1,7 @@
 ---
 nombre: DynamoDB
 grupo: persistencia
-revisado: 2026-12-23
+revisado: 2026-12-28
 ---
 
 ## En una frase
@@ -30,6 +30,7 @@ Base clave-valor y de documentos de AWS, sin servidores que administrar, diseña
 - `alojamiento/aws.md`.
 
 ## Errores comunes
+- Elegirla sin revisar en AWS Emulator las operaciones que se usarán, con los pasos de `guia-decisiones.md`.
 - Copiar el modelo de tablas de una base relacional.
 - Leer con consistencia eventual justo después de escribir y decidir con eso.
 - Recorrer la tabla entera para responder una consulta.
@@ -39,3 +40,4 @@ Base clave-valor y de documentos de AWS, sin servidores que administrar, diseña
 - AWS, DynamoDB transactions: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html (consultado el 2026-12-23)
 - AWS, DynamoDB read consistency: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html (consultado el 2026-12-23)
 - AWS, NoSQL design for DynamoDB: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-general-nosql-design.html (consultado el 2026-12-23)
+- AWS, Check a project with AWS Emulator: https://docs.aws.amazon.com/emulator/latest/userguide/check-project.html (consultado el 2026-12-28)

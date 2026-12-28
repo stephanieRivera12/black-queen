@@ -101,6 +101,12 @@ REGLAS_DE_FUNCIONAMIENTO = (
     "por qué el producto no puede saberlo y con qué lo mide el PRD", "antes de cortar, con número y unidad",
     "`Qué vence | Cuándo | Qué pasa`", "El tiempo límite de un servicio va en `Llamadas`, y la sesión, en `seguridad.md`",
 )
+REGLAS_DE_AWS = (
+    "antes de recomendar un servicio de AWS revisa si AWS Emulator, su emulador oficial, lo soporta",
+    "qué operaciones usará el producto, no solo el nombre del servicio", "con enlace y fecha",
+    "`sin confirmar`, nunca un sí", "el emulador no comprueba permisos ni sirve para medir carga",
+    "https://docs.aws.amazon.com/emulator/latest/userguide/check-project.html",
+)
 REGLAS_DE_SUPUESTOS = (
     "uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que todavía falta",
     "su línea empieza `- SUP-NNN:` y dice qué se hace mientras tanto y qué cambiaría si resulta falso",
@@ -233,6 +239,12 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_trae_las_reglas_de_funcionamiento_y_medicion(self):
         self.assert_contiene(REGLAS_DE_FUNCIONAMIENTO, guia(GUIA_DOCUMENTOS))
+
+    def test_un_servicio_de_aws_se_revisa_en_el_emulador_antes_de_elegirlo(self):
+        self.assert_contiene(REGLAS_DE_AWS, guia(GUIA_DECISIONES))
+        for ficha in ("alojamiento/aws.md", "persistencia/dynamodb.md"):
+            texto = (CARPETA_REFERENCIAS / "catalogo" / ficha).read_text(encoding="utf-8")
+            self.assert_contiene(("AWS Emulator", f"`{GUIA_DECISIONES}`"), texto)
 
     def test_documentos_dice_como_tratar_los_supuestos_del_prd(self):
         self.assert_contiene(REGLAS_DE_SUPUESTOS, guia(GUIA_DOCUMENTOS))

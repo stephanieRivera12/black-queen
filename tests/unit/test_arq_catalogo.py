@@ -16,6 +16,7 @@ GRUPOS = {
     "comunicacion": ("Comunicación", ("directa", "eventos-y-colas", "cqrs")),
     "lenguaje": ("Lenguaje y framework", (
         "nextjs", "node-api", "astro", "django", "fastapi", "spring", "dotnet", "go", "react-native", "flutter",
+        "react-vite", "vue", "svelte", "angular",
     )),
     "persistencia": ("Persistencia", (
         "postgresql", "mysql", "sqlite", "mongodb", "dynamodb", "redis", "busqueda-y-vectores",
