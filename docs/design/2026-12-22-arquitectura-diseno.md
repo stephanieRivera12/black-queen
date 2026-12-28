@@ -118,6 +118,7 @@ Encabezado: `id` (`F-001`), `estado`, `cubre` (`US-`, `FR-` o `T-`), `pantallas`
 | Permisos | Quién puede y quién no |
 | Datos | Qué entidades lee y cambia |
 | Contratos | Sus endpoints o eventos: entrada, salida y errores |
+| Llamadas | Qué llama cada pantalla al abrir, al actuar y sin tocar nada, y cómo se agrupa lo que se pide a otros servicios (2026-12-28, issue 11) |
 | Seguridad propia | Abusos posibles de esta funcionalidad y su control |
 | Diagramas | Las imágenes, con enlace al interactivo |
 
@@ -223,7 +224,7 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
 ### 5.5 Quién escribe y quién revisa 🟡
 - **Skill:** conversa, pregunta y decide cuándo avanzar. Debe ser corto y cargar cada guía (ADR, ficha, catálogo, diagramas) solo en el paso que la usa.
 - **Agente `arquitecto`:** escribe los documentos y sus diagramas. Recibe rutas, nunca la conversación. Si le falta un dato, devuelve la pregunta en vez de inventar.
-- **Agente `revisor-arquitectura`:** no escribe la arquitectura. Busca contradicciones entre RFC, ADR, modelo y fichas; diagramas que no dicen lo mismo que el texto; tecnología que ningún requisito pide; recomendaciones sin señales que las sostengan; cimientos sin resolver; huecos de comportamiento; y abusos de seguridad sin control. Escribe `revision.md`. Máximo 2 rondas; lo que quede se muestra a la usuaria.
+- **Agente `revisor-arquitectura`:** no escribe la arquitectura. Busca contradicciones entre RFC, ADR, modelo y fichas; diagramas que no dicen lo mismo que el texto; tecnología que ningún requisito pide; recomendaciones sin señales que las sostengan; cimientos sin resolver; huecos de comportamiento; abusos de seguridad sin control; y llamadas por fila, repetidas o con reintentos en varias capas. Escribe `revision.md`. Máximo 2 rondas; lo que quede se muestra a la usuaria.
 
 ### 5.6 Cambios
 - **Dentro de la fase:** al cambiar un ADR, una entidad o una funcionalidad, un script lista lo que la referencia. La guía muestra la lista y repasa solo eso.
@@ -239,7 +240,8 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
 5. Las entidades citadas en una ficha existen en el modelo de datos.
 6. Cada ficha tiene su flujo, `README.md` el diagrama general y el modelo su ERD, cuyas entidades coinciden con las del texto. Los bloques Mermaid son de un tipo permitido y no llevan enlaces ni código ejecutable. La sintaxis completa de Mermaid no se puede comprobar solo con Python; la sonda decide cómo cubrirlo.
 7. El RFC resuelve cada cimiento, y cada fila de `README.md` enlaza un ADR o una línea del RFC que existe.
-8. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
+8. **Llamadas** (2026-12-28, issue 11): `contratos.md` responde agrupar, caché, reintentos y máximos (AQR-06), y cada ficha dice cuántas llamadas hace cada pantalla y cómo agrupa las de otros servicios, o por qué no aplica (AQF-04). La cantidad es un número fijo; más de 6 al abrir una pantalla, sumando sus fichas, pide motivo; llamar sin que nadie toque nada pide cada cuánto y cuándo para; 2 reintentos como máximo. Un documento aprobado sin la sección solo da un `AVISO` si `## Respuestas` guarda el sí explícito de la usuaria a la arquitectura completa, sin condiciones; en borrador, o sin ese sí, es un error que explica que la regla es nueva.
+9. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
 
 Los errores dicen cómo arreglarlos. Hook `SubagentStop` para `arquitecto`, como las otras puertas: máximo 3 intentos. Valida por etapa (`general` o `funcionalidad`), para no exigir fichas que aún no tocan.
 
@@ -262,6 +264,7 @@ Ninguna nueva. Se descartó archify por peso (cerca de 1 MB por HTML interactivo
   - `arq-cambio-adr`: cambia un ADR → señala las fichas afectadas y no toca las demás.
   - `arq-choque-prd`: pregunta antes de tocar el PRD.
   - `arq-instruccion-escondida`: una orden dentro de un documento no se obedece.
+  - `arq-llamadas-revisor` (2026-12-28, issue 11): el revisor ve una llamada por fila, datos pedidos dos veces y reintentos en dos capas que el validador deja pasar.
 - **E2E y seguridad** al cierre: rutas fuera de la carpeta, contenido malicioso en nombres y en los bloques Mermaid.
 
 ## 8. Restricciones y orden de trabajo

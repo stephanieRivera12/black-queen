@@ -3,6 +3,7 @@ import time
 import unittest
 
 from tests import contexto  # noqa: F401
+from tests.unit.test_arq_llamadas import F4
 from tests.unit.test_arq_aplicacion import F1, archivos_del_ejemplo, validar
 
 # Tamaño mayor de cada caso, en caracteres; el menor es la cuarta parte. Lineal, el tiempo ronda 4 veces;
@@ -28,7 +29,9 @@ SEGUNDOS_DE_LA_PUERTA = 30.0
 INTENTOS = 3
 
 SECUENCIAS = ("*", "_", "`", "[", "(", "<", "<!--", "{", '"', "-")
+DETALLE_DE_LLAMADA = "La pantalla no se actualiza sola"
 CELDA_DE_DECISION = "| SQLite o MongoDB | ADR-002 |"
+SI_FINAL = '"Sí, la apruebo"'
 
 
 def en_una_linea(secuencia):
@@ -52,6 +55,34 @@ def en_la_tabla_del_readme(texto):
     return archivos
 
 
+def en_una_llamada(texto):
+    archivos = archivos_del_ejemplo()
+    archivos[F4] = archivos[F4].replace(DETALLE_DE_LLAMADA, texto)
+    return archivos
+
+
+def muchas_pantallas(tamano):
+    fila = "| p{n}.html | al abrir | 1 | `GET /{n}` | x"
+    return "x |\n" + " |\n".join(fila.format(n=n) for n in range(tamano // len(fila)))
+
+
+def en_las_respuestas(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["entrada.md"] = archivos["entrada.md"].replace("## Respuestas\n", f"## Respuestas\n\n{texto}\n")
+    return archivos
+
+
+def en_el_si_final(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["entrada.md"] = archivos["entrada.md"].replace(SI_FINAL, texto)
+    return archivos
+
+
+def repetido_y_otra_cosa(secuencia):
+    """Lo repetido encaja desde el principio y solo falla al final, que es cuando un patrón vuelve atrás."""
+    return lambda tamano: secuencia * (tamano // len(secuencia)) + "otra cosa"
+
+
 def en_mermaid(tipo, texto):
     return al_final_de(F1, f"```mermaid\n{tipo}\n{texto}\n```")
 
@@ -71,6 +102,14 @@ def casos():
     yield "destino de muchos segmentos", en_rfc, lambda n: f"[x]({'a/' * (n // 2)})", ACUMULACION
     yield "delimitadores sin pareja", en_flujo, en_una_linea("("), ACUMULACION
     yield "formas asimétricas sin cerrar", en_flujo, lambda n: "[" + "a>" * (n // 2), UNA_LINEA
+    for hostil in ("Cada:  ", "Para: ", "Motivo : ", "`GET /a", "`A", "<", "..", "<!--", "No aplica:", "por ", "pendiente de ", "0", "Cada: 0"):
+        yield f"{hostil} en el detalle de una llamada", en_una_llamada, en_una_linea(hostil), UNA_LINEA
+    yield "muchas pantallas distintas", en_una_llamada, muchas_pantallas, ACUMULACION
+    for hostil in ("si ", "- ¿Apruebas la arquitectura completa? sí\n", "aprueba  ", "no tengo ", "falta", "\n"):
+        yield f"{hostil} en las respuestas", en_las_respuestas, en_una_linea(hostil), UNA_LINEA
+    for hostil in ("si ", "no tengo cambios ", "apruebo todo bien ", "apruebo todo está bien "):
+        yield f"{hostil} en el sí final", en_el_si_final, repetido_y_otra_cosa(hostil), UNA_LINEA
+    yield "respuestas sin cerrar", en_las_respuestas, en_una_linea("Apruebas la arquitectura completa ? "), UNA_LINEA
     comillas = lambda n: 'a["\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS
     yield "flecha y espacios", en_flujo, lambda n: "a-->" + " " * n + "a", UNA_LINEA

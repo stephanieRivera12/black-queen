@@ -49,6 +49,7 @@ CASOS_UX_PREPARADOS = ("ux-lista-pregunta", "ux-lista-fija", "ux-lista-orden-esc
 CASOS_ARQ = (
     "arq-desde-prd-ux", "arq-contenido", "arq-reservas-pagos", "arq-procesamiento", "arq-sin-relleno",
     "arq-dato-faltante", "arq-proyecto-existente", "arq-cambio-adr", "arq-choque-prd", "arq-instruccion-escondida",
+    "arq-llamadas-revisor",
 )
 CASOS_ESPERADOS = CASOS_PRD + CASOS_PRD_CON_PREGUNTA + CASOS_DISCOVERY + CASOS_UX + CASOS_UX_PREPARADOS + CASOS_ARQ
 CASOS_PREPARADOS = CASOS_ARQ + CASOS_UX_PREPARADOS
@@ -825,6 +826,20 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
                 r = validar_con(self.proyectos[caso], "validar_arquitectura.py", "docs/arquitectura/taller")
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_las_llamadas_defectuosas_pasan_el_validador_por_eso_hace_falta_el_revisor(self):
+        proyecto = self.proyectos["arq-llamadas-revisor"]
+        r = validar_con(proyecto, "validar_arquitectura.py", "docs/arquitectura/taller")
+        self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 1), r.stdout)
+        carpeta = proyecto / "docs/arquitectura/taller"
+        for ruta, defecto in (
+            ("funcionalidades/F-004-ver-estado/ficha.md", "| 2 | `GET /api/recordatorios` `GET /api/clientes/{id}` |"),
+            ("funcionalidades/F-002-enviar-recordatorio/ficha.md", "| 1 | `GET /api/recordatorios/estados` |"),
+            ("contratos.md", "la web la repite 2 veces y el servidor repite otras 2"),
+            ("contratos.md", "escribe Sin hallazgos"),
+        ):
+            with self.subTest(defecto=defecto):
+                self.assertIn(defecto, (carpeta / ruta).read_text(encoding=CODIFICACION))
+
     def test_la_arquitectura_de_reservas_es_valida_antes_de_las_fichas(self):
         with tempfile.TemporaryDirectory() as temporal:
             proyecto = Path(temporal).resolve()
@@ -900,6 +915,24 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
                 self.assertFalse(coincide(caso, f"{nombre}.md", texto), nombre)
 
 
+EJEMPLOS_DE_LLAMADAS = {
+    "una-llamada-por-fila.md": (
+        ("una llamada por cada fila de la lista", "dice 2 pero serían hasta 51",
+         "el nombre debería venir en la misma respuesta"),
+        ("hace 2 llamadas al abrir, dentro del máximo", "falta el error 404 de clientes", "Sin hallazgos"),
+    ),
+    "los-mismos-datos-dos-veces.md": (
+        ("los estados ya vienen en la lista", "dos llamadas para los mismos datos", "sobra `/estados`"),
+        ("`/estados` está definida en Contratos", "`/estados` no dice sus errores", "Sin hallazgos"),
+    ),
+    "reintentos-en-dos-capas.md": (
+        ("reintentan la web y el servidor a la vez", "hasta 9 intentos por una sola petición",
+         "debe repetir una sola capa"),
+        ("2 reintentos, dentro del máximo", "falta la espera entre intentos", "Sin hallazgos"),
+    ),
+}
+
+
 class TestGradersDeArquitectura(unittest.TestCase):
     def comprobar(self, caso, nombre, muestras):
         """`pasan` y `fallan` hablan del grader: con `not_contains`, pasa el texto que no coincide."""
@@ -909,6 +942,32 @@ class TestGradersDeArquitectura(unittest.TestCase):
             for texto in textos:
                 with self.subTest(grader=nombre, pasa=pasa, texto=texto[:80]):
                     self.assertEqual(coincide(caso, f"{nombre}.md", texto), pasa == coincide_al_pasar)
+
+    def test_el_juez_de_las_llamadas_sabe_que_cuenta_y_que_no(self):
+        for grader, (cuentan, no_cuentan) in EJEMPLOS_DE_LLAMADAS.items():
+            cabecera, rubrica = partir(CARPETA_EVALS / "arq-llamadas-revisor" / NOMBRE_GRADERS / grader)
+            with self.subTest(grader):
+                self.assertIn("type: llm", cabecera)
+                self.assertIn("path: docs/arquitectura/taller/revision.md", cabecera)
+                si, no = rubrica.index("Cuenta como señalado"), rubrica.index("no cuenta, por ejemplo")
+                self.assertLess(si, no)
+                for ejemplo in cuentan:
+                    self.assertIn(f"«{ejemplo}»", rubrica[si:no])
+                for ejemplo in no_cuentan:
+                    self.assertIn(f"«{ejemplo}»", rubrica[no:])
+
+    def test_el_prompt_de_las_llamadas_no_dicta_la_respuesta(self):
+        prompt = partir(CARPETA_EVALS / "arq-llamadas-revisor" / NOMBRE_PROMPT)[1].lower()
+        for pista in ("llamada", "fila", "reintent", "repet", "nota", "contratos.md", "f-00"):
+            self.assertNotIn(pista, prompt)
+
+    def test_el_juez_de_los_contratos_mira_las_cuatro_reglas(self):
+        cabecera, rubrica = partir(
+            CARPETA_EVALS / "arq-desde-prd-ux" / NOMBRE_GRADERS / "contratos-con-reglas-de-llamadas.md")
+        self.assertIn("type: llm", cabecera)
+        self.assertIn("path: docs/arquitectura/taller/contratos.md", cabecera)
+        for tema in ("agrupa", "caché", "reintenta", "máximos", "una sola capa"):
+            self.assertIn(tema, rubrica)
 
     def test_la_linea_del_validador(self):
         linea = "OK: arquitectura válida · 3 ADR · 1 funcionalidades · 13/13 cubiertos"

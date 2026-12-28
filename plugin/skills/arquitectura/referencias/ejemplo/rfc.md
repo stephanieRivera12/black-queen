@@ -112,9 +112,11 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Las copias de seguridad duran menos de 30 días y las migraciones se aplican antes de arrancar la versión nueva.
 - "Fecha futura" es desde mañana, en la zona horaria del negocio.
 - El monto es mayor que cero y el vencimiento no es anterior a la fecha del aviso.
+- Al escribir el nombre de un cliente, la web ofrece hasta 10 de los que ese negocio ya tiene.
 - El cliente nuevo se registra en el mismo formulario del recordatorio.
 - Dos recordatorios programados iguales (cliente, monto y las dos fechas) son el mismo: no se guarda el segundo.
-- El reintento sale en la siguiente revisión, unos minutos después del fallo.
+- El reintento sale en la siguiente revisión, unos minutos después del fallo, con hasta 30 segundos más al azar. Si WhatsApp pide esperar, se espera.
+- Cada proceso pide a WhatsApp 5 mensajes a la vez como máximo.
 - Un envío sin resultado se da por perdido a los cinco minutos. Lo revisa cada vuelta del proceso de envío.
 - El producto envía desde un solo número de WhatsApp. Por eso una baja vale para ese teléfono en todos los negocios que ya lo tienen. Un negocio que lo registre después debe confirmar la aceptación.
 - El pago se marca sobre un recordatorio y cancela todos los programados del cliente.

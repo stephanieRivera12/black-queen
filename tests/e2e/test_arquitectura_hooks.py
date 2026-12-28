@@ -12,7 +12,7 @@ RUTA_PUNTERO = "docs/arquitectura/.arquitectura-activo.json"
 ARQUITECTO = '{"agent_type":"black-queen:arquitecto"}'
 
 
-class TestPuertaArquitecto(ProyectoArq):
+class ProyectoConPuerta(ProyectoArq):
     def setUp(self):
         super().setUp()
         self.puntero()
@@ -33,11 +33,13 @@ class TestPuertaArquitecto(ProyectoArq):
             [SH, str(LANZADOR), str(PUERTA)], input=evento, capture_output=True, encoding="utf-8", env=entorno,
         )
 
-    def romper(self):
-        self.editar(ADR_1, "estado: aceptado", "estado: firme")
-
     def assert_deja_terminar(self, resultado):
         self.assertEqual((resultado.returncode, resultado.stdout, resultado.stderr), (0, "", ""))
+
+
+class TestPuertaArquitecto(ProyectoConPuerta):
+    def romper(self):
+        self.editar(ADR_1, "estado: aceptado", "estado: firme")
 
     def test_bloquea_al_arquitecto_y_cuenta_el_fallo(self):
         self.romper()

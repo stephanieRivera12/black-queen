@@ -69,6 +69,25 @@ Entrega: `POST /api/whatsapp/avisos`, con el formato de la API oficial.
 - Salida: 200, también si el aviso está repetido o el mensaje no se conoce.
 - Error: 401 si la firma no es válida.
 
+## Llamadas
+
+### Desde las pantallas
+
+| Pantalla | Momento | Llamadas | Cuáles | Detalle |
+|---|---|---|---|---|
+| inicio.html | al abrir | 1 | `GET /api/recordatorios` | La misma de ver el estado: se pide una sola vez |
+| inicio.html | al actuar | 0 | — | Aquí el negocio solo mira |
+| inicio.html | sin tocar nada | 0 | — | El estado nuevo se ve al recargar |
+| aviso.html | al abrir | 0 | — | Es un mensaje de WhatsApp: no llama al servidor |
+| aviso.html | al actuar | 0 | — | — |
+| aviso.html | sin tocar nada | 0 | — | — |
+
+### A otros servicios
+
+| Servicio | Cuándo | Cómo se agrupa | Máximo a la vez | Reintentos |
+|---|---|---|---|---|
+| WhatsApp | En cada revisión, por lo que ya toca enviar | No agrupa: su API recibe un mensaje por petición. Sale en segundo plano, en el proceso de envío | 5 | 1 |
+
 ## Seguridad propia
 
 | Abuso | Control |

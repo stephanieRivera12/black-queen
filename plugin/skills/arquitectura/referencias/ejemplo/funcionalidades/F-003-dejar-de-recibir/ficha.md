@@ -77,6 +77,25 @@ Borrado: `DELETE /api/clientes/{id}` sigue las [convenciones](../../contratos.md
 - Salida: 204 sin contenido.
 - Errores: 401 `sin_sesion` si no hay sesión. 404 `cliente_no_encontrado` si no existe, ya se borró o es de otro negocio.
 
+## Llamadas
+
+### Desde las pantallas
+
+| Pantalla | Momento | Llamadas | Cuáles | Detalle |
+|---|---|---|---|---|
+| inicio.html | al abrir | 1 | `GET /api/recordatorios` | La misma de ver el estado: se pide una sola vez |
+| inicio.html | al actuar: borrar los datos del cliente | 1 | `DELETE /api/clientes/{id}` | La pantalla quita sus recordatorios sin volver a pedir la lista |
+| inicio.html | sin tocar nada | 0 | — | — |
+| aviso.html | al abrir | 0 | — | Es un mensaje de WhatsApp: no llama al servidor |
+| aviso.html | al actuar: responder BAJA | 0 | — | La respuesta la entrega WhatsApp, no la pantalla |
+| aviso.html | sin tocar nada | 0 | — | — |
+
+### A otros servicios
+
+| Servicio | Cuándo | Cómo se agrupa | Máximo a la vez | Reintentos |
+|---|---|---|---|---|
+| WhatsApp | Al recibir una baja | No agrupa: es una sola confirmación por baja | 5 | 0 |
+
 ## Seguridad propia
 
 | Abuso | Control |

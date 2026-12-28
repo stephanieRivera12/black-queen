@@ -61,6 +61,28 @@ APARTADOS_REVISOR = (
     "Diagramas y texto",
     "Tecnología sin motivo",
     "Seguridad y cimientos",
+    "Llamadas",
+)
+LO_QUE_JUZGA_DE_LAS_LLAMADAS = (
+    "por cada fila", "los mismos datos pedidos dos veces", "reintentos en más de una capa", "`Retry-After`",
+    "caché compartida", "pestaña oculta", "un grupo sin máximo", "no es un hallazgo: el script ya avisa",
+    "los seis apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
+    "un `Motivo:` que no explica por qué no se puede agrupar", "una llamada que ningún `Contratos` define",
+    "un servicio externo que la ficha usa y su tabla no nombra", "que no se detiene con la pestaña oculta",
+    "una regla sin decidir", "una caché que no dice cuánto dura o qué la renueva",
+    "más de 2 reintentos en `contratos.md`",
+    "un trabajo grande sin límite de peticiones a la vez ni segundo plano",
+)
+REGLAS_DE_LLAMADAS = (
+    "cada grupo tiene un máximo", "solo viaja lo que la pantalla usa", "nunca va en una caché compartida",
+    "2 como máximo y en una sola capa", "`Retry-After`", "Solo se repite lo que no hace daño repetir",
+    "pestaña oculta", "`Motivo: <por qué hacen falta>`", "`Cada: <n> segundos` y `Para: <cuándo>`",
+    "`No aplica: <razón>`", "Más de 6 al abrir una pantalla, sumando sus fichas, lleva",
+    "La espera crece, lleva una parte al azar y respeta `Retry-After`", "con cuánto dura y qué lo renueva",
+    "El servidor tampoco consulta la base una vez por fila", "un trabajo grande sale en segundo plano",
+    "el límite a la vez es lo que lo protege", "y siempre se detiene con la pestaña oculta",
+    "El 6 es un valor inicial propio de este plugin, no una norma externa",
+    "si es un cobro, un envío o un borrado, se le pregunta a la usuaria", "o \"cuando convenga\" no responden",
 )
 FRASES_REVISOR = (
     REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md", "revisa solo esos", "conserva el resto",
@@ -150,6 +172,9 @@ class TestRevisor(PruebaDeTextos):
     def test_frases_fijadas(self):
         self.assert_contiene(FRASES_REVISOR, partir(REVISOR)[1])
 
+    def test_juzga_lo_que_el_script_no_puede_de_las_llamadas(self):
+        self.assert_contiene(LO_QUE_JUZGA_DE_LAS_LLAMADAS, partir(REVISOR)[1])
+
     def test_los_apartados_van_en_orden(self):
         cuerpo = partir(REVISOR)[1]
         posiciones = [cuerpo.index(f"**{apartado}:**") for apartado in APARTADOS_REVISOR]
@@ -169,6 +194,9 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_recorre_los_cinco_casos(self):
         self.assert_contiene(CASOS_FRONTERA, guia(GUIA_DOCUMENTOS).lower())
+
+    def test_documentos_trae_las_reglas_de_las_llamadas(self):
+        self.assert_contiene(REGLAS_DE_LLAMADAS, guia(GUIA_DOCUMENTOS))
 
     def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
         regla = "Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda"
@@ -196,6 +224,17 @@ class TestEjemplo(unittest.TestCase):
             with self.subTest(resultado=resultado):
                 self.assertIn("Se descart", resultado)
                 self.assertIn(resultado.lower(), rfc)
+
+    def test_las_reglas_de_llamadas_cuadran_con_la_ficha_que_envia_y_con_los_supuestos(self):
+        contratos, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("contratos.md", "rfc.md"))
+        envio = leer_ejemplo_arquitectura("funcionalidades/F-002-enviar-recordatorio/ficha.md")
+        self.assertRegex(envio, r"(?m)^\| WhatsApp \|.*\| 5 \| 1 \|$")
+        for frase in ("una sola capa, el proceso de envío, y una sola vez", "más hasta 30 segundos al azar",
+                      "5 peticiones a la vez de cada proceso a WhatsApp"):
+            self.assertIn(frase, contratos)
+        supuestos = rfc[rfc.index("## Supuestos"):]
+        for frase in ("con hasta 30 segundos más al azar", "5 mensajes a la vez como máximo"):
+            self.assertIn(frase, supuestos)
 
     def test_los_fallos_delicados_los_respondio_la_usuaria(self):
         respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")

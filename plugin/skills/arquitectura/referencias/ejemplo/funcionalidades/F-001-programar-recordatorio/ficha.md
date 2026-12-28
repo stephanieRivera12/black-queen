@@ -16,7 +16,7 @@ El negocio dice a quién avisar, cuánto debe, cuándo vence y qué día sale el
 ## Camino normal
 
 1. El negocio entra a la pantalla de recordatorios.
-2. Elige un cliente. Si no está en la lista, escribe su nombre y teléfono y marca que esa persona aceptó recibir mensajes.
+2. Escribe el nombre del cliente y lo elige entre los que ya tiene. Si no está, escribe también su teléfono y marca que esa persona aceptó recibir mensajes.
 3. Escribe el monto, la fecha de vencimiento y la fecha del aviso.
 4. Pulsa "Programar recordatorio".
 5. Ve "Recordatorio guardado para Marta Gil" y el recordatorio aparece en la lista como Programado.
@@ -32,6 +32,7 @@ El negocio dice a quién avisar, cuánto debe, cuándo vence y qué día sale el
 | Cliente nuevo sin marcar que aceptó | "Confirma que esta persona aceptó recibir mensajes" | No guarda ni el cliente ni el recordatorio |
 | Escribe como nuevo un teléfono que el negocio ya tiene | El recordatorio guardado con el nombre que ya estaba | Usa ese cliente y no crea otro |
 | Ese cliente ya registrado pidió la baja | "Este cliente no acepta mensajes" | No guarda nada, aunque se marque que aceptó |
+| No se puede buscar al cliente | "No pudimos buscar. Escribe su nombre y su teléfono" | Al guardar lo reconoce por el teléfono y no lo duplica |
 | La sesión terminó | La pantalla de inicio de sesión | No guarda nada |
 | Se corta la conexión al guardar | "No pudimos guardar. Revisa tu conexión e inténtalo otra vez". Lo escrito se conserva | Si el primer intento sí llegó, el segundo no lo duplica |
 | Pulsa dos veces "Programar recordatorio" | Un solo recordatorio en la lista | Devuelve el que ya existe |
@@ -49,7 +50,7 @@ El negocio dice a quién avisar, cuánto debe, cuándo vence y qué día sale el
 | Entidad | Qué hace con ella |
 |---|---|
 | Negocio | Lee la zona horaria para saber qué día es hoy |
-| Cliente | Busca por teléfono y lee si acepta mensajes. Crea el que no existe |
+| Cliente | Busca por nombre mientras se escribe y por teléfono al guardar. Lee si acepta mensajes. Crea el que no existe |
 | Recordatorio | Crea uno en estado programado, con cero intentos |
 
 ## Contratos
@@ -69,6 +70,27 @@ El negocio dice a quién avisar, cuánto debe, cuándo vence y qué día sale el
 | 401 | `sin_sesion` | No hay sesión |
 | 404 | `cliente_no_encontrado` | El cliente no existe o es de otro negocio |
 | 409 | `cliente_no_acepta` | El cliente pidió la baja |
+
+`GET /api/clientes?nombre=mar` busca entre los clientes del negocio.
+
+- Entrada: `nombre`, desde dos letras.
+- Salida: 200 con hasta 10 clientes. De cada uno, `id`, `nombre`, `telefono` para distinguir a dos que se llaman igual, y `acepta_mensajes`.
+- Errores: 400 `dato_invalido` si faltan letras. 401 `sin_sesion` si no hay sesión.
+
+## Llamadas
+
+### Desde las pantallas
+
+| Pantalla | Momento | Llamadas | Cuáles | Detalle |
+|---|---|---|---|---|
+| inicio.html | al abrir | 0 | — | El formulario no necesita datos. La lista es de la ficha de ver el estado |
+| inicio.html | al actuar: escribir el nombre del cliente | 1 | `GET /api/clientes` | Una por pausa al escribir, no por letra. La nueva cancela la anterior |
+| inicio.html | al actuar: programar | 1 | `POST /api/recordatorios` | La respuesta trae el recordatorio: la lista no se vuelve a pedir |
+| inicio.html | sin tocar nada | 0 | — | — |
+
+### A otros servicios
+
+No aplica: programar solo usa la base de datos.
 
 ## Seguridad propia
 
