@@ -29,6 +29,9 @@ SEGUNDOS_DE_LA_PUERTA = 30.0
 # Antes de fallar se repite y se toma el mejor tiempo: una pausa de la máquina no es coste.
 INTENTOS = 3
 
+FILA_DE_RIESGO = (
+    "| A03: piezas de terceros con fallos | Sí | Usa paquetes de otros | Versiones fijas y revisión automática en cada cambio |"
+)
 SECUENCIAS = ("*", "_", "`", "[", "(", "<", "<!--", "{", '"', "-")
 DETALLE_DE_LLAMADA = "La pantalla no se actualiza sola"
 CELDA_DE_DECISION = "| SQLite o MongoDB | ADR-002 |"
@@ -66,10 +69,10 @@ def en_la_tabla_de(archivo, fila, columna):
     """Lleva el texto a una celda de esa fila, que es donde lo leen las reglas."""
     def armar(texto):
         archivos = archivos_del_ejemplo()
-        celdas = fila.split(" | ")
+        celdas = fila.strip("| ").split(" | ")
         nueva = " | ".join((*celdas[:columna], texto, *celdas[columna + 1:]))
         assert fila in archivos[archivo], fila
-        archivos[archivo] = archivos[archivo].replace(fila, f"{nueva} |" if columna == len(celdas) - 1 else nueva)
+        archivos[archivo] = archivos[archivo].replace(fila, f"| {nueva} |")
         return archivos
 
     return armar
@@ -134,6 +137,8 @@ def casos():
         yield f"{hostil} en una lista", en_la_tabla_de(F4, FILA_DE_LISTA, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
     for hostil in ("5", "50. Motivo: ", "0"):
         yield f"{hostil} en un tamaño", en_la_tabla_de("contratos.md", "| Tamaño máximo | 50 |", 1), en_una_linea(hostil), UNA_LINEA
+    for columna, hostil in ((0, "A01 "), (0, "API"), (1, "sí"), (3, "ninguno "), (3, "no aplica")):
+        yield f"{hostil} en un riesgo", en_la_tabla_de("seguridad.md", FILA_DE_RIESGO, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "muchas listas", en_la_tabla_de(F4, FILA_DE_LISTA, 1), muchas_listas, ACUMULACION
     comillas = lambda n: 'a[\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from tests.contexto import RAIZ, leer_ejemplo_arquitectura
-from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, TAMANOS_INICIALES, TIPOS_MERMAID
+from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, RIESGOS_OWASP, TAMANOS_INICIALES, TIPOS_MERMAID
 from arquitectura_validador.dominio.lectura import leer_documento, tabla_de
 from arquitectura_validador.dominio.mermaid import bloques_mermaid
 from arquitectura_validador.dominio.reglas.decisiones import tablas_de_decisiones
@@ -92,6 +92,14 @@ REGLAS_DE_LISTAS = (
     "`Lista | Orden | Desempate | Filtros | Forma | Continúa`", "`Forma` es la suya, sin cambiarla",
     "un campo que nunca se repite, como `id`", "`hasta la página N` con `paginas`", "Cada lista va en una sola ficha",
     "qué se ve si falla al pedir más y cuándo se acaba",
+)
+REGLAS_DE_SEGURIDAD = (
+    "`Riesgo | ¿Aplica? | Por qué | Control`", "nombra los 20 una sola vez", "un producto pequeño necesita pocas filas",
+    "\"Buenas prácticas\" no es un control", "A02, A03 y A10 aplican siempre", "de forma que se pueda probar",
+    "Al pasarse responde 429. La cuenta la comparten todas las copias", "`SameSite` no basta por sí solo",
+    "cookie `HttpOnly`, `Secure` y `SameSite`, cuándo vence y que al salir deja de servir",
+    "Nunca cualquiera si viajan credenciales", "https://top10.owasp.org/2025",
+    "https://api-security.owasp.org/editions/2023/en/0x11-t10",
 )
 FRASES_REVISOR = (
     REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md", "revisa solo esos", "conserva el resto",
@@ -209,6 +217,10 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_trae_las_reglas_de_las_listas(self):
         self.assert_contiene(REGLAS_DE_LISTAS, guia(GUIA_DOCUMENTOS))
+
+    def test_documentos_trae_las_reglas_de_seguridad_y_los_nombres_oficiales(self):
+        self.assert_contiene(REGLAS_DE_SEGURIDAD, guia(GUIA_DOCUMENTOS))
+        self.assert_contiene([f"| {i} | {nombre} |" for i, nombre in RIESGOS_OWASP.items()], guia(GUIA_DOCUMENTOS))
 
     def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
         regla = "Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda"

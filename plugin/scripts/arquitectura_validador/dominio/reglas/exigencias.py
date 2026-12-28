@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Dict, FrozenSet, Iterator, Optional, Tuple
 
 from arquitectura_validador.constantes import (
-    AQF_04, AQF_05, AQR_06, ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA,
-    AVISO_REGLAS_NUEVAS, FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, SECCION_LISTAS,
-    SECCION_LLAMADAS, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
+    ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA, AVISO_REGLAS_NUEVAS,
+    FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, SECCIONES_DE_CONTRATOS,
+    SECCIONES_DE_SEGURIDAD, SECCIONES_NUEVAS_DE_FICHA, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
 )
 from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
@@ -26,6 +26,7 @@ class DocumentosExigidos:
     entrada: Optional[DocumentoArq]
     rfc: Optional[DocumentoArq]
     contratos: Optional[DocumentoArq]
+    seguridad: Optional[DocumentoArq]
     fichas: Tuple[DocumentoArq, ...]
     sin_interfaz: bool
     # Las que declara la UX; None si no se puede saber.
@@ -82,13 +83,17 @@ def _toleradas(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
     return tuple(e for e in _exigencias(documentos) if e.falta and e.aprobada)
 
 
-def _exigencias(documentos: DocumentosExigidos) -> Iterator[Exigencia]:
-    contratos = documentos.contratos
-    if contratos is not None and _debe_decidir(contratos, documentos.sin_interfaz):
-        yield from (Exigencia(contratos, documentos.rfc, seccion, AQR_06) for seccion in (SECCION_LLAMADAS, SECCION_LISTAS))
-    for ficha in documentos.fichas:
-        yield Exigencia(ficha, ficha, SECCION_LLAMADAS, AQF_04)
-        yield Exigencia(ficha, ficha, SECCION_LISTAS, AQF_05)
+def _exigencias(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
+    contratos, seguridad = documentos.contratos, documentos.seguridad
+    generales = (
+        (contratos, SECCIONES_DE_CONTRATOS, contratos and _debe_decidir(contratos, documentos.sin_interfaz)),
+        # De un archivo vacío ya se informó.
+        (seguridad, SECCIONES_DE_SEGURIDAD, seguridad and seguridad.escritas),
+    )
+    return (
+        *(Exigencia(doc, documentos.rfc, s, codigo) for doc, propias, debe in generales if debe for s, codigo in propias),
+        *(Exigencia(ficha, ficha, s, codigo) for ficha in documentos.fichas for s, codigo in SECCIONES_NUEVAS_DE_FICHA),
+    )
 
 
 def _debe_decidir(contratos: DocumentoArq, sin_interfaz: bool) -> bool:
@@ -111,7 +116,7 @@ def _sin_seccion(exigencia: Exigencia) -> ErrorArq:
 
 def _ocultas(documentos: DocumentosExigidos) -> Iterator[ErrorArq]:
     """Una vez por documento: el mismo comentario sin cerrar oculta todas las que siguen."""
-    ocultas = {e.documento.ruta: e for e in reversed(tuple(_exigencias(documentos))) if _esta_oculta(e)}
+    ocultas = {e.documento.ruta: e for e in reversed(_exigencias(documentos)) if _esta_oculta(e)}
     return (
         error_arq(
             ruta, exigencia.codigo, linea_de_comentario_abierto(exigencia.documento),

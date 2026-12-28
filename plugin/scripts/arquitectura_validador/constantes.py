@@ -609,6 +609,62 @@ ARREGLO_CONTINUA_PAGINAS = (
     "Escribe \"hasta la página N\": sin ese tope, las últimas páginas son cada vez más lentas; " + DECIDE_ARQUITECTO
 )
 
+# --- Seguridad ------------------------------------------------------------------------------------
+
+SECCION_RIESGOS = "Riesgos"
+SECCION_CONTROLES = "Controles"
+COLUMNA_RIESGO = "Riesgo"
+COLUMNA_APLICA = "¿Aplica?"
+COLUMNA_POR_QUE = "Por qué"
+COLUMNA_CONTROL = "Control"
+COLUMNAS_RIESGOS = (COLUMNA_RIESGO, COLUMNA_APLICA, COLUMNA_POR_QUE, COLUMNA_CONTROL)
+TEMAS_DE_CONTROLES = ("Intentos y ráfagas", "Sesión", "CSRF", "CORS")
+# Con el nombre oficial: https://top10.owasp.org/2025 y
+# https://api-security.owasp.org/editions/2023/en/0x11-t10 (consultados el 2026-12-28).
+RIESGOS_OWASP: Mapping[str, str] = {
+    "A01": "Broken Access Control",
+    "A02": "Security Misconfiguration",
+    "A03": "Software Supply Chain Failures",
+    "A04": "Cryptographic Failures",
+    "A05": "Injection",
+    "A06": "Insecure Design",
+    "A07": "Authentication Failures",
+    "A08": "Software or Data Integrity Failures",
+    "A09": "Security Logging and Alerting Failures",
+    "A10": "Mishandling of Exceptional Conditions",
+    "API1": "Broken Object Level Authorization",
+    "API2": "Broken Authentication",
+    "API3": "Broken Object Property Level Authorization",
+    "API4": "Unrestricted Resource Consumption",
+    "API5": "Broken Function Level Authorization",
+    "API6": "Unrestricted Access to Sensitive Business Flows",
+    "API7": "Server Side Request Forgery",
+    "API8": "Security Misconfiguration",
+    "API9": "Improper Inventory Management",
+    "API10": "Unsafe Consumption of APIs",
+}
+# También los que no existen, como A11: se rechazan en lugar de ignorarse.
+PATRON_ID_RIESGO = r"(?<![\w-])(?:API|A)\d{1,3}(?![\w-])"
+PATRON_APLICA = r"(?i)s[ií]"
+PATRON_APLICA_O_NO = r"(?i)s[ií]|no"
+PATRON_SIN_CONTROL = r"(?i)^(?:no aplica(?!\w)|ningun[oa][\s.]*$)"
+
+SIEMPRE_HAY_RIESGOS = "los 20 riesgos se revisan siempre"
+FORMATO_RIESGO = "{id} ({nombre})"
+MOTIVO_RIESGOS_AUSENTES = "En Riesgos no se dice si aplica: {riesgos}"
+ARREGLO_RIESGOS_AUSENTES = (
+    "Añádelos a la primera columna, juntos si se resuelven igual, y di por qué aplican o no; " + DECIDE_ARQUITECTO
+)
+MOTIVO_RIESGO_INEXISTENTE = "{id} no es uno de los 20 riesgos"
+ARREGLO_RIESGO_INEXISTENTE = "Usa A01 a A10 y API1 a API10"
+MOTIVO_RIESGO_REPETIDO = "{id} está repetido en Riesgos"
+ARREGLO_RIESGO_REPETIDO = "Déjalo en una sola fila"
+MOTIVO_RIESGO_APLICA = "\"¿Aplica?\" dice \"{valor}\" y debe ser Sí o No"
+ARREGLO_RIESGO_APLICA = "Elige uno; si una parte aplica y otra no, sepáralas en dos filas; " + DECIDE_ARQUITECTO
+MOTIVO_RIESGO_SIN_DECIDIR = "Falta decidir \"{columna}\" de un riesgo"
+ARREGLO_RIESGO_SIN_RAZON = "Di qué tiene o qué no tiene este producto para que aplique o no; " + DECIDE_ARQUITECTO
+ARREGLO_RIESGO_SIN_CONTROL = "Un riesgo que aplica dice con qué se controla aquí; " + DECIDE_ARQUITECTO
+
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"
 AQE_03 = "AQE-03"
@@ -622,6 +678,7 @@ AQR_03 = "AQR-03"
 AQR_04 = "AQR-04"
 AQR_05 = "AQR-05"
 AQR_06 = "AQR-06"
+AQR_07 = "AQR-07"
 AQF_01 = "AQF-01"
 AQF_02 = "AQF-02"
 AQF_03 = "AQF-03"
@@ -631,6 +688,11 @@ AQG_01 = "AQG-01"
 AQG_02 = "AQG-02"
 AQG_03 = "AQG-03"
 AQX_01 = "AQX-01"
+
+# Lo que se exige desde una regla posterior a las primeras arquitecturas: (sección, código si falta).
+SECCIONES_DE_CONTRATOS = ((SECCION_LLAMADAS, AQR_06), (SECCION_LISTAS, AQR_06))
+SECCIONES_DE_SEGURIDAD = ((SECCION_RIESGOS, AQR_07), (SECCION_CONTROLES, AQR_07))
+SECCIONES_NUEVAS_DE_FICHA = ((SECCION_LLAMADAS, AQF_04), (SECCION_LISTAS, AQF_05))
 
 _LIBRE = ("{motivo}", "{arreglo}")
 
@@ -653,6 +715,7 @@ MENSAJES_ARQUITECTURA = {
              "Pon en Decisión el ADR-NNN o un enlace a rfc.md"),
     AQR_05: _LIBRE,
     AQR_06: _LIBRE,
+    AQR_07: _LIBRE,
     AQF_01: _LIBRE,
     AQF_02: ("{id} no tiene ninguna funcionalidad que lo cubra",
              "Añade {id} a cubre en la ficha que lo resuelve, o crea esa ficha"),

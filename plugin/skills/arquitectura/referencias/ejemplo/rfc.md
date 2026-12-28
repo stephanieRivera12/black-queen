@@ -108,7 +108,7 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Al registrar un cliente, el negocio confirma que esa persona aceptó recibir mensajes.
 - Solo la baja del cliente apaga esa aceptación y el negocio no puede volver a encenderla. Si se borra y se registra de nuevo, hay que confirmarla otra vez.
 - Un teléfono no se repite entre los clientes de un mismo negocio. Si se escribe uno que ya está, se usa ese cliente.
-- Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño: el PRD no las pide una por una.
+- Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño, con sus límites y plazos: el PRD no las pide una por una.
 - Las copias de seguridad duran menos de 30 días y las migraciones se aplican antes de arrancar la versión nueva.
 - "Fecha futura" es desde mañana, en la zona horaria del negocio.
 - El monto es mayor que cero y el vencimiento no es anterior a la fecha del aviso.

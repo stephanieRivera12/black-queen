@@ -10,7 +10,7 @@ from arquitectura_validador.aplicacion.leer import Carpeta, Requisitos, leer_car
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.constantes import (
     ARCHIVO_CONTRATOS, ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVO_RFC, ARCHIVOS_DE_HISTORIA, ARCHIVOS_GENERALES,
-    CAMPO_CUBRE, CARPETA_FICHAS, PREFIJO_FUNCIONALIDAD,
+    ARCHIVO_SEGURIDAD, CAMPO_CUBRE, CARPETA_FICHAS, PREFIJO_FUNCIONALIDAD,
 )
 from arquitectura_validador.dominio.citas import citas, reglas_citas
 from arquitectura_validador.dominio.enlaces import reglas_enlaces
@@ -28,6 +28,7 @@ from arquitectura_validador.dominio.reglas.fichas import Contexto, reglas_cobert
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
 from arquitectura_validador.dominio.reglas.llamadas import reglas_llamadas
 from arquitectura_validador.dominio.reglas.listas import reglas_listas
+from arquitectura_validador.dominio.reglas.seguridad import reglas_seguridad
 from arquitectura_validador.dominio.tipos import DocumentoArq, FaseArquitectura, IdPieza
 from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.tipos import Modo
@@ -132,7 +133,8 @@ def _errores_de_fichas(revision: _Revision) -> Errores:
 
 
 def _errores_de_lo_exigido(documentos: DocumentosExigidos) -> Errores:
-    return (*reglas_exigencias(documentos), *reglas_llamadas(documentos), *reglas_listas(documentos))
+    reglas = (reglas_exigencias, reglas_llamadas, reglas_listas, reglas_seguridad)
+    return tuple(error for regla in reglas for error in regla(documentos))
 
 
 def _exigidos(revision: _Revision) -> DocumentosExigidos:
@@ -141,6 +143,7 @@ def _exigidos(revision: _Revision) -> DocumentosExigidos:
         entrada=documentos.get(RUTA_ENTRADA),
         rfc=documentos.get(Path(ARCHIVO_RFC)),
         contratos=documentos.get(Path(ARCHIVO_CONTRATOS)),
+        seguridad=documentos.get(Path(ARCHIVO_SEGURIDAD)),
         fichas=() if revision.fase is FaseArquitectura.GENERAL else revision.carpeta.fichas,
         # Sin entrada legible no se puede juzgar.
         sin_interfaz=entrada is None or entrada.ux is None,
