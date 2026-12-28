@@ -9,8 +9,8 @@ from typing import Callable, Iterator, Sequence, Tuple
 from arquitectura_validador.aplicacion.leer import Carpeta, Requisitos, leer_carpeta, leer_requisitos
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.constantes import (
-    ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVOS_DE_HISTORIA, ARCHIVOS_GENERALES, CAMPO_CUBRE, CARPETA_FICHAS,
-    PREFIJO_FUNCIONALIDAD,
+    ARCHIVO_CONTRATOS, ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVO_RFC, ARCHIVOS_DE_HISTORIA, ARCHIVOS_GENERALES,
+    CAMPO_CUBRE, CARPETA_FICHAS, PREFIJO_FUNCIONALIDAD,
 )
 from arquitectura_validador.dominio.citas import citas, reglas_citas
 from arquitectura_validador.dominio.enlaces import reglas_enlaces
@@ -23,10 +23,13 @@ from arquitectura_validador.dominio.reglas.diagramas import reglas_diagramas_gen
 from arquitectura_validador.dominio.reglas.entrada import reglas_entrada_arq
 from arquitectura_validador.dominio.reglas.fichas import Contexto, reglas_cobertura_arq, reglas_fichas
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
+from arquitectura_validador.dominio.reglas.llamadas import (
+    DocumentosConLlamadas, avisos_de_llamadas, reglas_llamadas,
+)
 from arquitectura_validador.dominio.tipos import DocumentoArq, FaseArquitectura, IdPieza
 from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.tipos import Modo
-from ux_validador.constantes import CARPETA_PROTOTIPO, PATRON_PAGINAS, SIN_CONTEO
+from ux_validador.constantes import CARPETA_PROTOTIPO, PATRON_PAGINAS, RUTA_ENTRADA, SIN_CONTEO
 from ux_validador.dominio.reglas.entrada import sale_del_proyecto
 
 Errores = Tuple[ErrorArq, ...]
@@ -34,12 +37,13 @@ Errores = Tuple[ErrorArq, ...]
 
 @dataclass(frozen=True)
 class ResultadoArq:
-    """Los errores y lo que cuenta la línea de éxito."""
+    """Los errores, lo que cuenta la línea de éxito y los avisos que no impiden seguir."""
     errores: Errores
     adrs: int = SIN_CONTEO
     fichas: int = SIN_CONTEO
     cubiertos: int = SIN_CONTEO
     obligatorios: int = SIN_CONTEO
+    avisos: Tuple[str, ...] = ()
 
     @property
     def valido(self) -> bool:
@@ -66,6 +70,7 @@ def validar_arquitectura(lectura: LecturaArq, fase: FaseArquitectura, modo: Modo
         *_errores_de_decisiones(revision),
         *_errores_generales(revision),
         *_errores_de_fichas(revision),
+        *reglas_llamadas(_con_llamadas(revision)),
         *_errores_de_referencias(revision),
         *chain.from_iterable(map(reglas_mermaid, documentos)),
         *cierre,
@@ -79,6 +84,7 @@ def _resultado(errores: Errores, revision: _Revision) -> ResultadoArq:
     cubiertos = frozenset(i for ficha in fichas for i in lista_de(ficha.campos, CAMPO_CUBRE))
     return ResultadoArq(
         errores, len(revision.carpeta.adrs), len(fichas), len(cubiertos & obligatorios), len(obligatorios),
+        avisos_de_llamadas(_con_llamadas(revision)),
     )
 
 
@@ -120,6 +126,18 @@ def _errores_de_fichas(revision: _Revision) -> Errores:
     requisitos = revision.requisitos
     exige_todo = revision.fase is FaseArquitectura.COMPLETA and requisitos.conocidos
     return (*propios, *(reglas_cobertura_arq(fichas, requisitos.obligatorios) if exige_todo else ()))
+
+
+def _con_llamadas(revision: _Revision) -> DocumentosConLlamadas:
+    documentos, entrada = revision.carpeta.documentos, revision.requisitos.entrada
+    return DocumentosConLlamadas(
+        entrada=documentos.get(RUTA_ENTRADA),
+        rfc=documentos.get(Path(ARCHIVO_RFC)),
+        contratos=documentos.get(Path(ARCHIVO_CONTRATOS)),
+        fichas=() if revision.fase is FaseArquitectura.GENERAL else revision.carpeta.fichas,
+        # Sin entrada legible no se puede juzgar.
+        sin_interfaz=entrada is None or entrada.ux is None,
+    )
 
 
 def _existe_pantalla(revision: _Revision) -> Callable[[str], bool]:

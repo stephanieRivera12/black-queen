@@ -387,6 +387,109 @@ MENSAJE_NADA_LO_USA = "Nada más lo usa"
 MENSAJE_OBJETIVO_INEXISTENTE = "\"{objetivo}\" no existe en esta arquitectura"
 MENSAJE_SIN_PRD = "No hay un PRD legible en entrada.md: no hay versiones que comparar"
 
+# --- Llamadas entre pantalla y servidor -----------------------------------------------------------
+
+SECCION_LLAMADAS = "Llamadas"
+SECCION_RESPUESTAS = "Respuestas"
+PARTE_PANTALLAS = "Desde las pantallas"
+PARTE_SERVICIOS = "A otros servicios"
+COLUMNA_PANTALLA = "Pantalla"
+COLUMNA_MOMENTO = "Momento"
+COLUMNA_LLAMADAS = "Llamadas"
+COLUMNA_CUALES = "Cuáles"
+COLUMNA_DETALLE = "Detalle"
+COLUMNAS_PANTALLAS = (COLUMNA_PANTALLA, COLUMNA_MOMENTO, COLUMNA_LLAMADAS, COLUMNA_CUALES, COLUMNA_DETALLE)
+COLUMNA_A_LA_VEZ = "Máximo a la vez"
+COLUMNA_REINTENTOS = "Reintentos"
+COLUMNAS_SERVICIOS = ("Servicio", "Cuándo", "Cómo se agrupa", COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS)
+COLUMNA_TEMA = "Tema"
+COLUMNA_REGLA = "Regla"
+COLUMNAS_REGLAS = (COLUMNA_TEMA, COLUMNA_REGLA)
+TEMAS_DE_LLAMADAS = ("Agrupar", "Caché", "Reintentos", "Máximos")
+
+MOMENTO_ABRIR = "al abrir"
+MOMENTO_ACTUAR = "al actuar"
+MOMENTO_QUIETA = "sin tocar nada"
+MOMENTOS = (MOMENTO_ABRIR, MOMENTO_ACTUAR, MOMENTO_QUIETA)
+SEPARADOR_DE_ACCION = ":"
+
+# Valor inicial propio: no sale de ningún estándar.
+LLAMADAS_AL_ABRIR_SIN_MOTIVO = 6
+REINTENTOS_MAXIMOS = 2
+A_LA_VEZ_MINIMO = 1
+
+APERTURA_COMENTARIO = "<!--"
+# Con tope: `int` lanza una excepción a partir de miles de dígitos.
+PATRON_CANTIDAD = r"[0-9]{1,6}"
+ADORNOS_DE_CELDA = "`* "
+# Una llamada nombrada: `GET /api/pedidos`, `QUERY pedidos`.
+PATRON_LLAMADA = r"`([A-Z]+ [^`\s]+)`"
+# Lo que se escribe cuando aún no se decidió, incluida la plantilla `<...>` sin rellenar.
+PATRON_SIN_DECIDIR = (
+    r"(?i)^(?:<[^<>]*>|por (?:definir|decidir|confirmar|aclarar|determinar)|pendiente|no aplica|n/a|tbd)?"
+    r"[\s:.…?¿—–-]*$"
+)
+PATRON_RAZON_NO_APLICA = r"(?i)^no aplica\s*:(.*)$"
+PATRON_MOTIVO = r"(?i)(?<!\w)motivo\s*:([^.;]*)"
+PATRON_PARADA = r"(?i)(?<!\w)para\s*:([^.;]*)"
+PATRON_INTERVALO = r"(?i)(?<!\w)cada\s*:\s*[1-9][0-9]{0,5}\s*(?:segundo|minuto|hora)s?(?!\w)"
+# Su sí a la arquitectura completa: algo escrito después de la pregunta que no sea una negativa.
+PATRON_SI_A_TODO = r"(?i)apruebas la arquitectura completa[^\w¿]*(?!(?:no|todavía|aún|aun)(?!\w))\w"
+
+DECIDE_ARQUITECTO = "lo decide el arquitecto"
+MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"Llamadas\""
+ARREGLO_COMENTARIO_ABIERTO = "Ciérralo con --> o quítalo"
+ARREGLO_SIN_LLAMADAS = (
+    "Añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+    + " con el PRD, la UX y los Contratos"
+)
+MOTIVO_SIN_PARTE = "En Llamadas falta \"### {parte}\""
+MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no dice sus llamadas ni por qué no aplica"
+ARREGLO_PARTE = "Añade su tabla ({columnas}) o \"No aplica: <razón>\" con la razón escrita; " + DECIDE_ARQUITECTO
+MOTIVO_NO_APLICA_Y_TABLA = "\"{parte}\" dice \"No aplica\" y también lleva una tabla"
+ARREGLO_NO_APLICA_Y_TABLA = "Deja solo una de las dos"
+MOTIVO_NO_APLICA_CON_PANTALLAS = "\"{parte}\" dice \"No aplica\" y hay pantallas"
+ARREGLO_NO_APLICA_CON_PANTALLAS = "Escribe su tabla ({columnas}), aunque sean 0 llamadas"
+MOTIVO_COLUMNAS = "Una tabla de \"{parte}\" no tiene las columnas de la guía"
+ARREGLO_COLUMNAS = "Usa {columnas}"
+MOTIVO_PARTE_SIN_FILAS = "La tabla de \"{parte}\" no tiene filas"
+MOTIVO_PANTALLA_AJENA = "Llamadas nombra la pantalla \"{pantalla}\", que no está en el encabezado"
+ARREGLO_PANTALLA_AJENA = "Usa una de pantallas o añádela allí si la ficha la usa"
+MOTIVO_MOMENTO = "El momento \"{momento}\" no es válido"
+ARREGLO_MOMENTO = "Usa \"al abrir\", \"al actuar: <acción>\" o \"sin tocar nada\""
+MOTIVO_MOMENTO_REPETIDO = "El momento \"{momento}\" de {pantalla} está repetido"
+ARREGLO_MOMENTO_REPETIDO = "Junta sus llamadas en una sola fila"
+MOTIVO_SIN_MOMENTO = "Falta decir qué llama {pantalla} en {momentos}"
+ARREGLO_SIN_MOMENTO = "Añade una fila por momento, con 0 si no llama nada; " + DECIDE_ARQUITECTO
+MOTIVO_CANTIDAD = "Llamadas dice \"{valor}\" y debe ser un número fijo"
+ARREGLO_CANTIDAD = "Pide en un solo grupo lo que se necesita junto: la cantidad no depende de las filas"
+MOTIVO_CUALES = "Llamadas dice {cantidad} y Cuáles nombra {nombradas}"
+ARREGLO_CUALES = "Nombra cada llamada entre comillas de código, como `GET /ruta`, y haz que cuadren"
+MOTIVO_SIN_INTERVALO = "{pantalla} llama sola y no dice cada cuánto"
+MOTIVO_SIN_PARADA = "{pantalla} llama sola y no dice cuándo para"
+ARREGLO_SONDEO = (
+    "Escribe en Detalle \"Cada: <n> segundos\" y \"Para: <cuándo>\", también al ocultar la pestaña. "
+    "Si ni el PRD ni la UX piden que se actualice sola, quita la llamada o pregúntale a la usuaria"
+)
+MOTIVO_PRESUPUESTO = "{pantalla} hace {total} llamadas al abrir, contando todas las fichas, y ninguna dice el motivo"
+ARREGLO_PRESUPUESTO = (
+    "Agrupa hasta dejar {maximo} o menos, o escribe en Detalle \"Motivo: <por qué hacen falta>\"; " + DECIDE_ARQUITECTO
+)
+MOTIVO_SERVICIO_SIN_DECIDIR = "Falta decidir \"{columna}\" de un servicio"
+ARREGLO_SERVICIO_SIN_DECIDIR = "Llena esa celda; " + DECIDE_ARQUITECTO
+MOTIVO_A_LA_VEZ = "\"Máximo a la vez\" dice \"{valor}\" y debe ser un número desde 1"
+ARREGLO_A_LA_VEZ = "Escribe cuántas peticiones salen a la vez como mucho; " + DECIDE_ARQUITECTO
+MOTIVO_REINTENTOS = "\"Reintentos\" dice \"{valor}\" y debe ser un número de 0 a {maximo}"
+ARREGLO_REINTENTOS = "Repite como mucho {maximo} veces, en una sola capa, y solo lo que no hace daño repetir"
+MOTIVO_TEMA = "En Llamadas falta la regla de \"{tema}\""
+ARREGLO_TEMA = (
+    "Añade su fila con la regla de todo el producto, aunque sea que no se usa y por qué; " + DECIDE_ARQUITECTO
+)
+AVISO_SIN_LLAMADAS = (
+    "AVISO: {documentos} no dicen sus llamadas en \"## Llamadas\". Esta arquitectura ya está aprobada y sigue siendo "
+    "válida. Se deciden cuando ese documento se reabra"
+)
+
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"
 AQE_03 = "AQE-03"
@@ -399,9 +502,11 @@ AQR_02 = "AQR-02"
 AQR_03 = "AQR-03"
 AQR_04 = "AQR-04"
 AQR_05 = "AQR-05"
+AQR_06 = "AQR-06"
 AQF_01 = "AQF-01"
 AQF_02 = "AQF-02"
 AQF_03 = "AQF-03"
+AQF_04 = "AQF-04"
 AQG_01 = "AQG-01"
 AQG_02 = "AQG-02"
 AQG_03 = "AQG-03"
@@ -427,11 +532,13 @@ MENSAJES_ARQUITECTURA = {
     AQR_04: ("La parte \"{parte}\" no apunta a un ADR existente ni a rfc.md",
              "Pon en Decisión el ADR-NNN o un enlace a rfc.md"),
     AQR_05: _LIBRE,
+    AQR_06: _LIBRE,
     AQF_01: _LIBRE,
     AQF_02: ("{id} no tiene ninguna funcionalidad que lo cubra",
              "Añade {id} a cubre en la ficha que lo resuelve, o crea esa ficha"),
     AQF_03: ("La ficha nombra {tipo} \"{nombre}\", que no existe",
              "Usa un nombre que exista o créalo primero"),
+    AQF_04: _LIBRE,
     AQG_01: ("Falta el diagrama {diagrama}", "Añádelo en un bloque ```mermaid"),
     AQG_02: _LIBRE,
     AQG_03: ("El ERD y la sección Entidades no coinciden: {motivo}",

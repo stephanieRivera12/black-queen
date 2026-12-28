@@ -26,6 +26,7 @@ CIEN_FICHAS = 100
 HISTORIAS_DEL_EJEMPLO = 5
 PEDIDO = "## Pedido\n" + "".join(f"- T-{numero:03} — Algo que se pide\n" for numero in range(1, 14))
 AVISO_TAMANO = "pesa {} bytes y el máximo es 1000000. Arreglo: Reduce su contenido"
+TABLA_DE_PANTALLAS = r"(### Desde las pantallas\n\n)(?:\|.*\n)+"
 # (patrón, reemplazo): cada cita de un ADR pasa a ser una decisión de una línea del RFC.
 SIN_CITAS_DE_ADR = (
     (r"\[ADR-\d{3}\]\([^)]*\)", "Decisión"),
@@ -124,7 +125,8 @@ class TestCliArquitectura(ProyectoArq):
     def test_una_pantalla_con_tilde_descompuesta_en_disco_existe(self):
         prototipo = self.proyecto / "docs" / "ux" / "taller" / "prototipo"
         shutil.copy(prototipo / "inicio.html", prototipo / unicodedata.normalize("NFD", "atención.html"))
-        self.editar(F_001, "pantallas: inicio.html", "pantallas: atención.html")
+        ficha = self.carpeta / F_001
+        ficha.write_text(ficha.read_text(encoding="utf-8").replace("inicio.html", "atención.html"), encoding="utf-8")
         r = self.validar()
         self.assertEqual((r.returncode, r.stdout.strip()), (0, EXITO))
 
@@ -298,7 +300,8 @@ class TestSinPrdNiInterfaz(ProyectoArq):
         shutil.rmtree(self.proyecto / "docs" / "prd")
         shutil.rmtree(self.proyecto / "docs" / "ux")
         for ruta in self.carpeta.rglob("*.md"):
-            ruta.write_text(self.con_ids_del_pedido(ruta.read_text(encoding="utf-8")), encoding="utf-8")
+            texto = self.con_ids_del_pedido(ruta.read_text(encoding="utf-8"))
+            ruta.write_text(re.sub(TABLA_DE_PANTALLAS, r"\1No aplica: nadie lo ve.\n", texto), encoding="utf-8")
         entrada = self.carpeta / "entrada.md"
         _, _, cuerpo = entrada.read_text(encoding="utf-8").split("---\n", 2)
         for tipo in ("spec", "tarea"):

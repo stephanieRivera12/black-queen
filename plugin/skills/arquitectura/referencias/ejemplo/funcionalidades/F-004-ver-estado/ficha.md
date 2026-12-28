@@ -66,6 +66,21 @@ Aparte del estado, se ve si está pagado y si el cliente no acepta mensajes.
 | 400 | `dato_invalido` | `pagina` no es un número desde 1 |
 | 401 | `sin_sesion` | No hay sesión |
 
+## Llamadas
+
+### Desde las pantallas
+
+| Pantalla | Momento | Llamadas | Cuáles | Detalle |
+|---|---|---|---|---|
+| inicio.html | al abrir | 1 | `GET /api/recordatorios` | Trae cada recordatorio con los datos de su cliente |
+| inicio.html | al actuar: cargar más | 1 | `GET /api/recordatorios` | Pide solo los siguientes, hasta 50 |
+| inicio.html | al actuar: reintentar | 1 | `GET /api/recordatorios` | Repite solo la que falló |
+| inicio.html | sin tocar nada | 0 | — | La pantalla no se actualiza sola |
+
+### A otros servicios
+
+No aplica: solo lee la base de datos.
+
 ## Seguridad propia
 
 | Abuso | Control |

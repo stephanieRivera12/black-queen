@@ -61,6 +61,20 @@ El negocio marca un recordatorio como pagado. Los avisos que faltaban a ese clie
 | 401 | `sin_sesion` | No hay sesión |
 | 404 | `recordatorio_no_encontrado` | No existe o es de otro negocio |
 
+## Llamadas
+
+### Desde las pantallas
+
+| Pantalla | Momento | Llamadas | Cuáles | Detalle |
+|---|---|---|---|---|
+| inicio.html | al abrir | 1 | `GET /api/recordatorios` | La misma de ver el estado: se pide una sola vez |
+| inicio.html | al actuar: marcar como pagado | 1 | `POST /api/recordatorios/{id}/pago` | Con la respuesta, la pantalla cambia las filas de ese cliente sin volver a pedir la lista |
+| inicio.html | sin tocar nada | 0 | — | — |
+
+### A otros servicios
+
+No aplica: registrar un pago solo usa la base de datos.
+
 ## Seguridad propia
 
 | Abuso | Control |

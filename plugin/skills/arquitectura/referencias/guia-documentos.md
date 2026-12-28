@@ -8,6 +8,7 @@ Cada cosa se escribe en un solo sitio y los demás la enlazan. Si vale para todo
 |---|---|---|
 | Datos | `modelo-de-datos.md`: entidades, estados y reglas que siempre se cumplen | Qué lee y qué cambia |
 | Contratos | `contratos.md`: formato de errores, fechas y versiones | Sus endpoints o eventos, con sus errores |
+| Llamadas | `contratos.md`: reglas de agrupar, caché, reintentos y máximos | Qué llama cada pantalla y cada servicio, y cuántas veces |
 | Seguridad | `seguridad.md`: sesión, permisos, secretos y registros | Los abusos de esta funcionalidad y su control |
 | Decisiones | ADR o una línea en el RFC | Los ADR que la afectan, en `adr` |
 
@@ -29,6 +30,17 @@ Una página para quien no conoce la tecnología. Cada fila de su tabla resume un
 
 Cada dato personal dice cuánto se conserva y qué lo borra, y ese borrado ocurre en alguna ficha.
 
+## Contratos
+
+`## Llamadas` lleva la tabla `Tema | Regla` con estos cuatro temas. Cada regla dice lo que se hace en este producto, también cuando es "no se usa" y por qué:
+
+- **Agrupar:** lo que una pantalla necesita junto se pide junto, y cada grupo tiene un máximo. Agrupar no es traerlo todo: solo viaja lo que la pantalla usa. El servidor tampoco consulta la base una vez por fila.
+- **Caché:** lo que se lee mucho y cambia poco, con cuánto dura y qué lo renueva. Lo privado nunca va en una caché compartida.
+- **Reintentos:** 2 como máximo y en una sola capa, que se nombra. La espera crece, lleva una parte al azar y respeta `Retry-After`. Solo se repite lo que no hace daño repetir.
+- **Máximos:** llamadas al abrir, tamaño de cada grupo y peticiones a la vez a otro servicio.
+
+Empieza por lo más simple que lo cumpla. Una capa intermedia, GraphQL o una caché aparte necesitan un requisito que las pida.
+
 ## Ficha
 
 Las cuatro primeras secciones las valida la usuaria: cuentan lo que se ve, sin tecnología.
@@ -42,5 +54,17 @@ Las cuatro primeras secciones las valida la usuaria: cuentan lo que se ve, sin t
 5. Dos personas a la vez.
 
 Si la funcionalidad cobra, envía o borra, agrega qué pasa si se cae a mitad y qué impide que un reintento repita el efecto. `ejemplo/funcionalidades/F-002-enviar-recordatorio/ficha.md` muestra cómo.
+
+`Llamadas` va después de `Contratos` y tiene dos partes. Cada una lleva su tabla o `No aplica: <razón>`.
+
+`### Desde las pantallas` tiene, por cada pantalla de la cabecera, una fila `al abrir`, una o más `al actuar: <acción>` y una `sin tocar nada`, aunque sean 0:
+
+- Cuenta lo que la pantalla pide para traer o cambiar datos. La página, los estilos, las imágenes y el código no cuentan.
+- `Llamadas` es un número fijo. Si dependiera de las filas ("una por cliente"), falta agrupar.
+- `Cuáles` nombra cada una como en `Contratos`, entre comillas de código: `` `GET /api/pedidos` ``. Si dos fichas usan la misma al abrir, se escribe igual en las dos y cuenta una vez.
+- Más de 6 al abrir una pantalla, sumando sus fichas, lleva en `Detalle` `Motivo: <por qué hacen falta>`.
+- Nadie espera que una pantalla se actualice sola si el PRD, la UX o `entrada.md` no lo dicen: entonces son 0 sin tocar nada, y va a `Supuestos` del RFC. Si hace falta, es mejor que el servidor avise: esa conexión cuenta al abrir. Si la pantalla pregunta, `Detalle` dice `Cada: <n> segundos` y `Para: <cuándo>`, y siempre se detiene con la pestaña oculta.
+
+`### A otros servicios` tiene una fila por servicio externo: cómo se agrupa, cuántas peticiones salen a la vez y cuántas veces se reintenta. Si el servicio no agrupa, el límite a la vez es lo que lo protege, y un trabajo grande sale en segundo plano. Los reintentos siguen la regla de `contratos.md`.
 
 Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda que falta.
