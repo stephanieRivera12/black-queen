@@ -12,4 +12,4 @@ Taller Los Olivos quiere un tono cálido y artesanal: fondo crema, verde oliva c
 
 | ID | Lista | Pantalla | Crece con | Forma | Por qué |
 |---|---|---|---|---|---|
-| L-001 | Recordatorios | inicio.html | cada recordatorio programado; NFR-004 espera 2.000 al mes al inicio | cargar-mas | se mira primero lo más reciente y no hace falta volver a una página exacta |
+| L-001 | Recordatorios | inicio.html | cada recordatorio programado; unos 40 al mes por negocio (NFR-004: 2.000 al mes entre 50 negocios) | cargar-mas | se mira primero lo más reciente y no hace falta volver a una página exacta |
