@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from tests import contexto  # noqa: F401
-from tests.contexto import RUTA_EJEMPLO_ARQUITECTURA, RUTA_EJEMPLOS_UX, leer_ejemplo
+from tests.contexto import RUTA_EJEMPLO_ARQUITECTURA, RUTA_EJEMPLOS_UX, leer_ejemplo, leer_ejemplo_ux
 from arquitectura_validador.aplicacion.informe import formatear_arq
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.aplicacion.validar import validar_arquitectura
@@ -56,12 +56,16 @@ class LectorEnMemoria:
 class ProyectoEnMemoria:
     def __init__(self, prd=None):
         self.texto_prd = leer_ejemplo() if prd is None else prd
+        self.texto_ux = leer_ejemplo_ux("entrada.md")
         self.rutas = {"docs/ux/taller", PRD} | {
             f"docs/ux/taller/prototipo/{p.name}" for p in (RUTA_EJEMPLOS_UX / "prototipo").glob("*.html")
         }
 
     def prd(self, fuente):
         return self.texto_prd if fuente == PRD else None
+
+    def entrada_ux(self, carpeta):
+        return self.texto_ux if carpeta == "docs/ux/taller" else None
 
     def existe(self, relativa):
         return relativa in self.rutas

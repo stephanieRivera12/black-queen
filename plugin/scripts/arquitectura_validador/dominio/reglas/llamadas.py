@@ -5,184 +5,53 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
 from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    AQF_04, AQR_06, ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_A_LA_VEZ, ARREGLO_CANTIDAD, ARREGLO_COLUMNAS,
-    ARREGLO_COMENTARIO_ABIERTO, ARREGLO_CUALES, ARREGLO_MOMENTO, ARREGLO_MOMENTO_REPETIDO,
-    ARREGLO_NO_APLICA_CON_PANTALLAS, ARREGLO_NO_APLICA_Y_TABLA, ARREGLO_PANTALLA_AJENA, ARREGLO_PARTE,
-    ARREGLO_PRESUPUESTO, ARREGLO_REINTENTOS, ARREGLO_SERVICIO_SIN_DECIDIR, ARREGLO_SIN_LLAMADAS, ARREGLO_SIN_MOMENTO,
-    ARREGLO_SONDEO, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TEMA, ARREGLO_TEMA_REINTENTOS, AVISO_SIN_LLAMADAS, A_LA_VEZ_MINIMO,
-    COLUMNAS_PANTALLAS, COLUMNAS_REGLAS, COLUMNAS_SERVICIOS, COLUMNA_A_LA_VEZ, COLUMNA_REGLA, COLUMNA_REINTENTOS,
-    COLUMNA_TEMA, LLAMADAS_AL_ABRIR_SIN_MOTIVO, MOMENTOS, MOMENTO_ABRIR, MOMENTO_QUIETA, MOTIVO_A_LA_VEZ,
-    MOTIVO_CANTIDAD, MOTIVO_COLUMNAS, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_CUALES, MOTIVO_MOMENTO, MOTIVO_MOMENTO_REPETIDO,
-    MOTIVO_NO_APLICA_CON_PANTALLAS, MOTIVO_NO_APLICA_Y_TABLA, MOTIVO_PANTALLA_AJENA, MOTIVO_PARTE_SIN_DECIDIR,
-    MOTIVO_PARTE_SIN_FILAS, MOTIVO_PRESUPUESTO, MOTIVO_REINTENTOS, MOTIVO_SERVICIO_SIN_DECIDIR, MOTIVO_SIN_INTERVALO,
-    MOTIVO_SIN_MOMENTO, MOTIVO_SIN_PARADA, MOTIVO_SIN_PARTE, MOTIVO_SIN_SECCION, MOTIVO_TEMA, PARTE_PANTALLAS,
+    AQF_04, AQR_06, ARREGLO_A_LA_VEZ, ARREGLO_CANTIDAD, ARREGLO_CUALES, ARREGLO_MOMENTO, ARREGLO_MOMENTO_REPETIDO,
+    ARREGLO_PANTALLA_AJENA, ARREGLO_PRESUPUESTO, ARREGLO_REINTENTOS, ARREGLO_SERVICIO_SIN_DECIDIR,
+    ARREGLO_SIN_MOMENTO, ARREGLO_SONDEO, ARREGLO_TEMA, ARREGLO_TEMA_REINTENTOS, A_LA_VEZ_MINIMO, COLUMNAS_PANTALLAS,
+    COLUMNAS_SERVICIOS, COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS, HAY_PANTALLAS, LLAMADAS_AL_ABRIR_SIN_MOTIVO, MOMENTOS,
+    MOMENTO_ABRIR, MOMENTO_QUIETA, MOTIVO_A_LA_VEZ, MOTIVO_CANTIDAD, MOTIVO_CUALES, MOTIVO_MOMENTO,
+    MOTIVO_MOMENTO_REPETIDO, MOTIVO_PANTALLA_AJENA, MOTIVO_PRESUPUESTO, MOTIVO_REINTENTOS,
+    MOTIVO_SERVICIO_SIN_DECIDIR, MOTIVO_SIN_INTERVALO, MOTIVO_SIN_MOMENTO, MOTIVO_SIN_PARADA, PARTE_PANTALLAS,
     PARTE_SERVICIOS, PATRON_INTERVALO, PATRON_MOTIVO, PATRON_PARADA, REINTENTOS_MAXIMOS, SECCION_LLAMADAS,
-    SEPARADOR_COLUMNAS, SEPARADOR_NOMBRES, TEMAS_DE_LLAMADAS, TEMA_REINTENTOS,
+    SEPARADOR_NOMBRES, TEMAS_DE_LLAMADAS, TEMA_REINTENTOS,
 )
-from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
-from arquitectura_validador.dominio.lectura import id_de, seccion_de
-from arquitectura_validador.dominio.llamadas import (
-    LlamadasDePantalla, Parte, decide, esta_pendiente, leer_parte, limpia, linea_de_comentario_abierto,
-    llamadas_de_pantallas, numero_de, pantallas_de, parte_de,
+from arquitectura_validador.dominio.lectura import seccion_de
+from arquitectura_validador.dominio.llamadas import LlamadasDePantalla, llamadas_de_pantallas, pantallas_de
+from arquitectura_validador.dominio.partes import decide, esta_pendiente, leer_parte, limpia, numero_de, parte_de
+from arquitectura_validador.dominio.reglas.exigencias import DocumentosExigidos
+from arquitectura_validador.dominio.reglas.secciones import (
+    Forma, Temas, defectos_de_forma, defectos_de_temas, errores_de, sin_parte,
 )
 from arquitectura_validador.dominio.tipos import DocumentoArq
-from prd_validador.constantes import CAMPO_ESTADO, ESTADO_APROBADO, LINEA_INICIAL
-from prd_validador.dominio.markdown import FilaTabla, normalizar_comparacion, subsecciones
+from prd_validador.constantes import CADENA_VACIA
+from prd_validador.dominio.markdown import FilaTabla, subsecciones
 from prd_validador.dominio.tipos import Seccion
 from ux_validador.dominio.errores import citar
 
-
-@dataclass(frozen=True)
-class DocumentosConLlamadas:
-    """Los que deben decir sus llamadas y lo que hace falta para exigírselo."""
-    entrada: Optional[DocumentoArq]
-    rfc: Optional[DocumentoArq]
-    contratos: Optional[DocumentoArq]
-    fichas: Tuple[DocumentoArq, ...]
-    sin_interfaz: bool
+_ARREGLOS_DE_TEMA = tuple(
+    (tema, ARREGLO_TEMA_REINTENTOS if tema == TEMA_REINTENTOS else ARREGLO_TEMA) for tema in TEMAS_DE_LLAMADAS
+)
 
 
-def reglas_llamadas(documentos: DocumentosConLlamadas) -> Tuple[ErrorArq, ...]:
-    callados = _aprobados_sin_llamadas(documentos)
-    exigidas = (ficha for ficha in documentos.fichas if ficha not in callados)
+def reglas_llamadas(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
     return (
-        *(() if aprobo_todo(documentos.entrada) else _sin_el_si(documentos, callados)),
-        *(() if documentos.contratos in callados else _de_contratos(documentos)),
-        *(_error(AQF_04, ficha, hallazgo) for ficha in exigidas for hallazgo in _defectos_de_ficha(ficha)),
+        *_de_contratos(documentos),
+        *(error for ficha in documentos.fichas for error in errores_de(ficha, AQF_04, _defectos_de_ficha(ficha))),
         *_pantallas_pasadas(documentos.fichas),
     )
 
 
-def avisos_de_llamadas(documentos: DocumentosConLlamadas) -> Tuple[str, ...]:
-    """De lo aprobado antes de esta regla; sin su sí a todo ya es un error."""
-    tolerados = _aprobados_sin_llamadas(documentos) if aprobo_todo(documentos.entrada) else ()
-    nombres = tuple(citar(id_de(doc) or doc.ruta.name) for doc in tolerados)
-    return (AVISO_SIN_LLAMADAS.format(documentos=SEPARADOR_NOMBRES.join(nombres)),) if nombres else ()
-
-
-def _sin_el_si(documentos: DocumentosConLlamadas, callados: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
-    """Una muestra aprobada antes de la arquitectura completa no se salta la decisión."""
-    motivo = MOTIVO_SIN_SECCION.format(seccion=SECCION_LLAMADAS)
-    hallazgo = (LINEA_INICIAL, motivo, ARREGLO_APROBADO_SIN_SU_SI)
-    return (
-        _error(AQR_06 if doc is documentos.contratos else AQF_04, doc, hallazgo)
-        for doc in callados
-    )
-
-
-def _aprobados_sin_llamadas(documentos: DocumentosConLlamadas) -> Tuple[DocumentoArq, ...]:
-    # contratos.md no tiene estado propio: se aprueba con el RFC.
-    contratos = documentos.contratos if _debe_decidir_contratos(documentos) else None
-    con_estado = ((contratos, documentos.rfc), *((ficha, ficha) for ficha in documentos.fichas))
-    return tuple(
-        documento
-        for documento, aprobador in con_estado
-        if documento is not None and aprobador is not None
-        and aprobador.campos.get(CAMPO_ESTADO) == ESTADO_APROBADO
-        and seccion_de(documento, SECCION_LLAMADAS) is None
-    )
-
-
-def _error(codigo: str, documento: DocumentoArq, hallazgo: Hallazgo) -> ErrorArq:
-    linea, motivo, arreglo = hallazgo
-    return error_arq(documento.ruta, codigo, linea, motivo=motivo, arreglo=arreglo)
-
-
-# --- contratos.md: las reglas de todo el producto ---
-
-
-def _de_contratos(documentos: DocumentosConLlamadas) -> Iterator[ErrorArq]:
+def _de_contratos(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
     contratos = documentos.contratos
-    if contratos is None or not _debe_decidir_contratos(documentos):
-        return iter(())
-    return (_error(AQR_06, contratos, h) for h in _defectos_de_contratos(contratos, documentos.sin_interfaz))
-
-
-def _debe_decidir_contratos(documentos: DocumentosConLlamadas) -> bool:
-    """De un archivo ausente o vacío ya se informó, y sin pantallas el documento entero puede no aplicar."""
-    contratos = documentos.contratos
-    if contratos is None or not contratos.escritas:
-        return False
-    return not (documentos.sin_interfaz and _todo_no_aplica(contratos))
-
-
-def _todo_no_aplica(contratos: DocumentoArq) -> bool:
-    cuerpo = tuple(linea for linea in contratos.visibles if linea.numero in contratos.escritas)
-    return leer_parte(LINEA_INICIAL, cuerpo).no_aplica
-
-
-def _defectos_de_contratos(contratos: DocumentoArq, sin_interfaz: bool) -> Iterator[Hallazgo]:
-    seccion = seccion_de(contratos, SECCION_LLAMADAS)
-    ilegible = tuple(_seccion_ilegible(contratos, seccion))
-    if ilegible or seccion is None:
-        return iter(ilegible)
-    parte = leer_parte(seccion.linea, seccion.cuerpo)
-    forma = _Forma(seccion.linea, SECCION_LLAMADAS, COLUMNAS_REGLAS, not sin_interfaz)
-    return iter(tuple(_defectos_de_forma(parte, forma)) or tuple(_temas_sin_regla(parte)))
-
-
-def _temas_sin_regla(parte: Parte) -> Iterator[Hallazgo]:
-    if not parte.tablas:
-        return iter(())
-    filas = {normalizar_comparacion(limpia(fila.celdas[COLUMNA_TEMA])): fila for fila in parte.filas(COLUMNAS_REGLAS)}
-    respondidos = frozenset(tema for tema, fila in filas.items() if decide(fila.celdas[COLUMNA_REGLA]))
-    return (
-        (_linea_de(filas.get(normalizar_comparacion(tema)), parte), MOTIVO_TEMA.format(tema=tema),
-         ARREGLO_TEMA_REINTENTOS if tema == TEMA_REINTENTOS else ARREGLO_TEMA)
-        for tema in TEMAS_DE_LLAMADAS
-        if normalizar_comparacion(tema) not in respondidos
-    )
-
-
-def _linea_de(fila: Optional[FilaTabla], parte: Parte) -> int:
-    return fila.linea if fila else parte.linea
-
-
-# --- Lo que comparten contratos.md y las fichas ---
-
-
-@dataclass(frozen=True)
-class _Forma:
-    """Cómo se escribe una parte y dónde se avisa si falta."""
-    linea: int
-    titulo: str
-    columnas: Tuple[str, ...]
-    # Hay pantallas: "No aplica" no puede ser cierto.
-    exige_tabla: bool = False
-
-
-def _seccion_ilegible(documento: DocumentoArq, seccion: Optional[Seccion]) -> Iterator[Hallazgo]:
-    if seccion is None:
-        yield LINEA_INICIAL, MOTIVO_SIN_SECCION.format(seccion=SECCION_LLAMADAS), ARREGLO_SIN_LLAMADAS
-        return
-    abierto = linea_de_comentario_abierto(documento)
-    if abierto is not None and abierto <= seccion.linea + len(seccion.cuerpo):
-        yield abierto, MOTIVO_COMENTARIO_ABIERTO, ARREGLO_COMENTARIO_ABIERTO
-
-
-def _defectos_de_forma(parte: Optional[Parte], forma: _Forma) -> Iterator[Hallazgo]:
-    columnas = SEPARADOR_COLUMNAS.join(forma.columnas)
-    if parte is None:
-        yield forma.linea, MOTIVO_SIN_PARTE.format(parte=forma.titulo), ARREGLO_PARTE.format(columnas=columnas)
-    elif parte.no_aplica and parte.tablas:
-        yield parte.linea, MOTIVO_NO_APLICA_Y_TABLA.format(parte=forma.titulo), ARREGLO_NO_APLICA_Y_TABLA
-    elif parte.no_aplica and forma.exige_tabla:
-        motivo = MOTIVO_NO_APLICA_CON_PANTALLAS.format(parte=forma.titulo)
-        yield parte.linea, motivo, ARREGLO_NO_APLICA_CON_PANTALLAS.format(columnas=columnas)
-    elif parte.no_aplica or parte.pendiente:
-        return
-    elif not parte.tablas:
-        motivo = MOTIVO_PARTE_SIN_DECIDIR.format(parte=forma.titulo)
-        yield parte.linea, motivo, ARREGLO_PARTE.format(columnas=columnas)
-    elif any(tabla.encabezados != forma.columnas for tabla in parte.tablas):
-        yield parte.linea, MOTIVO_COLUMNAS.format(parte=forma.titulo), ARREGLO_COLUMNAS.format(columnas=columnas)
-    elif not any(parte.filas(forma.columnas)):
-        yield parte.linea, MOTIVO_PARTE_SIN_FILAS.format(parte=forma.titulo), ARREGLO_TABLA_SIN_FILAS
+    if contratos is None:
+        return ()
+    exigida_por = CADENA_VACIA if documentos.sin_interfaz else HAY_PANTALLAS
+    temas = Temas(SECCION_LLAMADAS, _ARREGLOS_DE_TEMA, exigida_por)
+    return errores_de(contratos, AQR_06, defectos_de_temas(contratos, temas))
 
 
 # --- Cada ficha ---
@@ -190,9 +59,7 @@ def _defectos_de_forma(parte: Optional[Parte], forma: _Forma) -> Iterator[Hallaz
 
 def _defectos_de_ficha(ficha: DocumentoArq) -> Iterator[Hallazgo]:
     seccion = seccion_de(ficha, SECCION_LLAMADAS)
-    ilegible = tuple(_seccion_ilegible(ficha, seccion))
-    if ilegible or seccion is None:
-        yield from ilegible
+    if seccion is None:
         return
     if not subsecciones(seccion) and leer_parte(seccion.linea, seccion.cuerpo).pendiente:
         return
@@ -200,11 +67,15 @@ def _defectos_de_ficha(ficha: DocumentoArq) -> Iterator[Hallazgo]:
     yield from _defectos_de_servicios(seccion)
 
 
+def _defectos_de_parte(seccion: Seccion, forma: Forma) -> Iterator[Hallazgo]:
+    parte = parte_de(seccion, forma.titulo)
+    return iter((sin_parte(seccion.linea, SECCION_LLAMADAS, forma),)) if parte is None else defectos_de_forma(parte, forma)
+
+
 def _defectos_de_pantallas(ficha: DocumentoArq, seccion: Seccion) -> Iterator[Hallazgo]:
-    parte = parte_de(seccion, PARTE_PANTALLAS)
     pantallas = pantallas_de(ficha)
-    forma = _Forma(seccion.linea, PARTE_PANTALLAS, COLUMNAS_PANTALLAS, exige_tabla=bool(pantallas))
-    de_forma = tuple(_defectos_de_forma(parte, forma))
+    forma = Forma(PARTE_PANTALLAS, COLUMNAS_PANTALLAS, HAY_PANTALLAS if pantallas else CADENA_VACIA)
+    de_forma = tuple(_defectos_de_parte(seccion, forma))
     filas = llamadas_de_pantallas(ficha)
     if de_forma or not filas:
         return iter(de_forma)
@@ -214,8 +85,8 @@ def _defectos_de_pantallas(ficha: DocumentoArq, seccion: Seccion) -> Iterator[Ha
 
 
 def _defectos_de_servicios(seccion: Seccion) -> Iterator[Hallazgo]:
+    de_forma = tuple(_defectos_de_parte(seccion, Forma(PARTE_SERVICIOS, COLUMNAS_SERVICIOS)))
     parte = parte_de(seccion, PARTE_SERVICIOS)
-    de_forma = tuple(_defectos_de_forma(parte, _Forma(seccion.linea, PARTE_SERVICIOS, COLUMNAS_SERVICIOS)))
     if de_forma or parte is None:
         return iter(de_forma)
     return (
@@ -312,7 +183,7 @@ def _pantallas_pasadas(fichas: Sequence[DocumentoArq]) -> Iterator[ErrorArq]:
             ficha, fila = next(par for par in reversed(propias) if par[1].nombradas)
             motivo = MOTIVO_PRESUPUESTO.format(pantalla=citar(pantalla), total=total)
             arreglo = ARREGLO_PRESUPUESTO.format(maximo=LLAMADAS_AL_ABRIR_SIN_MOTIVO)
-            yield _error(AQF_04, ficha, (fila.linea, motivo, arreglo))
+            yield error_arq(ficha.ruta, AQF_04, fila.linea, motivo=motivo, arreglo=arreglo)
 
 
 def _total(propias: Sequence[_FilaDeFicha]) -> int:

@@ -92,6 +92,10 @@ El negocio dice a quién avisar, cuánto debe, cuándo vence y qué día sale el
 
 No aplica: programar solo usa la base de datos.
 
+## Listas
+
+No aplica: la búsqueda de clientes trae pocos y no sigue, y la lista de recordatorios es de la ficha de ver el estado.
+
 ## Seguridad propia
 
 | Abuso | Control |

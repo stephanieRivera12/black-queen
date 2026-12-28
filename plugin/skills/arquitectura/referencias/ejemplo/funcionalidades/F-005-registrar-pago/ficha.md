@@ -75,6 +75,10 @@ El negocio marca un recordatorio como pagado. Los avisos que faltaban a ese clie
 
 No aplica: registrar un pago solo usa la base de datos.
 
+## Listas
+
+No aplica: solo cambia filas de la lista, que es de la ficha de ver el estado.
+
 ## Seguridad propia
 
 | Abuso | Control |

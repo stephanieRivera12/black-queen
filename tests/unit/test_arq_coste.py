@@ -4,6 +4,7 @@ import unittest
 
 from tests import contexto  # noqa: F401
 from tests.unit.test_arq_llamadas import F4
+from tests.unit.test_arq_listas import FILA as FILA_DE_LISTA
 from tests.unit.test_arq_aplicacion import F1, archivos_del_ejemplo, validar
 
 # Tamaño mayor de cada caso, en caracteres; el menor es la cuarta parte. Lineal, el tiempo ronda 4 veces;
@@ -61,6 +62,25 @@ def en_una_llamada(texto):
     return archivos
 
 
+def en_la_tabla_de(archivo, fila, columna):
+    """Lleva el texto a una celda de esa fila, que es donde lo leen las reglas."""
+    def armar(texto):
+        archivos = archivos_del_ejemplo()
+        celdas = fila.split(" | ")
+        nueva = " | ".join((*celdas[:columna], texto, *celdas[columna + 1:]))
+        assert fila in archivos[archivo], fila
+        archivos[archivo] = archivos[archivo].replace(fila, f"{nueva} |" if columna == len(celdas) - 1 else nueva)
+        return archivos
+
+    return armar
+
+
+def muchas_listas(tamano):
+    fila = FILA_DE_LISTA.replace("L-001", "L-{n}")
+    return "x | `id` | Ninguno | cargar-mas | último visto |\n" + "\n".join(
+        fila.format(n=n) for n in range(tamano // len(fila)))
+
+
 def muchas_pantallas(tamano):
     fila = "| p{n}.html | al abrir | 1 | `GET /{n}` | x"
     return "x |\n" + " |\n".join(fila.format(n=n) for n in range(tamano // len(fila)))
@@ -110,7 +130,12 @@ def casos():
     for hostil in ("si ", "no tengo cambios ", "apruebo todo bien ", "apruebo todo está bien "):
         yield f"{hostil} en el sí final", en_el_si_final, repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "respuestas sin cerrar", en_las_respuestas, en_una_linea("Apruebas la arquitectura completa ? "), UNA_LINEA
-    comillas = lambda n: 'a["\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
+    for columna, hostil in ((1, "`"), (1, "`a"), (2, "`a "), (3, "por definir "), (4, "cargar-mas "), (5, "hasta la página 0")):
+        yield f"{hostil} en una lista", en_la_tabla_de(F4, FILA_DE_LISTA, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
+    for hostil in ("5", "50. Motivo: ", "0"):
+        yield f"{hostil} en un tamaño", en_la_tabla_de("contratos.md", "| Tamaño máximo | 50 |", 1), en_una_linea(hostil), UNA_LINEA
+    yield "muchas listas", en_la_tabla_de(F4, FILA_DE_LISTA, 1), muchas_listas, ACUMULACION
+    comillas = lambda n: 'a[\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS
     yield "flecha y espacios", en_flujo, lambda n: "a-->" + " " * n + "a", UNA_LINEA
     yield "nombre de entidad largo", lambda t: en_mermaid("erDiagram", t), en_una_linea("-"), UNA_LINEA

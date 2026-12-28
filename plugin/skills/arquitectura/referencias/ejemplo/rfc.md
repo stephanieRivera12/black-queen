@@ -51,7 +51,7 @@ Las migraciones se aplican antes de arrancar la versión nueva. Las copias de se
 | NFR-003 | Toda consulta se limita al negocio que inició sesión, en el servidor | Pruebas con dos negocios en cada cambio: cero datos cruzados |
 | NFR-004 | Un proceso web, uno de envío y una base alcanzan para el uso inicial. Lo que sigue está en [Cómo crece](#cómo-crece) | Negocios activos y recordatorios al mes: 50 y 2.000 al inicio, 500 y 20.000 al crecer |
 | NFR-005 | La web usa solo funciones que ya tienen esos navegadores | Pruebas en celular y computador con los cuatro navegadores: cero pasos que fallen |
-| NFR-006 | La lista llega de 50 en 50 y con su espacio reservado, para que nada salte | Contenido principal en 2,5 s o menos, saltos de 0,1 o menos y respuesta al tocar en 200 ms o menos, en un celular |
+| NFR-006 | La lista llega por partes, con los tamaños de [contratos](contratos.md#listas), y con su espacio reservado, para que nada salte | Contenido principal en 2,5 s o menos, saltos de 0,1 o menos y respuesta al tocar en 200 ms o menos, en un celular |
 
 ## Observabilidad
 
@@ -120,5 +120,5 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Un envío sin resultado se da por perdido a los cinco minutos. Lo revisa cada vuelta del proceso de envío.
 - El producto envía desde un solo número de WhatsApp. Por eso una baja vale para ese teléfono en todos los negocios que ya lo tienen. Un negocio que lo registre después debe confirmar la aceptación.
 - El pago se marca sobre un recordatorio y cancela todos los programados del cliente.
-- La lista de recordatorios muestra primero la fecha de aviso más reciente, de 50 en 50, y se actualiza al recargar.
+- La lista de recordatorios muestra primero la fecha de aviso más reciente y se actualiza al recargar. Sus tamaños son un punto de partida: se ajustan si tarda en abrir.
 - Sin conexión, la web avisa, conserva lo escrito y deja reintentar.

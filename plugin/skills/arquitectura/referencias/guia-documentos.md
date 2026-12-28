@@ -9,6 +9,7 @@ Cada cosa se escribe en un solo sitio y los demás la enlazan. Si vale para todo
 | Datos | `modelo-de-datos.md`: entidades, estados y reglas que siempre se cumplen | Qué lee y qué cambia |
 | Contratos | `contratos.md`: formato de errores, fechas y versiones | Sus endpoints o eventos, con sus errores |
 | Llamadas | `contratos.md`: reglas de agrupar, caché, reintentos y máximos | Qué llama cada pantalla y cada servicio, y cuántas veces |
+| Listas | `contratos.md`: tamaños y reglas de toda lista que crece | Qué lista crece, su orden, sus filtros y cómo se pide más |
 | Seguridad | `seguridad.md`: sesión, permisos, secretos y registros | Los abusos de esta funcionalidad y su control |
 | Decisiones | ADR o una línea en el RFC | Los ADR que la afectan, en `adr` |
 
@@ -37,9 +38,17 @@ Cada dato personal dice cuánto se conserva y qué lo borra, y ese borrado ocurr
 - **Agrupar:** lo que una pantalla necesita junto se pide junto, y cada grupo tiene un máximo. Agrupar no es traerlo todo: solo viaja lo que la pantalla usa. El servidor tampoco consulta la base una vez por fila.
 - **Caché:** lo que se lee mucho y cambia poco, con cuánto dura y qué lo renueva. Lo privado nunca va en una caché compartida.
 - **Reintentos:** 2 como máximo y en una sola capa, que se nombra. La espera crece, lleva una parte al azar y respeta `Retry-After`. Solo se repite lo que no hace daño repetir; si es un cobro, un envío o un borrado, se le pregunta a la usuaria.
-- **Máximos:** llamadas al abrir, tamaño de cada grupo y peticiones a la vez a otro servicio.
+- **Máximos:** llamadas al abrir, tamaño de cada grupo que no es una lista y peticiones a la vez a otro servicio.
 
 Empieza por lo más simple que lo cumpla. Una capa intermedia, GraphQL o una caché aparte necesitan un requisito que las pida.
+
+`## Listas` lleva la misma tabla `Tema | Regla` con seis temas. Si nada crece con el uso, basta `No aplica: <razón>`:
+
+- **Tamaño normal** y **Tamaño máximo:** 20 y 50. Son valores iniciales propios de este plugin, no una norma externa; otro número lleva `Motivo: <qué lo pide>`. Se escriben solo aquí: ni las fichas ni `Máximos` los repiten.
+- **Continuar:** desde el último elemento visto, porque pedir la página 500 obliga a recorrer las anteriores y lo nuevo mueve las filas. Las páginas numeradas solo se usan si la UX las eligió, y llevan un tope.
+- **Buscar y ordenar:** buscar, filtrar y ordenar ocurre en el servidor, sobre todos los datos, y nombra el índice que lo hace rápido. En la pantalla solo se vería lo ya cargado.
+- **Total:** de una lista enorme no se cuenta el total exacto: basta saber si hay más.
+- **Buscadores:** si la lista debe aparecer en buscadores, cada parte tiene su propia dirección, también con "Cargar más" o carga automática. Si no, `No aplica: <razón>`.
 
 ## Ficha
 
@@ -66,5 +75,14 @@ Si la funcionalidad cobra, envía o borra, agrega qué pasa si se cae a mitad y 
 - Nadie espera que una pantalla se actualice sola si el PRD, la UX o `entrada.md` no lo dicen: entonces son 0 sin tocar nada, y va a `Supuestos` del RFC. Si hace falta, es mejor que el servidor avise: esa conexión cuenta al abrir. Si la pantalla pregunta, `Detalle` dice `Cada: <n> segundos` y `Para: <cuándo>`, y siempre se detiene con la pestaña oculta.
 
 `### A otros servicios` tiene una fila por servicio externo: cómo se agrupa, cuántas peticiones salen a la vez y cuántas veces se reintenta. Si el servicio no agrupa, el límite a la vez es lo que lo protege, y un trabajo grande sale en segundo plano. Los reintentos siguen la regla de `contratos.md`.
+
+`Listas` va después de `Llamadas`. Lleva una fila por lista que la ficha trae, con las columnas `Lista | Orden | Desempate | Filtros | Forma | Continúa`, o `No aplica: <razón>`. Cada lista va en una sola ficha:
+
+- `Lista` es el `L-NNN` de `## Listas que crecen` de la UX, y `Forma` es la suya, sin cambiarla. Si ninguna pantalla muestra la lista, `Lista` la nombra y `Forma` es `sin-pantalla`.
+- `Orden` y `Desempate` nombran su campo entre comillas de código. El desempate es un campo que nunca se repite, como `id`: sin él, dos elementos iguales se saltan o salen dos veces.
+- `Filtros` dice los que ofrece la pantalla, o `Ninguno`.
+- `Continúa` es `último visto` con `cargar-mas` y `automatico`, o `hasta la página N` con `paginas`.
+
+`Contratos` dice cómo se pide lo siguiente, y `Errores y casos frontera`, qué se ve si falla al pedir más y cuándo se acaba.
 
 Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda que falta.

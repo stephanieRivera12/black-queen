@@ -96,6 +96,10 @@ Borrado: `DELETE /api/clientes/{id}` sigue las [convenciones](../../contratos.md
 |---|---|---|---|---|
 | WhatsApp | Al recibir una baja | No agrupa: es una sola confirmación por baja | 5 | 0 |
 
+## Listas
+
+No aplica: solo quita filas de la lista, que es de la ficha de ver el estado.
+
 ## Seguridad propia
 
 | Abuso | Control |

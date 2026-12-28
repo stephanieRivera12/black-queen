@@ -482,25 +482,26 @@ PATRON_SI = (
 
 DECIDE_ARQUITECTO = "lo decide el arquitecto"
 REINTENTO_DELICADO = "si se repite un cobro, un envío o un borrado, se le pregunta a la usuaria"
-MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"Llamadas\""
+MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"{seccion}\""
 ARREGLO_COMENTARIO_ABIERTO = "Ciérralo con --> o quítalo"
 REGLA_NUEVA = "La regla es nueva. "
-ARREGLO_SIN_LLAMADAS = (
-    REGLA_NUEVA + "Añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+ARREGLO_SIN_SECCION_NUEVA = (
+    REGLA_NUEVA + "Añade \"## {seccion}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
     + " con el PRD, la UX y los Contratos"
 )
 ARREGLO_APROBADO_SIN_SU_SI = (
     REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, esa respuesta en \"## Respuestas\" de entrada.md "
     "falta o no es un sí claro: pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, "
-    "añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+    "añade \"## {seccion}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
 )
-MOTIVO_SIN_PARTE = "En Llamadas falta \"### {parte}\""
-MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no dice sus llamadas ni por qué no aplica"
+MOTIVO_SIN_PARTE = "En {seccion} falta \"### {parte}\""
+MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no trae su tabla ni dice por qué no aplica"
 ARREGLO_PARTE = "Añade su tabla ({columnas}) o \"No aplica: <razón>\" con la razón escrita; " + DECIDE_ARQUITECTO
 MOTIVO_NO_APLICA_Y_TABLA = "\"{parte}\" dice \"No aplica\" y también lleva una tabla"
 ARREGLO_NO_APLICA_Y_TABLA = "Deja solo una de las dos"
-MOTIVO_NO_APLICA_CON_PANTALLAS = "\"{parte}\" dice \"No aplica\" y hay pantallas"
-ARREGLO_NO_APLICA_CON_PANTALLAS = "Escribe su tabla ({columnas}), aunque sean 0 llamadas"
+MOTIVO_NO_APLICA_EXIGIDA = "\"{parte}\" dice \"No aplica\" y {porque}"
+ARREGLO_NO_APLICA_EXIGIDA = "Escribe su tabla ({columnas}); " + DECIDE_ARQUITECTO
+HAY_PANTALLAS = "hay pantallas"
 MOTIVO_COLUMNAS = "Una tabla de \"{parte}\" no tiene las columnas de la guía"
 ARREGLO_COLUMNAS = "Usa {columnas}"
 MOTIVO_PARTE_SIN_FILAS = "La tabla de \"{parte}\" no tiene filas"
@@ -534,14 +535,78 @@ MOTIVO_REINTENTOS = "\"Reintentos\" dice \"{valor}\" y debe ser un número de 0 
 ARREGLO_REINTENTOS = (
     "Repite como mucho {maximo} veces, en una sola capa, y solo lo que no hace daño repetir; " + REINTENTO_DELICADO
 )
-MOTIVO_TEMA = "En Llamadas falta la regla de \"{tema}\""
+MOTIVO_TEMA = "En {seccion} falta la regla de \"{tema}\""
 ARREGLO_TEMA = (
     "Añade su fila con la regla de todo el producto, aunque sea que no se usa y por qué; " + DECIDE_ARQUITECTO
 )
 ARREGLO_TEMA_REINTENTOS = f"{ARREGLO_TEMA}; {REINTENTO_DELICADO}"
-AVISO_SIN_LLAMADAS = (
-    "AVISO: {documentos} no dicen sus llamadas en \"## Llamadas\". Esta arquitectura ya está aprobada y sigue siendo "
-    "válida. Se deciden cuando ese documento se reabra"
+AVISO_REGLAS_NUEVAS = (
+    "AVISO: esta arquitectura ya está aprobada y sigue siendo válida, pero le falta algo que ahora se pide: "
+    "{documentos}. Se decide cuando ese documento se reabra"
+)
+FORMATO_DOCUMENTO_CALLADO = "{documento} ({faltas})"
+
+# --- Listas que crecen ----------------------------------------------------------------------------
+
+SECCION_LISTAS = "Listas"
+COLUMNA_LISTA = "Lista"
+COLUMNA_ORDEN = "Orden"
+COLUMNA_DESEMPATE = "Desempate"
+COLUMNA_FILTROS = "Filtros"
+COLUMNA_FORMA = "Forma"
+COLUMNA_CONTINUA = "Continúa"
+COLUMNAS_LISTAS = (
+    COLUMNA_LISTA, COLUMNA_ORDEN, COLUMNA_DESEMPATE, COLUMNA_FILTROS, COLUMNA_FORMA, COLUMNA_CONTINUA,
+)
+# Una lista que ninguna pantalla muestra: no está en la UX.
+FORMA_SIN_PANTALLA = "sin-pantalla"
+TEMA_TAMANO_NORMAL = "Tamaño normal"
+TEMA_TAMANO_MAXIMO = "Tamaño máximo"
+TEMAS_DE_LISTAS = (
+    TEMA_TAMANO_NORMAL, TEMA_TAMANO_MAXIMO, "Continuar", "Buscar y ordenar", "Total", "Buscadores",
+)
+# Valores iniciales propios: no salen de ningún estándar.
+TAMANOS_INICIALES: Mapping[str, int] = {TEMA_TAMANO_NORMAL: 20, TEMA_TAMANO_MAXIMO: 50}
+PATRON_TAMANO = r"([0-9]{1,6})(?!\d|[.,–-]\d)"
+# Un campo entre comillas de código; `<campo>` es la plantilla sin rellenar.
+PATRON_CAMPO = r"`[^`\s<>]+`"
+CONTINUA_ULTIMO_VISTO = "último visto"
+PATRON_CONTINUA_PAGINAS = r"hasta la página 0*[1-9][0-9]{0,5}"
+
+HAY_LISTAS = "hay listas que crecen"
+MOTIVO_TAMANO = "\"{tema}\" dice \"{valor}\" y debe empezar por un número desde 1"
+ARREGLO_TAMANO = "Escribe cuántos elementos trae una respuesta; el valor inicial es {inicial}; " + DECIDE_ARQUITECTO
+MOTIVO_TAMANO_SIN_MOTIVO = "\"{tema}\" no es el valor inicial ({inicial}) y no dice por qué"
+ARREGLO_TAMANO_SIN_MOTIVO = "Usa {inicial} o añade \"Motivo: <qué lo pide>\"; " + DECIDE_ARQUITECTO
+MOTIVO_TAMANOS_AL_REVES = "\"Tamaño normal\" es mayor que \"Tamaño máximo\""
+ARREGLO_TAMANOS_AL_REVES = "Deja el normal igual o menor que el máximo"
+MOTIVO_LISTA_AUSENTE = "Ninguna ficha dice cómo se pide la lista {id} de {pantalla}"
+ARREGLO_LISTA_AUSENTE = "Añade su fila en \"## Listas\" de la ficha que la trae; " + DECIDE_ARQUITECTO
+MOTIVO_LISTA_AJENA = "La UX no declara la lista \"{lista}\""
+ARREGLO_LISTA_AJENA = (
+    "Usa el ID de \"## Listas que crecen\" de la UX, o \"sin-pantalla\" en Forma si ninguna pantalla la muestra. "
+    "Si es una lista nueva de una pantalla, cómo se ve más lo decide la usuaria en la fase de UX"
+)
+MOTIVO_LISTA_DE_OTRA_PANTALLA = "La lista {id} está en {pantalla}, que no está en el encabezado de esta ficha"
+ARREGLO_LISTA_DE_OTRA_PANTALLA = "Pásala a la ficha de esa pantalla o añade la pantalla a esta"
+MOTIVO_LISTA_REPETIDA = "La lista \"{lista}\" está repetida"
+ARREGLO_LISTA_REPETIDA = "Déjala solo en la ficha que la trae; las demás dicen \"No aplica: <razón>\""
+MOTIVO_LISTA_SIN_DECIDIR = "Falta decidir \"{columna}\" de una lista"
+ARREGLO_LISTA_SIN_DECIDIR = "Llena esa celda, aunque sea \"Ninguno\" en Filtros; " + DECIDE_ARQUITECTO
+ARREGLO_LISTA_SIN_CAMPO = "Nombra el campo entre comillas de código, como `creado_el`; " + DECIDE_ARQUITECTO
+ARREGLO_LISTA_SIN_DESEMPATE = (
+    "Nombra un campo que nunca se repita, como `id`: sin él, dos elementos iguales se saltan o salen dos veces; "
+    + DECIDE_ARQUITECTO
+)
+MOTIVO_LISTA_FORMA = "La forma de \"{lista}\" es \"{forma}\" y debe ser {esperada}"
+ARREGLO_LISTA_FORMA = "Cópiala de la UX; si no la dice, pregúntale a la usuaria cómo quiere ver más"
+SEPARADOR_ALTERNATIVAS = " o "
+MOTIVO_LISTA_CONTINUA = "\"Continúa\" de una lista dice \"{valor}\""
+ARREGLO_CONTINUA_ULTIMO = (
+    "Escribe \"último visto\": con cargar-mas y automatico se sigue desde el último elemento, no por número de página"
+)
+ARREGLO_CONTINUA_PAGINAS = (
+    "Escribe \"hasta la página N\": sin ese tope, las últimas páginas son cada vez más lentas; " + DECIDE_ARQUITECTO
 )
 
 AQE_01 = "AQE-01"
@@ -561,6 +626,7 @@ AQF_01 = "AQF-01"
 AQF_02 = "AQF-02"
 AQF_03 = "AQF-03"
 AQF_04 = "AQF-04"
+AQF_05 = "AQF-05"
 AQG_01 = "AQG-01"
 AQG_02 = "AQG-02"
 AQG_03 = "AQG-03"
@@ -593,6 +659,7 @@ MENSAJES_ARQUITECTURA = {
     AQF_03: ("La ficha nombra {tipo} \"{nombre}\", que no existe",
              "Usa un nombre que exista o créalo primero"),
     AQF_04: _LIBRE,
+    AQF_05: _LIBRE,
     AQG_01: ("Falta el diagrama {diagrama}", "Añádelo en un bloque ```mermaid"),
     AQG_02: _LIBRE,
     AQG_03: ("El ERD y la sección Entidades no coinciden: {motivo}",

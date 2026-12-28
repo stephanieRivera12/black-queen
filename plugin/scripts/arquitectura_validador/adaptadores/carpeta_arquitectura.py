@@ -9,8 +9,11 @@ from arquitectura_validador.constantes import (
     CARPETA_ADR, CARPETA_FICHAS, PATRON_ADRS, PATRON_DOCUMENTOS, PATRON_FICHAS,
 )
 from arquitectura_validador.dominio.tipos import CarpetaArquitectura
+from prd_validador.aplicacion.puertos import ArchivoIlegible
 from prd_validador.constantes import FORMA_UNICODE
 from ux_validador.adaptadores.carpeta_ux import CarpetaUxEnDisco, LectorPrdDelProyecto, confinar
+from ux_validador.constantes import RUTA_ENTRADA
+from ux_validador.dominio.tipos import CarpetaUx
 
 
 def localizar(raiz: Path, relativa: str) -> Optional[Path]:
@@ -93,6 +96,15 @@ class ProyectoEnDisco:
     def prd(self, fuente: str) -> Optional[str]:
         ruta = localizar(self._raiz, fuente)
         return None if ruta is None else self._leer_prd(str(ruta))
+
+    def entrada_ux(self, carpeta: str) -> Optional[str]:
+        ruta = localizar(self._raiz, carpeta)
+        if ruta is None:
+            return None
+        try:
+            return CarpetaUxEnDisco(self._raiz, CarpetaUx(ruta.relative_to(self._raiz))).texto(RUTA_ENTRADA)
+        except ArchivoIlegible:  # De eso informa el validador de la UX.
+            return None
 
     def existe(self, relativa: str) -> bool:
         return localizar(self._raiz, relativa) is not None

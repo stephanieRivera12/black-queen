@@ -34,6 +34,7 @@ Un aviso de pago para un cliente en una fecha.
 |---|---|
 | id | Identificador |
 | cliente_id | A quién se avisa |
+| negocio_id | El mismo de su cliente. Deja ordenar la lista de un negocio sin mirar las demás |
 | monto | Cuánto debe |
 | vence_el | Fecha de vencimiento |
 | enviar_el | Fecha en que sale el aviso |
@@ -67,6 +68,7 @@ erDiagram
   Recordatorio {
     uuid id
     uuid cliente_id
+    uuid negocio_id
     decimal monto
     date vence_el
     date enviar_el

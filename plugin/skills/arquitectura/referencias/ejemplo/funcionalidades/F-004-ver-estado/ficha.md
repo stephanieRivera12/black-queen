@@ -36,11 +36,12 @@ Aparte del estado, se ve si está pagado y si el cliente no acepta mensajes.
 | Todavía no hay recordatorios | "Todavía no hay recordatorios. Programa el primero" | Devuelve la lista vacía |
 | La lista tarda | "Cargando recordatorios" | Espera la respuesta |
 | No hay conexión o el servidor no responde | "No pudimos cargar los recordatorios" y un botón para reintentar | No cambia nada |
-| Pide una página que no existe o que no es un número | Una lista vacía o un aviso de dato inválido | No revela nada más |
+| Falla al cargar más | Lo que ya veía y un botón para reintentar | Repite solo esa petición |
+| Pide más con una marca inventada o de otro negocio | Un aviso de dato inválido o una lista vacía | No revela nada más |
 | La sesión terminó | La pantalla de inicio de sesión | No devuelve datos |
 | Recarga varias veces | La misma lista al día | Solo lee |
 | Un estado cambia con la pantalla abierta | El cambio aparece al recargar | La pantalla no se actualiza sola |
-| Hay más de 50 recordatorios | Los 50 más recientes y cómo ver los siguientes | Entrega una página cada vez |
+| Hay más recordatorios de los que caben en una respuesta | Los más recientes y "Cargar más", hasta que no quede ninguno | Sigue desde el último visto, sin repetir ni saltar |
 
 ## Permisos
 
@@ -56,14 +57,14 @@ Aparte del estado, se ve si está pagado y si el cliente no acepta mensajes.
 
 ## Contratos
 
-`GET /api/recordatorios?pagina=1` sigue las [convenciones](../../contratos.md).
+`GET /api/recordatorios` sigue las [convenciones](../../contratos.md).
 
-- Entrada: `pagina`, desde 1. Sin ella, la primera.
-- Salida: 200 con hasta 50 recordatorios, cada uno con los datos de su cliente, y si hay más.
+- Entrada: `despues`, la marca del último recordatorio visto; sin ella, los primeros. `limite`, cuántos trae; los tamaños están en [Listas](../../contratos.md#listas).
+- Salida: 200 con los recordatorios, cada uno con los datos de su cliente, y si hay más. La marca para seguir lleva la fecha y el `id` del último, y sirve aunque ese ya se haya borrado.
 
 | Error | Código | Cuándo |
 |---|---|---|
-| 400 | `dato_invalido` | `pagina` no es un número desde 1 |
+| 400 | `dato_invalido` | `despues` no es una marca del servidor o `limite` pasa del máximo |
 | 401 | `sin_sesion` | No hay sesión |
 
 ## Llamadas
@@ -73,13 +74,19 @@ Aparte del estado, se ve si está pagado y si el cliente no acepta mensajes.
 | Pantalla | Momento | Llamadas | Cuáles | Detalle |
 |---|---|---|---|---|
 | inicio.html | al abrir | 1 | `GET /api/recordatorios` | Trae cada recordatorio con los datos de su cliente |
-| inicio.html | al actuar: cargar más | 1 | `GET /api/recordatorios` | Pide solo los siguientes, hasta 50 |
+| inicio.html | al actuar: cargar más | 1 | `GET /api/recordatorios` | Pide solo los siguientes al último visto |
 | inicio.html | al actuar: reintentar | 1 | `GET /api/recordatorios` | Repite solo la que falló |
 | inicio.html | sin tocar nada | 0 | — | La pantalla no se actualiza sola |
 
 ### A otros servicios
 
 No aplica: solo lee la base de datos.
+
+## Listas
+
+| Lista | Orden | Desempate | Filtros | Forma | Continúa |
+|---|---|---|---|---|---|
+| L-001 | `enviar_el`, lo más reciente primero | `id` | Ninguno | cargar-mas | último visto |
 
 ## Seguridad propia
 

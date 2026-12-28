@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from tests.contexto import RAIZ, leer_ejemplo_arquitectura
-from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, TIPOS_MERMAID
+from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, TAMANOS_INICIALES, TIPOS_MERMAID
 from arquitectura_validador.dominio.lectura import leer_documento, tabla_de
 from arquitectura_validador.dominio.mermaid import bloques_mermaid
 from arquitectura_validador.dominio.reglas.decisiones import tablas_de_decisiones
@@ -83,6 +83,15 @@ REGLAS_DE_LLAMADAS = (
     "el límite a la vez es lo que lo protege", "y siempre se detiene con la pestaña oculta",
     "El 6 es un valor inicial propio de este plugin, no una norma externa",
     "si es un cobro, un envío o un borrado, se le pregunta a la usuaria", "o \"cuando convenga\" no responden",
+)
+REGLAS_DE_LISTAS = (
+    "20 y 50. Son valores iniciales propios de este plugin, no una norma externa", "`Motivo: <qué lo pide>`",
+    "Se escriben solo aquí: ni las fichas ni `Máximos` los repiten", "desde el último elemento visto",
+    "solo se usan si la UX las eligió, y llevan un tope", "ocurre en el servidor, sobre todos los datos",
+    "nombra el índice", "no se cuenta el total exacto", "cada parte tiene su propia dirección",
+    "`Lista | Orden | Desempate | Filtros | Forma | Continúa`", "`Forma` es la suya, sin cambiarla",
+    "un campo que nunca se repite, como `id`", "`hasta la página N` con `paginas`", "Cada lista va en una sola ficha",
+    "qué se ve si falla al pedir más y cuándo se acaba",
 )
 FRASES_REVISOR = (
     REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md", "revisa solo esos", "conserva el resto",
@@ -198,6 +207,9 @@ class TestGuias(PruebaDeTextos):
     def test_documentos_trae_las_reglas_de_las_llamadas(self):
         self.assert_contiene(REGLAS_DE_LLAMADAS, guia(GUIA_DOCUMENTOS))
 
+    def test_documentos_trae_las_reglas_de_las_listas(self):
+        self.assert_contiene(REGLAS_DE_LISTAS, guia(GUIA_DOCUMENTOS))
+
     def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
         regla = "Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda"
         self.assertIn(regla, guia(GUIA_DOCUMENTOS))
@@ -235,6 +247,14 @@ class TestEjemplo(unittest.TestCase):
         supuestos = rfc[rfc.index("## Supuestos"):]
         for frase in ("con hasta 30 segundos más al azar", "5 mensajes a la vez como máximo"):
             self.assertIn(frase, supuestos)
+
+    def test_los_tamanos_de_las_listas_estan_en_un_solo_lugar(self):
+        contratos = leer_ejemplo_arquitectura("contratos.md")
+        for tema, tamano in TAMANOS_INICIALES.items():
+            self.assertIn(f"| {tema} | {tamano} |", contratos)
+        otros = [leer(ruta) for ruta in (CARPETA_REFERENCIAS / "ejemplo").rglob("*.md") if ruta.name != "contratos.md"]
+        for texto in (*otros, contratos[:contratos.index("## Listas")]):
+            self.assertNotRegex(texto, r"\b(?:20|50) (?:en 50|recordatorios|más recientes|elementos)|hasta (?:20|50)\b")
 
     def test_los_fallos_delicados_los_respondio_la_usuaria(self):
         respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")

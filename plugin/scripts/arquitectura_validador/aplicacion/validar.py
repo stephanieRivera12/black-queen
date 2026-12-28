@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
-from typing import Callable, Iterator, Sequence, Tuple
+from typing import Callable, Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.aplicacion.leer import Carpeta, Requisitos, leer_carpeta, leer_requisitos
 from arquitectura_validador.aplicacion.puertos import LecturaArq
@@ -21,15 +21,18 @@ from arquitectura_validador.dominio.reglas.cierre import reglas_cierre
 from arquitectura_validador.dominio.reglas.decisiones import reglas_decisiones
 from arquitectura_validador.dominio.reglas.diagramas import reglas_diagramas_generales, reglas_mermaid
 from arquitectura_validador.dominio.reglas.entrada import reglas_entrada_arq
+from arquitectura_validador.dominio.reglas.exigencias import (
+    DocumentosExigidos, avisos_de_exigencias, reglas_exigencias,
+)
 from arquitectura_validador.dominio.reglas.fichas import Contexto, reglas_cobertura_arq, reglas_fichas
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
-from arquitectura_validador.dominio.reglas.llamadas import (
-    DocumentosConLlamadas, avisos_de_llamadas, reglas_llamadas,
-)
+from arquitectura_validador.dominio.reglas.llamadas import reglas_llamadas
+from arquitectura_validador.dominio.reglas.listas import reglas_listas
 from arquitectura_validador.dominio.tipos import DocumentoArq, FaseArquitectura, IdPieza
 from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.tipos import Modo
 from ux_validador.constantes import CARPETA_PROTOTIPO, PATRON_PAGINAS, RUTA_ENTRADA, SIN_CONTEO
+from ux_validador.dominio.listas import ListaQueCrece, leer_listas
 from ux_validador.dominio.reglas.entrada import sale_del_proyecto
 
 Errores = Tuple[ErrorArq, ...]
@@ -70,7 +73,7 @@ def validar_arquitectura(lectura: LecturaArq, fase: FaseArquitectura, modo: Modo
         *_errores_de_decisiones(revision),
         *_errores_generales(revision),
         *_errores_de_fichas(revision),
-        *reglas_llamadas(_con_llamadas(revision)),
+        *_errores_de_lo_exigido(_exigidos(revision)),
         *_errores_de_referencias(revision),
         *chain.from_iterable(map(reglas_mermaid, documentos)),
         *cierre,
@@ -84,7 +87,7 @@ def _resultado(errores: Errores, revision: _Revision) -> ResultadoArq:
     cubiertos = frozenset(i for ficha in fichas for i in lista_de(ficha.campos, CAMPO_CUBRE))
     return ResultadoArq(
         errores, len(revision.carpeta.adrs), len(fichas), len(cubiertos & obligatorios), len(obligatorios),
-        avisos_de_llamadas(_con_llamadas(revision)),
+        avisos_de_exigencias(_exigidos(revision)),
     )
 
 
@@ -128,16 +131,30 @@ def _errores_de_fichas(revision: _Revision) -> Errores:
     return (*propios, *(reglas_cobertura_arq(fichas, requisitos.obligatorios) if exige_todo else ()))
 
 
-def _con_llamadas(revision: _Revision) -> DocumentosConLlamadas:
+def _errores_de_lo_exigido(documentos: DocumentosExigidos) -> Errores:
+    return (*reglas_exigencias(documentos), *reglas_llamadas(documentos), *reglas_listas(documentos))
+
+
+def _exigidos(revision: _Revision) -> DocumentosExigidos:
     documentos, entrada = revision.carpeta.documentos, revision.requisitos.entrada
-    return DocumentosConLlamadas(
+    return DocumentosExigidos(
         entrada=documentos.get(RUTA_ENTRADA),
         rfc=documentos.get(Path(ARCHIVO_RFC)),
         contratos=documentos.get(Path(ARCHIVO_CONTRATOS)),
         fichas=() if revision.fase is FaseArquitectura.GENERAL else revision.carpeta.fichas,
         # Sin entrada legible no se puede juzgar.
         sin_interfaz=entrada is None or entrada.ux is None,
+        listas=_listas_de_la_ux(revision),
+        completa=revision.fase is FaseArquitectura.COMPLETA,
     )
+
+
+def _listas_de_la_ux(revision: _Revision) -> Optional[Tuple[ListaQueCrece, ...]]:
+    """None si la UX es anterior a declararlas o está mal escrita: no hay con qué cruzar."""
+    entrada = revision.requisitos.entrada
+    texto = revision.lectura.proyecto.entrada_ux(entrada.ux) if entrada and entrada.ux else None
+    declaracion = None if texto is None else leer_listas(texto)[0]
+    return declaracion.listas if declaracion and declaracion.declarada and declaracion.bien_escrita else None
 
 
 def _existe_pantalla(revision: _Revision) -> Callable[[str], bool]:

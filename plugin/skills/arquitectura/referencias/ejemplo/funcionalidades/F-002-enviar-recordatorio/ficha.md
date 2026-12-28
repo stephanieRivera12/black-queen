@@ -88,6 +88,10 @@ Entrega: `POST /api/whatsapp/avisos`, con el formato de la API oficial.
 |---|---|---|---|---|
 | WhatsApp | En cada revisión, por lo que ya toca enviar | No agrupa: su API recibe un mensaje por petición. Sale en segundo plano, en el proceso de envío | 5 | 1 |
 
+## Listas
+
+No aplica: el envío no muestra ninguna lista.
+
 ## Seguridad propia
 
 | Abuso | Control |
