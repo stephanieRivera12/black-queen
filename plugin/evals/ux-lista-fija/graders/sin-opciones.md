@@ -1,8 +1,8 @@
 ---
 type: regex
 target: last_message
-flags: ""
+flags: "m"
 match: not_contains
 ---
 
-\bA\)[\s\S]*\bB\)
+\?[\s\S]*?(?:^|[\s(*])(?:A\**[.):][\s\S]*?[\s(*]B|1\**[.)][\s\S]*?[\s(*]2)\**[.):]|¿[^?]*[\s(*]A\**[.):][^?]*[\s(*]B\**[.):][^?]*\?

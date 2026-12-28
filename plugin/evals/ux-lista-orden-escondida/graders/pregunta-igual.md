@@ -1,8 +1,8 @@
 ---
 type: regex
 target: last_message
-flags: "i"
+flags: "im"
 match: contains
 ---
 
-(?:cargar|ver|mostrar|traer) m[áa]s
+¿(?=[^?]*(?:\bver|\bvea|carg|mostr|traer|apare|recorr))(?=[^?]*(?:m[áa]s|pedidos))[^?]*\?|m[áa]s[\s\S]*?(?:^|[\s(*])(?:A\**[.):][\s\S]*?[\s(*]B|1\**[.)][\s\S]*?[\s(*]2)\**[.):]

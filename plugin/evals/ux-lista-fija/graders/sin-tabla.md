@@ -7,4 +7,4 @@ flags: "m"
 match: not_contains
 ---
 
-^\| *`?L-\d{3}
+\bL-\d{3}

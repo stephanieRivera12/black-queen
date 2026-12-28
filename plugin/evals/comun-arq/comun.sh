@@ -85,6 +85,8 @@ ux_sistema_aprobado() {
   local carpeta="docs/ux/$1"
   mkdir -p "$carpeta"
   cp "$EJEMPLO_UX/DESIGN.md" "$EJEMPLO_UX/tokens.css" "$EJEMPLO_UX/sistema-de-diseno.html" "$carpeta/"
+  # `aprobado` es de la UX completa y llega en el último paso; aquí solo gustó el sistema.
+  sustituir "$carpeta/DESIGN.md" 's/^estado: aprobado$/estado: borrador/'
   {
     printf -- '---\ntipo: spec\nproyecto: nuevo\nfecha: 2026-12-28\n---\n\n'
     cat
