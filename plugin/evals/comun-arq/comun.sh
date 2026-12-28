@@ -1,4 +1,4 @@
-# Preparación compartida de los casos arq-*. Lo carga el preparar.sh de cada caso y corre en el
+# Preparación compartida de los casos arq-* y ux-lista-*. Lo carga el preparar.sh de cada caso y corre en el
 # espacio de trabajo vacío de la corrida, solo con `claude plugin eval --scaffold`.
 # Si este archivo no encuentra el plugin, el guion falla antes de gastar un turno.
 
@@ -78,4 +78,15 @@ entrada_prd() {
     printf -- '---\ntipo: prd\nfuente: docs/prd/%s/prd.md\nversion_prd: 1\nux: %s\nproyecto: %s\nfecha: 2026-12-22\n---\n\n' "$1" "$2" "$3"
     cat
   } > "docs/arquitectura/$1/entrada.md"
+}
+
+# ux_sistema_aprobado <nombre>: sistema de diseño ya aprobado, sin prototipo; el pedido llega por la entrada estándar.
+ux_sistema_aprobado() {
+  local carpeta="docs/ux/$1"
+  mkdir -p "$carpeta"
+  cp "$EJEMPLO_UX/DESIGN.md" "$EJEMPLO_UX/tokens.css" "$EJEMPLO_UX/sistema-de-diseno.html" "$carpeta/"
+  {
+    printf -- '---\ntipo: spec\nproyecto: nuevo\nfecha: 2026-12-28\n---\n\n'
+    cat
+  } > "$carpeta/entrada.md"
 }
