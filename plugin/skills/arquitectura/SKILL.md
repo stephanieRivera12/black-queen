@@ -101,7 +101,7 @@ Con su sí, ponla en `estado: aprobado`. Haz el resto una por una, avisando al t
 
 ## 9. Revisión
 
-1. Corre `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_arquitectura.py" docs/arquitectura/<nombre>`. Si sale con 2, corrige los errores antes de revisar, repartidos como en el punto 4 del paso 6.
+1. Corre `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_arquitectura.py" docs/arquitectura/<nombre>`. Si sale con 2, corrige los errores antes de revisar, repartidos como en el punto 4 del paso 6. Un `AVISO` sobre `Llamadas` no se corrige: esa arquitectura ya estaba aprobada y sigue siendo válida.
 2. Lanza `black-queen:revisor-arquitectura` con rutas absolutas: la carpeta, el PRD, la carpeta de UX, `${CLAUDE_SKILL_DIR}/referencias/guia-diagramas.md` y, si ya existe, el `revision.md` anterior. Al recibir el nuevo, anota en su primera línea `Rondas hechas: <n>`, desde 0.
 3. Los hallazgos que terminan en "Decide la usuaria" se los preguntas a ella y los aplicas por el paso 10. Los demás van al arquitecto en la fase **cambio**, copiados en el encargo con los archivos que nombran.
 4. Escribe junto a cada punto de `revision.md` cómo terminó, en cuanto se sepa: `corregido, falta revisar`, una decisión, un supuesto, un cambio del PRD o fuera de alcance. Está abierto el que no lo dice o aún falta revisar. Si corregiste algo, vuelve al punto 2.
@@ -130,16 +130,16 @@ Si lo que choca es solo una pantalla, la pregunta es la misma con "En el diseño
 3. Lo de tus archivos lo cambias tú. Si cambia una decisión, vuelve a decidirla como en el paso 5. Si aparece o desaparece una `US-`, `FR-` o `T-`, confirma con ella la lista del paso 7 al día: la ficha nueva se hace como en el 8, y la que sobra se borra con el permiso de ella.
 4. Si aún no hay documentos generales, cierra la fila con `nada` y vuelve al paso en que estabas. Si los hay, lanza al arquitecto en la fase **cambio** con el pedido, la pieza que cambia y la lista, que no incluye esa pieza. Si avisa que hay que tocar otro documento, repite desde el punto 2 con ese.
 5. Si `Falta` dice `revisar`, lanza al revisor una sola vez, como en el paso 9, con la lista de documentos que cambiaron. Lo que encuentre se corrige sin otra ronda y queda como `corregido`.
-6. Muéstrale solo lo que cambió, también en los documentos sin estado. Con su sí, `rfc.md` y las fichas que estaban aprobados y volvieron a `borrador` pasan otra vez a `aprobado`. Si ya había aprobado la arquitectura completa, `--estricto` debe salir con 0 y ningún `estado: borrador` quedar en `rfc.md` ni en las fichas antes de cerrar la fila con `nada`.
+6. Muéstrale solo lo que cambió, también en los documentos sin estado. Corre el validador antes de volver a aprobar, con lo reabierto aún en `borrador`: después ya no exige lo que falte. Con su sí, `rfc.md` y las fichas que estaban aprobados y volvieron a `borrador` pasan otra vez a `aprobado`. Si ya había aprobado la arquitectura completa, `--estricto` debe salir con 0 y ningún `estado: borrador` quedar en `rfc.md` ni en las fichas antes de cerrar la fila con `nada`.
 
 ## 11. Aprobación
 
 No apruebas mientras quede algo de esto:
 
 1. El PRD o `DESIGN.md` no están en `aprobado`, o `cambios.md` tiene algo en `Falta`.
-2. `validar_ux.py` no pasa (salvo `sin-interfaz`), o `validar_arquitectura.py` con `--estricto` no sale con 0.
+2. `validar_ux.py` no pasa (salvo `sin-interfaz`), o `validar_arquitectura.py` con `--estricto` no sale con 0 y sin `AVISO` en lo que vas a aprobar.
 
-Muéstrale un resumen corto: las decisiones principales, las que tomó Claude (delegado), los `Supuestos`, lo que quedó sin corregir en `revision.md`, cada funcionalidad en una línea con el enlace a su ficha, y qué cambió en lo que ella ya había aprobado. Dile que de cada ficha le bastan las cuatro primeras secciones y ofrece mostrarle la que quiera.
+Muéstrale un resumen corto: las decisiones principales, las que tomó Claude (delegado), los `Supuestos`, lo que quedó sin corregir en `revision.md`, las pantallas que hacen más de 6 llamadas al abrir o se actualizan solas y por qué, cada funcionalidad en una línea con el enlace a su ficha, y qué cambió en lo que ella ya había aprobado. Dile que de cada ficha le bastan las cuatro primeras secciones y ofrece mostrarle la que quiera.
 
 Pregúntale "¿Apruebas la arquitectura completa?". Con su sí explícito, guárdalo en `## Respuestas`, pon `estado: aprobado` en `rfc.md` y en cada ficha, y corre otra vez `--estricto` para confirmarlo. No mira esos estados: comprueba con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`.
 

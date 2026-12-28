@@ -61,6 +61,18 @@ APARTADOS_REVISOR = (
     "Diagramas y texto",
     "Tecnología sin motivo",
     "Seguridad y cimientos",
+    "Llamadas",
+)
+LO_QUE_JUZGA_DE_LAS_LLAMADAS = (
+    "por cada fila", "los mismos datos pedidos dos veces", "reintentos en más de una capa", "`Retry-After`",
+    "caché compartida", "pestaña oculta", "un grupo sin máximo", "no es un hallazgo: el script ya avisa",
+    "los seis apartados",
+)
+REGLAS_DE_LLAMADAS = (
+    "cada grupo tiene un máximo", "solo viaja lo que la pantalla usa", "nunca va en una caché compartida",
+    "2 como máximo y en una sola capa", "`Retry-After`", "Solo se repite lo que no hace daño repetir",
+    "pestaña oculta", "`Motivo: <por qué hacen falta>`", "`Cada: <n> segundos` y `Para: <cuándo>`",
+    "`No aplica: <razón>`", "Más de 6 al abrir",
 )
 FRASES_REVISOR = (
     REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md", "revisa solo esos", "conserva el resto",
@@ -150,6 +162,9 @@ class TestRevisor(PruebaDeTextos):
     def test_frases_fijadas(self):
         self.assert_contiene(FRASES_REVISOR, partir(REVISOR)[1])
 
+    def test_juzga_lo_que_el_script_no_puede_de_las_llamadas(self):
+        self.assert_contiene(LO_QUE_JUZGA_DE_LAS_LLAMADAS, partir(REVISOR)[1])
+
     def test_los_apartados_van_en_orden(self):
         cuerpo = partir(REVISOR)[1]
         posiciones = [cuerpo.index(f"**{apartado}:**") for apartado in APARTADOS_REVISOR]
@@ -169,6 +184,9 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_recorre_los_cinco_casos(self):
         self.assert_contiene(CASOS_FRONTERA, guia(GUIA_DOCUMENTOS).lower())
+
+    def test_documentos_trae_las_reglas_de_las_llamadas(self):
+        self.assert_contiene(REGLAS_DE_LLAMADAS, guia(GUIA_DOCUMENTOS))
 
     def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
         regla = "Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda"

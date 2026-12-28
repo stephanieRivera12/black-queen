@@ -121,7 +121,7 @@ class CompatibilidadTest(ConErrores):
         self.assert_error(con_llamadas(F4, "Se harán pocas llamadas."), F4, "Desde las pantallas")
 
     def test_en_la_fase_general_solo_se_mira_contratos(self):
-        archivos = en_borrador(RFC, anterior())
+        archivos = en_borrador(F4, en_borrador(RFC, anterior()))
         self.assert_error(archivos, CONTRATOS, "Llamadas", FaseArquitectura.GENERAL)
 
 
@@ -161,9 +161,18 @@ class DesdeLasPantallasTest(ConErrores):
     def test_un_momento_desconocido_o_repetido_se_rechaza(self):
         self.cambia("al actuar: reintentar", "a veces", "a veces")
         self.cambia("al actuar: reintentar", "al actuar: cargar más", "repet")
+        self.cambia("| al abrir |", "| al abrir: la lista |", "al abrir: la lista")
 
     def test_las_columnas_son_las_de_la_guia(self):
         self.cambia("| Pantalla | Momento | Llamadas |", "| Pantalla | Cuándo | Llamadas |", "columnas")
+        otra = "| Pantalla | Llamadas |\n|---|---|\n| inicio.html | [POR ACLARAR: ¿cuántas?] |"
+        self.cambia(FILA_QUIETA, f"{FILA_QUIETA}\n\n{otra}", "columnas")
+
+    def test_una_tabla_sin_filas_no_decide(self):
+        self.assert_error(
+            con_llamadas(F4, f"### Desde las pantallas\n\n{filas()}\n\n### A otros servicios\n\nNo aplica: solo lee."),
+            F4, "no tiene filas",
+        )
 
     def test_una_segunda_tabla_tambien_se_revisa(self):
         self.cambia(FILA_QUIETA, f"{FILA_QUIETA}\n\n{filas('al actuar: borrar | muchas | — | —')}", "número")
@@ -253,6 +262,8 @@ class ContratosTest(ConErrores):
 
     def test_con_pantallas_no_puede_decir_no_aplica(self):
         self.assert_error(con_llamadas(CONTRATOS, "No aplica: es sencillo."), CONTRATOS, "No aplica")
+        archivos = {**en_borrador(RFC, archivos_del_ejemplo()), CONTRATOS: "# Contratos\n\nNo aplica: es sencillo.\n"}
+        self.assertIn((CONTRATOS, "AQR-06"), [(e.ruta.as_posix(), e.error.codigo) for e in validar(archivos).errores])
 
     def test_sin_interfaz_puede_decir_no_aplica(self):
         for texto in ("# Contratos\n\nNo aplica: es una tarea interna.\n", "# Contratos\n\n## Llamadas\n\nNo aplica: nadie lo llama.\n"):
@@ -262,7 +273,8 @@ class ContratosTest(ConErrores):
                 self.assertNotIn("AQR-06", [e.error.codigo for e in errores])
 
     def test_un_archivo_vacio_o_ausente_se_informa_una_sola_vez(self):
-        for archivos in (sin(CONTRATOS), {**archivos_del_ejemplo(), CONTRATOS: ""}):
+        nuevos = en_borrador(RFC, archivos_del_ejemplo())
+        for archivos in (sin(CONTRATOS, nuevos), {**nuevos, CONTRATOS: ""}):
             propios = [e.error.codigo for e in validar(archivos).errores if e.ruta.as_posix() == CONTRATOS]
             self.assertEqual(propios, ["AQR-01"])
 
@@ -289,6 +301,8 @@ class LoQueNoCuentaTest(ConErrores):
             (F4, "### Desde las pantallas\n\n[POR ACLARAR: ¿se actualiza sola?]\n\n### A otros servicios\n\nNo aplica: solo lee."),
             (F4, f"### Desde las pantallas\n\n{filas('al abrir | 0 | — | —', 'al actuar | 0 | — | —', 'sin tocar nada | [POR ACLARAR: ¿sola?] | — | —')}"
                  "\n\n### A otros servicios\n\nNo aplica: solo lee."),
+            (F2, seccion_llamadas(archivos_del_ejemplo()[F2]).removeprefix("## Llamadas\n").replace(
+                "| 5 | 1 |", "| [POR ACLARAR: ¿qué límite da el contrato?] | 1 |")),
             (CONTRATOS, "[POR ACLARAR: ¿cuánto puede tardar en verse un cambio?]"),
         ):
             with self.subTest(archivo=archivo, seccion=seccion[:60]):

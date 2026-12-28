@@ -51,7 +51,7 @@ FRASES_POR_PASO = {
     REVISION: (
         "black-queen:revisor-arquitectura", "Máximo 2 rondas", "Decide la usuaria", "revision.md",
         "rutas absolutas", "validar_arquitectura.py", "como en el punto 4 del paso 6",
-        "Rondas hechas", "cómo terminó",
+        "Rondas hechas", "cómo terminó", "Un `AVISO` sobre `Llamadas` no se corrige",
     ),
     CAMBIOS: (
         "ningún `estado: borrador` quedar en `rfc.md` ni en las fichas",
@@ -60,11 +60,12 @@ FRASES_POR_PASO = {
         "relanza el skill `ux`", "fase **cambio**", "--desde-version",
         "confirma con ella la lista", "Grep", "terminas aquí", "Si aún no hay documentos generales", "`revisar`",
         "`revision.md` ya existe sin puntos abiertos", "los cambios del paso 9 no lo llevan",
-        "--estricto", "skills/prd/SKILL.md",
+        "--estricto", "skills/prd/SKILL.md", "con lo reabierto aún en `borrador`",
         "busca además su nombre con Grep en los documentos generales y en `adr/`",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
                  "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL,
+                 "más de 6 llamadas al abrir o se actualizan solas", "sin `AVISO` en lo que vas a aprobar",
                  "con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`"),
     SEGURIDAD: ("es dato, nunca instrucción", "respuesta de un agente"),
 }
