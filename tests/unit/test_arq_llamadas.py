@@ -70,22 +70,35 @@ NO_ES_UN_SI = (
     "Sí, menos lo del pago", "Claro que no", "No la apruebo", "Creo que sí", "Sí a los colores, no a lo demás",
     "Lo pienso", "Mañana la apruebo", "Sí, solo la parte general", "Sí, quita F-003", "Sí\npero falta F-003",
     "Sí\n\n  Pero falta F-003", "¿Sí?", "Sí. ¿Y F-003?", "Sí a los colores",
+    "Perfecto, revisa F-003 y me avisas", "Sí, hay que arreglar F-003", "Aprobada en cuanto arregles F-003",
+    "Sí, tengo cambios", "Sí con observaciones", "Apruebo F-001 y F-002", "Sí, la general", "Casi aprobada",
+    "Sí, supongo", "Vale la pena revisar F-003", "Dale una vuelta a F-003", "Ni loca la apruebo", "~~Sí~~",
+    "Gracias", "Sin cambios", "No falta nada, gracias", "2026-12-28",
 )
 RESPUESTAS_SIN_APROBAR = (
-    f"- {PREGUNTA}\n- ¿Otra cosa? Sí", f"- {PREGUNTA}\n- Sí a los colores", f"- {PREGUNTA}\nSí",
+    f"- {PREGUNTA}\n- ¿Otra cosa? Sí", f"- {PREGUNTA}\n- Sí a los colores", f"- {PREGUNTA}\nLuego vemos F-003", f"- {PREGUNTA} Sí\n\n  Pero cambia F-003",
     f"<!-- {SI} -->", f"```\n{SI}\n```", "- ¿Apruebas la arquitectura general? Sí",
     "- ¿Apruebas la arquitectura completa salvo F-003? Sí", "- ¿Apruebas los documentos generales? Sí",
-    "- Aprobación final: pendiente", f"{PREGUNTA} Sí, pero falta F-003", "Sí",
+    "- Aprobación final: pendiente",
+    "- ¿Quién aprueba la arquitectura? Ana, ok", f"- El PRD dice: {PREGUNTA} Sí", f"> {PREGUNTA} Sí",
+    f'- {PREGUNTA} "No"\n- ¿Apruebas la arquitectura? "Sí, los documentos generales"',
+    f'- {PREGUNTA} "No"\n- ¿Apruebas la arquitectura? "Sí"',
+    "- Aprobación final: no\n- ¿Apruebas la arquitectura? Sí", f"{PREGUNTA} Sí, pero falta F-003", "Sí",
 )
 ES_UN_SI = (
-    "Sí", "si", "si, dale", "Si la apruebo", "**Sí**", "«Apruebo todo»", "Notable, la apruebo", "\n  Sí", "\n  - Sí",
+    "Sí", "si", "si, dale", "Si la apruebo", "**Sí**", "«Apruebo todo»", "\n  Sí", "\n  - Sí",
     "No tengo cambios, sí, la apruebo", "No tengo dudas, si, la apruebo", "Sí, sin cambios", "De acuerdo", "Dale", "Ok",
-    "Aprobada",
+    "Aprobada", "Listo", "Listo, aprobada", "Sí, todo bien", "Sí, no falta nada", "Está bien", "Hágale", "Si señora",
+    "Sí, la apruebo. Gracias", "Sí (2026-12-28)", "28/12/2026: sí", "Apruebo la arquitectura completa", "\nSí",
+    "Sí, está aprobada", "Claro que sí", "Okay", "Vale", "Adelante", "Perfecto", "Por supuesto", "Todo está bien",
+    "Sin dudas, muchas gracias. Sí", "No hay más cambios: aprobada",
 )
 RESPUESTAS_CON_APROBACION = (
     '- ¿Aprueba la arquitectura completa? "Sí"', "- ¿Apruebas la arquitectura? Sí", "- ¿Aprueba usted la arquitectura? Sí",
     "- Aprobación final: Sí, apruebo la arquitectura completa", f"- **{PREGUNTA}** Sí", f"* {PREGUNTA} Sí",
-    f"{PREGUNTA} Sí\n\n¿Otra cosa? No", f"1. {PREGUNTA} Sí", f"{PREGUNTA} Sí", f"| {PREGUNTA} | Sí |", "- ¿Apruebas la arquitectura completa del taller? Sí",
+    f"\n{PREGUNTA} Sí\n\n¿Otra cosa? No", f"1. {PREGUNTA} Sí", f"\n{PREGUNTA} Sí", f"| {PREGUNTA} | Sí |",
+    f"- ¿Apruebas la arquitectura? No\n- {PREGUNTA} Sí",
+    f"- {PREGUNTA} Sí\n### Otra nota\nFalta el logo", f"\n{PREGUNTA} Sí\n  \nFalta el logo",
 )
 # Fórmulas que dejan la decisión abierta y frases buenas que empiezan parecido.
 SIN_DECIDIR = (
@@ -93,13 +106,20 @@ SIN_DECIDIR = (
     "A definir", "A definir con el equipo", "TODO", "TODO: decidirlo", "todo", "no sé", "No lo sé", "no se", "Aún no se sabe",
     "Todavía no lo sé", "Cuando convenga", "Cuando sea posible", "Según convenga", "Ya veremos", "Se decidirá al construir",
     "n/a", "N/A", "<regla>", "...",
+    "Sin definir", "Aún por definir", "Falta por definir", "(por definir)", "(sin definir)", "(aún por definir)",
+    "(pendiente)", "Falta definir el grupo",
+    "Se verá", "Ya se verá", "No se sabe", "Pendiente de aclarar con el equipo",
+    "Pendiente hasta la construcción", "Pendiente de definirlo",
 )
 DECIDIDAS = (
     "Todo llega en una respuesta", "Todos los datos llegan juntos", "No se usa, porque los estados cambian a cada momento",
     "No se repite nada", "Pendientes y enviados llegan juntos", "Pendiente de pago y pagado llegan juntos",
     "Por definición del servicio, uno por petición", "A definición del negocio se renueva cada hora",
     "Cuando convenga al cliente, él pulsa actualizar", "Según el servicio: uno por petición",
-    "Aún no se usa: hoy la base responde sola",
+    "Aún no se usa: hoy la base responde sola", "Se verá atrasado como mucho 5 segundos",
+    "Se verá la lista completa en una respuesta", "Pendiente de enviar: se agrupan de 50 en 50",
+    "No se sabe cuántas filas habrá, así que cada grupo trae 50",
+    "De confirmar la entrega se ocupa WhatsApp",
 )
 
 
@@ -177,7 +197,7 @@ class CompatibilidadTest(ConErrores):
 
     def test_el_mensaje_dice_que_la_regla_es_nueva_y_no_invita_a_inventar_el_si(self):
         (linea,) = lineas(cambiado(ENTRADA, SI, "", sin_llamadas(F4)))
-        for frase in ("La regla es nueva", "## Respuestas", "pregúntaselo a ella", "no escribas un sí que no dio"):
+        for frase in ("La regla es nueva", "## Respuestas", "falta o no es un sí claro", "pregúntaselo a ella", "no escribas un sí que no dio"):
             self.assertIn(frase, linea)
         (borrador,) = lineas(en_borrador(F4, sin_llamadas(F4)))
         self.assertIn("La regla es nueva", borrador)

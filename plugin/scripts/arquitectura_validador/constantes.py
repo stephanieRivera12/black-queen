@@ -426,22 +426,26 @@ ADORNOS_DE_CELDA = "`* "
 # Una llamada nombrada: `GET /api/pedidos`, `QUERY pedidos`.
 PATRON_LLAMADA = r"`([A-Z]+ [^`\s]+)`"
 # Lo que se escribe cuando aún no se decidió, incluida la plantilla `<...>` sin rellenar.
-_FIN_DE_FRASE = r"[\s:.…?¿—–-]*$"
-# Dejan la decisión abierta aunque sigan con más texto.
+_DECIDIR = r"(?:definir|decidir|confirmar|aclarar|determinar)(?:l[oa])?(?!\w)"
+_FIN_DE_FRASE = r"[\s:.…?¿)—–-]*$"
+# Dejan la decisión abierta aunque sigan con más texto. Lo demás lo juzga el revisor.
 _FORMULAS_ABIERTAS = (
-    r"(?:por|a|falta) (?:definir|decidir|confirmar|aclarar|determinar)",
-    r"pendiente (?:hasta|para|(?:de|por) \w+[aei]r(?:lo|la)?)(?!\w)",
-    r"se (?:definirá|decidirá|determinará|verá)(?!\w)",
-    r"(?:(?:aún|aun|todavía|todavia) )?no (?:lo sé|sé|se sabe)(?!\w)",
-    r"ya (?:veremos|se verá)(?!\w)",
+    rf"(?:(?:aún|aun|todavía|todavia|falta) )?por {_DECIDIR}",
+    rf"(?:a|falta|pendiente (?:de|por)) {_DECIDIR}",
+    r"pendiente (?:hasta|para)(?!\w)",
+    r"sin definir(?!\w)",
+    r"se (?:definirá|decidirá|determinará)(?!\w)",
+    r"(?:(?:aún|aun|todavía|todavia) )?no (?:lo )?sé(?!\w)",
+    r"ya veremos(?!\w)",
     r"(?-i:TODO)(?!\w)",
 )
-# Solo cuando son toda la respuesta: "Todo llega en una respuesta" o "Pendientes y enviados…" sí deciden.
+# Solo cuando son toda la respuesta: "Todo llega en una respuesta" o "Se verá la lista completa" sí deciden.
 _FORMULAS_VACIAS = (
-    r"<[^<>]*>", "pendiente", "todo", "no aplica", "n/a", "tbd", r"no (?:lo )?se",
+    r"<[^<>]*>", "pendiente", "todo", "no aplica", "n/a", "tbd", r"no (?:lo )?se", r"(?:ya )?se verá",
+    r"(?:(?:aún|aun|todavía|todavia) )?no se sabe",
     r"(?:cuando|como|según|si) (?:convenga|se pueda|haga falta|hace falta|sea (?:posible|necesario))",
 )
-PATRON_SIN_DECIDIR = f"(?i)^(?:{'|'.join(_FORMULAS_ABIERTAS)}|(?:{'|'.join(_FORMULAS_VACIAS)})?{_FIN_DE_FRASE})"
+PATRON_SIN_DECIDIR = f"(?i)^\\(?(?:{'|'.join(_FORMULAS_ABIERTAS)}|(?:{'|'.join(_FORMULAS_VACIAS)})?{_FIN_DE_FRASE})"
 PATRON_RAZON_NO_APLICA = r"(?i)^no aplica\s*:(.*)$"
 PATRON_MOTIVO = r"(?i)(?<!\w)motivo\s*:([^.;]*)"
 PATRON_PARADA = r"(?i)(?<!\w)para\s*:([^.;]*)"
@@ -450,31 +454,28 @@ PATRON_INTERVALO = (
     r"(?:s|seg|segundos?|min|minutos?|h|horas?|d[ií]as?)(?!\w)"
 )
 
-# Su sí a la arquitectura completa. `alcance` guarda lo que la pregunta deje fuera ("completa salvo F-003").
+# Su sí a la arquitectura completa, en `## Respuestas`: una viñeta, una fila o un párrafo que empieza por la pregunta.
+PATRON_ENTRE_APUNTES = r"\n(?=(?:[-*+]|\d{1,9}[.)])\s|[|#])|(?<=\n)\n(?=\S)"
+_APRUEBAS = "aprueb(?:a|as) (?:usted )?la arquitectura"
 PATRON_PREGUNTA_FINAL = (
-    r"(?i)(?:aprueb(?:a|as)\s+(?:usted\s+)?(?:toda\s+)?la\s+arquitectura"
-    r"(?:\s+completa(?P<alcance>[^?¿:\n]{0,60}))?\s*[?:]"
-    r"|aprobaci[oó]n\s+final\s*:)"
+    r"(?i)\s*(?:[-*+|]|\d{1,9}[.)])?\s*¿?"
+    rf"(?:(?P<completa>aprobaci[oó]n final|{_APRUEBAS} completa)|{_APRUEBAS})\s*[?:]"
 )
-PATRON_TITULO_O_VINETA = r"(?:[-*+]|\d{1,9}[.)])\s|[|#]"
-PATRON_SIN_SANGRIA = r"\S"
-PATRON_RESPUESTA_EN_OTRA_LINEA = r"[^\w\n]*\n\S"
-# "No tengo cambios" no es un no.
-PATRON_NO_INOFENSIVO = (
-    r"(?i)(?<!\w)(?:no (?:tengo|hay|veo|quiero|necesito)|sin)(?: (?:más|mas|ningún|ninguna))?"
-    r" (?:cambios?|dudas?|comentarios?|objeci[oó]n(?:es)?)(?!\w)"
+# La puntuación no cuenta, salvo la que cambia el sentido: una pregunta o un tachado.
+PATRON_PALABRA_DE_RESPUESTA = r"\w+|[¿?~]"
+_DICE_QUE_SI = (
+    r"s[ií](?: señora?)?", r"claro(?: que s[ií])?", "dale", "listo", "de acuerdo", "ok", "okay", "vale", "adelante",
+    "perfecto", "por supuesto", r"h[áa]gale", r"(?:la |lo )?apruebo(?: todo| la arquitectura(?: completa)?)?",
+    r"(?:est[áa] |queda )?aprobad[ao]", "todo bien", r"(?:todo )?est[áa] (?:todo )?bien",
 )
-# Un `si` sin tilde seguido de otra palabra es una condición, salvo "si la apruebo".
+_ACOMPANA_AL_SI = (
+    "(?:muchas )?gracias", r"(?:sin|no tengo|no hay) (?:m[áa]s )?(?:cambios|dudas|comentarios)", "no falta nada",
+    r"\d{4} \d{2} \d{2}", r"\d{1,2} \d{1,2} \d{4}",
+)
+# La respuesta entera son fórmulas conocidas y al menos una dice que sí. Con cualquier otra cosa se vuelve a preguntar.
 PATRON_SI = (
-    r"(?i)(?<!\w)(?:sí|si(?=\s*(?:[^\w\s]|$))|apruebo|aprobad[ao]|de acuerdo|ok|vale|dale|claro"
-    r"|adelante|perfecto|por supuesto|yes)(?!\w)"
-)
-PATRON_RESERVA = (
-    r"(?i)[¿?]|\[|(?<!\w)(?:no|nunca|todavía|todavia|aún|aun|pero|salvo|excepto|menos|falta\w*|pendiente\w*|esper\w*"
-    r"|cuando|mientras|hasta|antes|después|despues|luego|primero|mañana|por ahora|creo|quizás?|tal vez|solo|sólo"
-    r"|solamente|parte|aunque|siempre que|a condición|con (?:los |unos |el |un )?cambios?|quita\w*|cambia\w*|corrig\w*"
-    r"|ajust[ae]\w*|agrega\w*|añad\w*|déjame|dejame"
-    r"|sí a (?:la|el|lo|las|los)|si(?=\s+\w)(?!\s+(?:la\s+)?apruebo))(?!\w)"
+    f"(?:(?:{'|'.join(_ACOMPANA_AL_SI)}) )*(?:{'|'.join(_DICE_QUE_SI)})"
+    f"(?: (?:{'|'.join((*_DICE_QUE_SI, *_ACOMPANA_AL_SI))}))*"
 )
 
 DECIDE_ARQUITECTO = "lo decide el arquitecto"
@@ -487,9 +488,9 @@ ARREGLO_SIN_LLAMADAS = (
     + " con el PRD, la UX y los Contratos"
 )
 ARREGLO_APROBADO_SIN_SU_SI = (
-    REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, en entrada.md falta esa pregunta con su sí, en "
-    "\"## Respuestas\": pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, añade \"## Llamadas\" "
-    "como dice la guía de documentos; " + DECIDE_ARQUITECTO
+    REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, esa respuesta en \"## Respuestas\" de entrada.md "
+    "falta o no es un sí claro: pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, "
+    "añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
 )
 MOTIVO_SIN_PARTE = "En Llamadas falta \"### {parte}\""
 MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no dice sus llamadas ni por qué no aplica"

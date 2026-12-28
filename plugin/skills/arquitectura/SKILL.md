@@ -28,7 +28,7 @@ Si pide algo concreto sobre una arquitectura que ya existe ("revisemos ADR-002",
 | `rfc.md` o una ficha en `borrador`, o `## Respuestas` no tiene su sí a "¿Apruebas la arquitectura completa?" | Paso 11 |
 | Nada de lo anterior | Pregúntale qué quiere cambiar |
 
-Si lo que toca ya está escrito y solo falta su sí, muéstraselo sin relanzar al arquitecto. Pero si el puntero del paso 6 nombra esta carpeta con `"activo": true`, el arquitecto quedó a medias: antes relánzalo para que complete lo que falte. Si el validador pide `Llamadas` en una arquitectura a medias, la regla es nueva: relánzalo en la fase **cambio** y dile a ella "Ahora también dejamos escrito cuántas veces pide datos cada pantalla, para que no se vuelva lenta cuando tengas muchos. Agrego esa parte y te la muestro; lo que ya decidiste no cambia". Si ella ya la había aprobado completa y no consta, haz otra vez la pregunta del paso 11.
+Si lo que toca ya está escrito y solo falta su sí, muéstraselo sin relanzar al arquitecto. Pero si el puntero del paso 6 nombra esta carpeta con `"activo": true`, el arquitecto quedó a medias: antes relánzalo para que complete lo que falte. Si el validador pide `Llamadas` en una arquitectura a medias, la regla es nueva: relánzalo en la fase **cambio** y dile a ella "Ahora también dejamos escrito cuántas veces pide datos cada pantalla, para que no se vuelva lenta cuando tengas muchos. Agrego esa parte y te la muestro; lo que ya decidiste no cambia". Si el error dice que su sí falta o no es claro, haz otra vez la pregunta del paso 11.
 
 Para empezar de cero:
 
@@ -141,7 +141,7 @@ No apruebas mientras quede algo de esto:
 
 Muéstrale un resumen corto: las decisiones principales, las que tomó Claude (delegado), los `Supuestos`, lo que quedó sin corregir en `revision.md`, las pantallas que hacen más de 6 llamadas al abrir o se actualizan solas y por qué, cada funcionalidad en una línea con el enlace a su ficha, y qué cambió en lo que ella ya había aprobado. Dile que de cada ficha le bastan las cuatro primeras secciones y ofrece mostrarle la que quiera.
 
-Pregúntale "¿Apruebas la arquitectura completa?". Con su sí explícito, guárdalo en `## Respuestas`, pon `estado: aprobado` en `rfc.md` y en cada ficha, y corre otra vez `--estricto` para confirmarlo. No mira esos estados: comprueba con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`.
+Pregúntale "¿Apruebas la arquitectura completa?". Con su sí explícito, guárdalo en `## Respuestas`, con esa pregunta tal cual y sus palabras, pon `estado: aprobado` en `rfc.md` y en cada ficha, y corre otra vez `--estricto` para confirmarlo. No mira esos estados: comprueba con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`. Si más tarde cambia de opinión, guárdalo como otra respuesta a esa misma pregunta, al final: vale la última.
 
 Si para antes, dile qué quedó aprobado, qué falta y que puede volver con `/black-queen:arquitectura`.
 

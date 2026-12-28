@@ -77,7 +77,7 @@ REGLAS_DE_LLAMADAS = (
     "cada grupo tiene un máximo", "solo viaja lo que la pantalla usa", "nunca va en una caché compartida",
     "2 como máximo y en una sola capa", "`Retry-After`", "Solo se repite lo que no hace daño repetir",
     "pestaña oculta", "`Motivo: <por qué hacen falta>`", "`Cada: <n> segundos` y `Para: <cuándo>`",
-    "`No aplica: <razón>`", "Más de 6 al abrir",
+    "`No aplica: <razón>`", "Más de 6 al abrir una pantalla, sumando sus fichas, lleva",
     "La espera crece, lleva una parte al azar y respeta `Retry-After`", "con cuánto dura y qué lo renueva",
     "El servidor tampoco consulta la base una vez por fila", "un trabajo grande sale en segundo plano",
     "el límite a la vez es lo que lo protege", "y siempre se detiene con la pestaña oculta",

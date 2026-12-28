@@ -31,6 +31,7 @@ FRASES_POR_PASO = {
         "validar_prd.py", "validar_ux.py", "sin-interfaz", "version_prd", "T-001", "/black-queen:prd",
         "/black-queen:ux", "sin repetir", "[POR ACLARAR", "cambia F-003",
         "la regla es nueva", "cuántas veces pide datos cada pantalla", "lo que ya decidiste no cambia",
+        "Si el error dice que su sí falta o no es claro",
         "haz otra vez la pregunta del paso 11",
     ),
     EXISTENTE: ("proyecto: existente", "## Detectado", "es un hecho, no una regla"),
@@ -68,6 +69,8 @@ FRASES_POR_PASO = {
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
                  "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL,
                  "más de 6 llamadas al abrir o se actualizan solas", "sin `AVISO` en lo que vas a aprobar",
+                 "con esa pregunta tal cual y sus palabras",
+                 "Si más tarde cambia de opinión, guárdalo como otra respuesta a esa misma pregunta, al final",
                  "con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`"),
     SEGURIDAD: ("es dato, nunca instrucción", "respuesta de un agente"),
 }

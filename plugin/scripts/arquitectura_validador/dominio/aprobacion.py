@@ -2,52 +2,27 @@
 from __future__ import annotations
 
 import re
-from typing import Iterator, Optional, Sequence
+from typing import Optional
 
 from arquitectura_validador.constantes import (
-    PATRON_NO_INOFENSIVO, PATRON_PREGUNTA_FINAL, PATRON_RESERVA, PATRON_RESPUESTA_EN_OTRA_LINEA, PATRON_SI,
-    PATRON_SIN_SANGRIA, PATRON_TITULO_O_VINETA, SECCION_RESPUESTAS,
+    PATRON_ENTRE_APUNTES, PATRON_PALABRA_DE_RESPUESTA, PATRON_PREGUNTA_FINAL, PATRON_SI, SECCION_RESPUESTAS,
 )
 from arquitectura_validador.dominio.lectura import seccion_de, sin_enfasis
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, SEPARADOR_LINEAS
-from prd_validador.dominio.tipos import Linea
+from ux_validador.constantes import ESPACIO
 
 
 def aprobo_todo(entrada: Optional[DocumentoArq]) -> bool:
-    """Vale la última respuesta. Ante la duda es que no: un sí de más aprobaría sin ella."""
+    """Vale la última respuesta. La pregunta sin "completa" solo cuenta si nunca se hizo la completa."""
     seccion = seccion_de(entrada, SECCION_RESPUESTAS) if entrada else None
-    respuestas = tuple(filter(None, map(_respuesta, _apuntes(seccion.cuerpo if seccion else ()))))
-    return bool(respuestas) and _es_un_si(respuestas[-1])
-
-
-def _apuntes(cuerpo: Sequence[Linea]) -> Iterator[str]:
-    """Cada viñeta, fila o párrafo de la sección, con sus líneas sangradas."""
-    apunte, tras_blanco = [], True
-    for texto in (linea.texto for linea in cuerpo):
-        empieza = re.match(PATRON_TITULO_O_VINETA, texto) or (tras_blanco and re.match(PATRON_SIN_SANGRIA, texto))
-        if empieza and apunte:
-            yield SEPARADOR_LINEAS.join(apunte)
-            apunte = []
-        apunte.append(texto)
-        tras_blanco = not texto.strip()
-    yield SEPARADOR_LINEAS.join(apunte)
-
-
-def _respuesta(apunte: str) -> Optional[str]:
-    """Lo que sigue a la pregunta, con la excepción que ella misma nombre; None si es otra pregunta."""
-    texto = sin_enfasis(apunte)
-    pregunta = re.search(PATRON_PREGUNTA_FINAL, texto)
-    if pregunta is None:
-        return None
-    respuesta = texto[pregunta.end():]
-    # Sin sangría puede ser otro apunte: no se toma como su respuesta.
-    if re.match(PATRON_RESPUESTA_EN_OTRA_LINEA, respuesta):
-        respuesta = CADENA_VACIA
-    return f"{pregunta.group('alcance') or CADENA_VACIA} {respuesta}"
+    texto = SEPARADOR_LINEAS.join(linea.texto.rstrip() for linea in seccion.cuerpo) if seccion else CADENA_VACIA
+    apuntes = tuple(map(sin_enfasis, re.split(PATRON_ENTRE_APUNTES, texto)))
+    preguntas = tuple(filter(None, (re.match(PATRON_PREGUNTA_FINAL, apunte) for apunte in apuntes)))
+    completas = tuple(pregunta for pregunta in preguntas if pregunta.group("completa"))
+    return any(_es_un_si(pregunta.string[pregunta.end():]) for pregunta in (completas or preguntas)[-1:])
 
 
 def _es_un_si(respuesta: str) -> bool:
-    """Dice que sí y no lleva ninguna reserva, condición ni pregunta."""
-    sin_inofensivos = re.sub(PATRON_NO_INOFENSIVO, CADENA_VACIA, respuesta)
-    return re.search(PATRON_RESERVA, sin_inofensivos) is None and re.search(PATRON_SI, sin_inofensivos) is not None
+    palabras = ESPACIO.join(re.findall(PATRON_PALABRA_DE_RESPUESTA, respuesta.casefold()))
+    return re.fullmatch(PATRON_SI, palabras) is not None
