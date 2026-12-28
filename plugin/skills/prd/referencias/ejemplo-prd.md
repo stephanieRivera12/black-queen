@@ -186,6 +186,9 @@ Criterios de aceptación:
 | NFR-001 | Privacidad | El sistema debe borrar los datos de un cliente en un máximo de 30 días tras su solicitud. |
 | NFR-002 | Disponibilidad | El sistema debe enviar al menos el 99% de los recordatorios en el día programado. |
 | NFR-003 | Seguridad | El sistema debe permitir que cada negocio vea solo los datos de sus propios clientes. |
+| NFR-004 | Uso esperado | El sistema debe atender a 50 negocios y 2.000 recordatorios al mes al inicio, y a 500 negocios y 20.000 recordatorios al mes al crecer. |
+| NFR-005 | Compatibilidad | El sistema debe funcionar en celulares y computadores, con las versiones actuales de Chrome, Safari, Edge y Firefox. |
+| NFR-006 | Rendimiento | El sistema debe mostrar en el celular el contenido principal de cada pantalla en 2,5 s o menos (LCP), con saltos de 0,1 o menos (CLS) y respuesta al tocar en 200 ms o menos (INP). |
 
 ### Restricciones dadas
 
@@ -201,6 +204,7 @@ Criterios de aceptación:
 | SUP-002 | usabilidad | Un dueño de negocio programa un recordatorio en menos de un minuto | Observar a 5 dueños programando su primer recordatorio | US-001 |
 | SUP-003 | factibilidad | El canal oficial de WhatsApp permite el volumen de mensajes que necesita un negocio pequeño | Revisar los límites del canal contra el uso esperado | RES-001, FR-003 |
 | SUP-004 | viabilidad | Los negocios pagarían por la herramienta si ahorra al menos dos horas semanales | Entrevistar a 10 dueños sobre cuánto pagarían | KPI-003 |
+| SUP-005 | usabilidad | No se sabe qué nivel de accesibilidad hace falta; se recomienda WCAG 2.2 nivel AA, el de uso general | Preguntar a 10 dueños y clientes qué les cuesta ver, leer o tocar en su celular | Accesibilidad |
 
 ## 9. Lanzamiento
 

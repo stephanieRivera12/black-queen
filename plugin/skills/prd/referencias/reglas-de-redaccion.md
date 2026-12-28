@@ -43,6 +43,10 @@ Una regla de juicio por cada fila de la columna "Revisor" del spec. El redactor 
 - **Bueno:** RES "Los mensajes deben enviarse por el canal oficial de WhatsApp", origen "Decisión previa de la usuaria", y consta en el brief.
 - **Malo:** RES "Usar React y Firebase", origen "Recomendación". Nadie lo pidió; el agente nunca sugiere tecnología.
 
+### Sección 7 (uso, equipos, velocidad y accesibilidad) — Cada dato es un `NFR-` medible o un supuesto que lo nombra
+- **Bueno:** NFR Uso esperado "El sistema debe atender a 50 negocios y 2.000 recordatorios al mes al inicio, y a 500 negocios y 20.000 recordatorios al mes al crecer". O, si no se sabe, un `SUP-` con `Uso esperado` en "Afecta a".
+- **Malo:** "El sistema debe soportar muchos usuarios y ser rápido y accesible en todos los navegadores." Nada se puede medir. También es malo "1.000 personas" si el brief no lo dice.
+
 ### Sección 10 — Promete lo mismo que la propuesta de valor y los KPI; sin tecnología
 - **Bueno:** "Programas el recordatorio una vez y tu cliente lo recibe en su WhatsApp."
 - **Malo:** "Impulsado por inteligencia artificial y una arquitectura de microservicios." Promete algo distinto y nombra tecnología.

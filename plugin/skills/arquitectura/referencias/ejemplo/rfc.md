@@ -49,6 +49,9 @@ Las migraciones se aplican antes de arrancar la versión nueva. Las copias de se
 | NFR-001 | Al recibir la solicitud se borran el cliente y sus recordatorios. Las copias caducan antes de 30 días | Días entre la solicitud y la desaparición en la base y en las copias: máximo 30 |
 | NFR-002 | El proceso de envío revisa cada pocos minutos lo pendiente y reintenta una vez lo que falla | Recordatorios enviados en su día entre los programados para ese día: 99 % o más |
 | NFR-003 | Toda consulta se limita al negocio que inició sesión, en el servidor | Pruebas con dos negocios en cada cambio: cero datos cruzados |
+| NFR-004 | Un proceso web, uno de envío y una base alcanzan para el uso inicial. Lo que sigue está en [Cómo crece](#cómo-crece) | Negocios activos y recordatorios al mes: 50 y 2.000 al inicio, 500 y 20.000 al crecer |
+| NFR-005 | La web usa solo funciones que ya tienen esos navegadores | Pruebas en celular y computador con los cuatro navegadores: cero pasos que fallen |
+| NFR-006 | La lista llega de 50 en 50 y con su espacio reservado, para que nada salte | Contenido principal en 2,5 s o menos, saltos de 0,1 o menos y respuesta al tocar en 200 ms o menos, en un celular |
 
 ## Observabilidad
 

@@ -121,6 +121,14 @@ ESTADO_APROBADO = "aprobado"
 NUMERO_SECCION_SUPUESTOS = 8
 VALORES_RIESGO: Tuple[str, ...] = ("valor", "usabilidad", "factibilidad", "viabilidad")
 AFECTA_APETITO = "Apetito"
+CATEGORIA_RENDIMIENTO = "rendimiento"
+CATEGORIA_ACCESIBILIDAD = "accesibilidad"
+CATEGORIA_USO_ESPERADO = "uso esperado"
+CATEGORIA_COMPATIBILIDAD = "compatibilidad"
+# Lo que las fases siguientes buscan: cada uno es un NFR de esa categoría o un supuesto que lo nombra.
+DATOS_DE_USO: Tuple[str, ...] = (
+    CATEGORIA_USO_ESPERADO, CATEGORIA_COMPATIBILIDAD, CATEGORIA_RENDIMIENTO, CATEGORIA_ACCESIBILIDAD,
+)
 COLUMNA_RIESGO = "Riesgo"
 COLUMNA_COMO_SE_VALIDA = "Cómo se valida"
 COLUMNA_AFECTA_A = "Afecta a"
@@ -195,8 +203,11 @@ FRASE_OBLIGATORIA = "el sistema debe "
 INICIOS_EARS: Tuple[str, ...] = ("cuando ", "mientras ", INICIO_CONDICIONAL, "donde ", FRASE_OBLIGATORIA)
 CONECTOR_SI = " entonces "
 CATEGORIAS_NFR: Tuple[str, ...] = (
-    "rendimiento", "seguridad", "privacidad", "accesibilidad", "disponibilidad",
+    CATEGORIA_RENDIMIENTO, "seguridad", "privacidad", CATEGORIA_ACCESIBILIDAD, "disponibilidad",
+    CATEGORIA_USO_ESPERADO, CATEGORIA_COMPATIBILIDAD,
 )
+# Un dígito suelto; los de un ID (US-001) no cuentan.
+PATRON_CIFRA = r"(?<![\w-])\d"
 
 # --- Secciones 10 y 11 (opcionales) ----------------------------------------
 NUMERO_SECCION_COMUNICADO = 10
@@ -269,6 +280,7 @@ HIS_07 = "HIS-07"
 REQ_01 = "REQ-01"
 REQ_02 = "REQ-02"
 REQ_03 = "REQ-03"
+REQ_04 = "REQ-04"
 RST_01 = "RST-01"
 SUP_01 = "SUP-01"
 SUP_02 = "SUP-02"
@@ -363,6 +375,8 @@ MENSAJES: Mapping[str, Tuple[str, str]] = {
                "Usa el ID de una historia de la sección 6"),
     REQ_03: ("{requisito} tiene la categoría \"{categoria}\", que no es válida",
                "Usa una de: {validas}"),
+    REQ_04: ("{requisito} es de uso esperado y no tiene ninguna cifra",
+               "Escribe con cifras cuántas personas y cuántos datos; si no se saben, quita la fila y agrega en la sección 8 un supuesto cuyo \"Afecta a\" diga Uso esperado"),
     RST_01: ("{restriccion} tiene la columna \"{columna}\" vacía",
                "Completa la columna \"{columna}\""),
     SUP_01: ("{supuesto} tiene el riesgo \"{riesgo}\", que no es válido",
@@ -370,7 +384,7 @@ MENSAJES: Mapping[str, Tuple[str, str]] = {
     SUP_02: ("{supuesto} no dice cómo se valida",
                "Describe el experimento o la prueba que lo confirma"),
     SUP_03: ("{supuesto} afecta a \"{id}\", que no existe",
-               "Usa IDs definidos en el PRD, o Apetito"),
+               "Usa IDs definidos en el PRD, Apetito, Uso esperado, Compatibilidad, Rendimiento o Accesibilidad"),
     CPR_01: ("La sección 10 no tiene \"{parte}\"",
                "Agrega \"### {parte}\""),
     CPR_02: ("El comunicado tiene {palabras} palabras y el máximo es {maximo}",

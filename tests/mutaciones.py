@@ -161,6 +161,8 @@ Segmentos: SEG-002
         "El sistema debe mostrar el estado de envío de cada recordatorio. | US-009 |",
     ),
     "REQ-03": Mutacion("| NFR-001 | Privacidad |", "| NFR-001 | Rapidez |"),
+    "REQ-04": Mutacion("50 negocios y 2.000 recordatorios al mes al inicio, y a 500 negocios y 20.000 recordatorios al mes al crecer",
+                       "muchos negocios"),
     "RST-01": Mutacion("| Decisión previa de la usuaria |", "|  |"),
     "CPR-01": Mutacion("### FAQ interna", "### Preguntas internas"),
     "CPR-02": Mutacion("**Cómo empezar:** Pide", "**Cómo empezar:** " + "palabra " * 250 + "Pide"),

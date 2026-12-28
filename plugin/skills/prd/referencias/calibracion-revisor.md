@@ -130,6 +130,7 @@ Veredicto: NECESITA AJUSTES
 | H-002 | bloqueante | FR-001 | Nombra una tecnología que la usuaria no pidió: "una base de datos PostgreSQL". | Escribir el comportamiento: "El sistema debe conservar cada cita reservada." |
 | H-003 | bloqueante | US-001 | Describe la interfaz en lugar de la necesidad: "un botón azul grande arriba a la derecha que abra un calendario". | "Como cliente, quiero elegir un horario libre, para reservar mi cita." |
 | H-004 | importante | SUP-001 | Solo hay un supuesto, de factibilidad; falta uno de valor, uno de usabilidad y uno de viabilidad. | Agregar supuestos de valor, usabilidad y viabilidad con su forma de validarse. |
-| H-005 | menor | Sección 5 | "Cancelar una cita" está en "Dentro de la primera versión" pero ninguna historia la cubre. | Agregar la historia o quitar la capacidad. |
+| H-005 | importante | Sección 7 | No dice nada de uso esperado, compatibilidad, rendimiento ni accesibilidad: ni un `NFR-` ni un supuesto. | Agregar un supuesto por cada uno, con su nombre en "Afecta a", o el dato si la usuaria lo da. |
+| H-006 | menor | Sección 5 | "Cancelar una cita" está en "Dentro de la primera versión" pero ninguna historia la cubre. | Agregar la historia o quitar la capacidad. |
 
 Notas: cada bloqueante cita texto exacto del PRD; el veredicto es `NECESITA AJUSTES` porque hay al menos un bloqueante.

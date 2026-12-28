@@ -162,7 +162,9 @@ Criterios de aceptación:
 | RES-001 | Los datos de pago deben cumplir la norma exigida por el banco socio. | Contrato con el banco |
 ```
 
-EARS en español: `Cuando` (evento), `Mientras` (estado), `Si… entonces` (no deseado), `Donde` (opcional), o la forma simple; siempre con `el sistema debe`. Un comportamiento por requisito, sin tecnología, sin repetir criterios de aceptación. Categorías de no funcionales: rendimiento, seguridad, privacidad, accesibilidad, disponibilidad.
+EARS en español: `Cuando` (evento), `Mientras` (estado), `Si… entonces` (no deseado), `Donde` (opcional), o la forma simple; siempre con `el sistema debe`. Un comportamiento por requisito, sin tecnología, sin repetir criterios de aceptación. Categorías de no funcionales: rendimiento, seguridad, privacidad, accesibilidad, disponibilidad, uso esperado, compatibilidad.
+
+(2026-12-25, issue 12) **Uso, equipos, velocidad y accesibilidad:** uso esperado, compatibilidad, rendimiento y accesibilidad quedan siempre en el mismo sitio, para que las fases siguientes los lean: un `NFR-` de esa categoría o, si no se sabe, un `SUP-` cuyo "Afecta a" lleva ese nombre. El uso esperado lleva cifras; el script (REQ-04) solo comprueba que haya alguna, no que sean de personas o datos ni que tengan sentido: eso lo juzga el revisor. Cuando no se sabe, el supuesto nombra el valor recomendado como recomendación, y el de uso no lleva cifras. Un producto sin pantallas no lleva compatibilidad ni accesibilidad. En modo ligero son dos preguntas como máximo, y se hacen aunque ya se haya llegado al límite de preguntas. El script no exige que estén, para que los PRD aprobados antes sigan siendo válidos; si faltan, lo señala el revisor.
 
 ✅ (2026-12-04) **Restricciones dadas:** el agente nunca sugiere tecnología, pero si la usuaria trae una restricción obligatoria (normativa, contrato, sistema existente, decisión previa), se registra tal cual con su origen. Es la única tabla del PRD donde puede aparecer tecnología, y solo si la trajo la usuaria. La fase de arquitectura las respeta como entrada.
 
@@ -258,7 +260,7 @@ Archivos por PRD: `docs/prd/<nombre>/brief.md`, `prd.md`, `revision.md`.
 - Orden: problema → segmento → objetivo y KPI → no-objetivos → historias → el resto.
 - **Bloqueantes:** el problema, al menos un segmento y al menos un objetivo con su KPI. Sin eso no se redacta.
 - Todo lo demás puede quedar como "no lo sé todavía": se convierte en `[POR ACLARAR]` o en supuesto.
-- Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Al llegar al límite, el skill muestra lo que falta y pregunta si sigue o redacta.
+- Límite orientativo: 5 preguntas en modo ligero, 12 en completo. Al llegar al límite, el skill muestra lo que falta y pregunta si sigue o redacta. (2026-12-25, issue 12: antes hace las de uso, equipos, velocidad y accesibilidad.)
 - La usuaria puede decir "escríbelo ya" en cualquier momento.
 - ✅ (2026-12-04) **Resumen de lo decidido:** cada 3 o 4 preguntas, el skill abre con una o dos líneas de lo ya cerrado (problema, segmento, objetivo…). Si algo nuevo lo contradice, pregunta una sola vez cuál vale.
 - ✅ (2026-12-04) **El dolor se pregunta abierto primero**, sin asumir que es de dinero. Solo después profundiza en la dimensión que mencione la usuaria (tiempo, riesgo, carga mental, calidad del resultado, dinero…). Va en `guia-de-preguntas.md`.
@@ -343,6 +345,7 @@ Qué comprueba: la columna "Script" de las tablas de la sección 5.
 | 8 | Riesgo válido, forma de validarse, IDs existentes; sin `[POR ACLARAR]` en estado `aprobado` | Supuestos importantes que faltan en alguno de los cuatro riesgos |
 | 5 (apetito y recorte) | Apetito presente; si es `sin definir`, existe su supuesto; el orden de recorte solo nombra capacidades de "Dentro" | El orden de recorte es coherente con las prioridades de las historias |
 | 7 (restricciones) | Columnas llenas, origen no vacío | Cada restricción vino de la usuaria (está en el brief) y no la sugirió el agente |
+| 7 (uso, equipos, velocidad y accesibilidad) | El uso esperado tiene cifras; un supuesto puede nombrar estos datos en "Afecta a" | Cada dato es un requisito medible o un supuesto que lo nombra |
 | 10 (opcional) | Si existe: las tres partes, 250 palabras como máximo en el comunicado, 3 a 5 preguntas por FAQ | Promete lo mismo que la propuesta de valor y los KPI; sin tecnología |
 | 11 (opcional) | Si existe: columnas llenas, fuente y fecha en cada fila | La diferenciación se conecta con la propuesta de valor |
 | IDs | Formato correcto, sin duplicados | — |

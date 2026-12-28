@@ -2,6 +2,7 @@ import re
 import unittest
 
 from tests.contexto import RAIZ
+from prd_validador.constantes import DATOS_DE_USO
 
 CARPETA_AGENTES = RAIZ / "plugin" / "agents"
 RUTA_REDACTOR = CARPETA_AGENTES / "redactor-prd.md"
@@ -32,6 +33,13 @@ MARCA_POR_ACLARAR = "[POR ACLARAR: …]"
 FORMATO_PUERTA = "Arreglo"
 FRASES_REDACTOR = (REGLA_FUERA_DEL_BRIEF, REGLA_PUERTA_REPETIDA, MARCA_POR_ACLARAR, "sin dato", "**Apetito:** sin definir", "Afecta a", FORMATO_PUERTA)
 FRASES_REVISOR = (REGLA_SIN_BLOQUE, REGLA_ESCAPE, REGLA_RONDA_2, FILA_MODELO, "B-NNN", "texto exacto", "calibracion-revisor.md", "reglas-de-redaccion.md")
+REVISOR_PRD_VIEJO = "si `version` es 2 o más o `estado` es `aprobado`, es `menor`"
+REDACTOR_USO_SIN_MARCA = "un `SUP` sin cifras cuyo \"Afecta a\" diga ese nombre, nunca `[POR ACLARAR: …]`"
+REDACTOR_SIN_PANTALLAS = "Los que el brief diga que no aplican (producto sin pantallas) no llevan nada."
+REVISOR_SIN_PANTALLAS = "En un producto sin pantallas, compatibilidad y accesibilidad no hacen falta."
+REVISOR_SUPUESTO_DE_USO = "el de uso esperado no lleva cifras que no estén en el brief"
+REDACTOR_PRD_VIEJO = "Si `version` es 2 o más o `estado` es `aprobado`, agregas solo los que traiga el brief"
+EQUIPOS_NO_SON_TECNOLOGIA = "Los equipos y navegadores donde se usa el producto no son tecnología"
 MAXIMO_LINEAS = 150
 RONDAS_SIGUIENTES = "Desde la ronda 2"
 SUPUESTO_DEL_BRIEF = "«Supuesto: …»"
@@ -112,6 +120,28 @@ class TestAgentes(unittest.TestCase):
 
     def test_redactor_convierte_supuestos_del_brief(self):
         self.assertIn(SUPUESTO_DEL_BRIEF, partir(RUTA_REDACTOR)[1])
+
+    def test_redactor_y_revisor_buscan_cada_dato_de_uso_por_su_nombre(self):
+        for ruta in (RUTA_REDACTOR, RUTA_REVISOR):
+            cuerpo = partir(ruta)[1]
+            for dato in DATOS_DE_USO:
+                with self.subTest(agente=ruta.name, dato=dato):
+                    self.assertIn(f"`{dato.capitalize()}`", cuerpo)
+
+    def test_un_prd_ya_aprobado_no_se_frena_por_datos_de_uso(self):
+        self.assertIn(REVISOR_PRD_VIEJO, partir(RUTA_REVISOR)[1])
+        self.assertIn(REDACTOR_PRD_VIEJO, partir(RUTA_REDACTOR)[1])
+
+    def test_un_dato_de_uso_sin_respuesta_es_supuesto_y_no_marca(self):
+        self.assertIn(REDACTOR_USO_SIN_MARCA, partir(RUTA_REDACTOR)[1])
+        self.assertIn(REVISOR_SUPUESTO_DE_USO, partir(RUTA_REVISOR)[1])
+
+    def test_sin_pantallas_no_se_exigen_equipos_ni_accesibilidad(self):
+        self.assertIn(REDACTOR_SIN_PANTALLAS, partir(RUTA_REDACTOR)[1])
+        self.assertIn(REVISOR_SIN_PANTALLAS, partir(RUTA_REVISOR)[1])
+
+    def test_revisor_no_confunde_navegadores_con_tecnologia(self):
+        self.assertIn(EQUIPOS_NO_SON_TECNOLOGIA, partir(RUTA_REVISOR)[1])
 
     def test_agentes_cortos(self):
         for ruta in (RUTA_REDACTOR, RUTA_REVISOR):

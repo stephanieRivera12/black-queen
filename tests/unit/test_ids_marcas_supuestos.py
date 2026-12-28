@@ -101,6 +101,18 @@ class TestSupuestos(unittest.TestCase):
         self.assertEqual(elementos, ("KPI-003", "Apetito"))
         self.assertNotIn("SUP-03", codigos(texto))
 
+    def test_afecta_a_acepta_los_datos_de_uso_sin_distinguir_mayusculas(self):
+        for dato in ("Uso esperado", "Compatibilidad", "Rendimiento", "Accesibilidad", "uso esperado"):
+            with self.subTest(dato):
+                texto = leer_ejemplo().replace("| KPI-003 |\n", f"| KPI-003, {dato} |\n")
+                self.assertEqual(codigos(texto), [])
+
+    def test_afecta_a_no_acepta_otra_palabra(self):
+        for palabra in ("Uso", "Privacidad", "apetito"):
+            with self.subTest(palabra):
+                texto = leer_ejemplo().replace("| KPI-003 |\n", f"| KPI-003, {palabra} |\n")
+                self.assertEqual(codigos(texto), ["SUP-03"])
+
     def test_afectados_separa_por_comas(self):
         self.assertEqual(
             afectados(parsear(leer_ejemplo()))["SUP-001"], ("OBJ-001", "KPI-001")
