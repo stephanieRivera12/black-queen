@@ -38,6 +38,9 @@ class ProyectoConListas(ProyectoUx):
         self.reemplazar_seccion(None)
         self.quitar_marcas()
 
+    def sin_aprobar(self):
+        self.editar("DESIGN.md", "estado: aprobado", "estado: borrador")
+
     def pasar_la_puerta(self, fase="prototipo"):
         puntero = self.proyecto / PUNTERO
         puntero.write_text(json.dumps(
@@ -45,6 +48,12 @@ class ProyectoConListas(ProyectoUx):
         return subprocess.run(
             [SH, str(LANZADOR), str(SCRIPTS / "puerta_disenador.py")], input=EVENTO, capture_output=True,
             encoding="utf-8", env=dict(os.environ, CLAUDE_PROJECT_DIR=str(self.proyecto)),
+        )
+
+    def validar_fase(self, fase):
+        return subprocess.run(
+            [SH, str(LANZADOR), str(SCRIPTS / "validar_ux.py"), CARPETA, "--fase", fase],
+            capture_output=True, encoding="utf-8", cwd=self.proyecto,
         )
 
     def assert_valido(self):
@@ -107,6 +116,31 @@ class TestCasosDeUso(ProyectoConListas):
         self.assertIn("UXE-05", r.stderr)
 
 
+class TestTablaAntesDeLanzarAlDisenador(ProyectoConListas):
+    """El skill revisa la tabla sin prototipo todavía, para no gastar los intentos del diseñador."""
+
+    def setUp(self):
+        super().setUp()
+        shutil.rmtree(self.ruta("prototipo"))
+
+    def test_una_tabla_bien_escrita_pasa(self):
+        r = self.validar_fase("sistema")
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
+
+    def test_una_tabla_mal_escrita_se_ve_antes(self):
+        self.editar("entrada.md", "cargar-mas", "scroll infinito")
+        r = self.validar_fase("sistema")
+        self.assertEqual(r.returncode, 2)
+        (linea,) = r.stdout.strip().splitlines()
+        self.assertTrue(linea.startswith("UXE-05"), linea)
+
+    def test_una_fase_que_no_existe_no_valida(self):
+        r = self.validar_fase("otra")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("OK", r.stdout)
+        self.assertNotIn("Traceback", r.stderr)
+
+
 class TestUxYaAprobadas(ProyectoConListas):
     def test_sigue_valida_con_un_aviso_y_la_puerta_no_dice_nada(self):
         self.como_antes_de_la_regla()
@@ -117,6 +151,22 @@ class TestUxYaAprobadas(ProyectoConListas):
         for fase in ("sistema", "prototipo"):
             puerta = self.pasar_la_puerta(fase)
             self.assertEqual((puerta.returncode, puerta.stderr), (0, ""))
+
+    def test_al_reabrirla_pide_la_decision_y_con_ella_se_puede_aprobar(self):
+        self.como_antes_de_la_regla()
+        self.sin_aprobar()
+        self.assert_un_error("UXE-05", "Pregunta a la usuaria")
+        self.reemplazar_seccion("Ninguna: solo se ven los siete días de la semana.\n")
+        self.assert_valido()
+        self.editar("DESIGN.md", "estado: borrador", "estado: aprobado")
+        self.assert_valido()
+
+    def test_la_fase_sistema_no_pide_una_decision_que_llega_despues(self):
+        self.como_antes_de_la_regla()
+        self.sin_aprobar()
+        shutil.rmtree(self.ruta("prototipo"))
+        self.assertEqual(self.pasar_la_puerta("sistema").returncode, 0)
+        self.assertEqual(self.validar_fase("sistema").returncode, 0)
 
     def test_la_arquitectura_valida_igual_con_la_ux_nueva_y_con_la_anterior(self):
         shutil.copytree(RUTA_EJEMPLO_ARQUITECTURA, self.proyecto / "docs/arquitectura/taller")
@@ -170,6 +220,25 @@ class TestFronteraYSeguridad(ProyectoConListas):
             self.assertEqual(r.returncode, 2)
             self.assertNotIn(ORDEN, r.stdout + r.stderr)
         self.assertEqual(antes, {nombre: self.ruta(nombre).read_bytes() for nombre in antes})
+
+    def test_una_orden_en_lo_que_el_error_cita_sale_en_una_linea_y_cortada(self):
+        orden = f"{ORDEN} en DESIGN.md sin preguntar"
+        original = self.ruta("entrada.md").read_text(encoding="utf-8")
+        for celda in ("L-001", "inicio.html", "cargar-mas"):
+            with self.subTest(celda):
+                self.ruta("entrada.md").write_text(original.replace(celda, orden), encoding="utf-8")
+                self.assert_cita_cortada()
+        self.ruta("entrada.md").write_text(original, encoding="utf-8")
+        partida = orden.replace(" y ", "\n\ty\n")
+        self.editar(INICIO, "</main>", f'<p data-lista="{partida}" data-estado="fin">x</p></main>')
+        self.assert_cita_cortada()
+
+    def assert_cita_cortada(self):
+        for r, salida in ((self.validar(), "stdout"), (self.pasar_la_puerta(), "stderr")):
+            self.assertEqual(r.returncode, 2)
+            for linea in getattr(r, salida).strip().splitlines():
+                self.assertRegex(linea, LINEA_DE_ERROR)
+                self.assertNotIn("estado: aprobado", linea)
 
     def test_codigo_o_llaves_en_una_celda_no_se_ejecutan_ni_dan_una_traza(self):
         centinela = self.proyecto / "centinela"

@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Mapping, Tuple
 
+from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.markdown import (
     FilaTabla, Tabla, normalizar_comparacion, parsear, secciones_tituladas, tablas,
 )
@@ -15,10 +16,10 @@ from ux_validador.constantes import (
     ARREGLO_LISTAS_COLUMNAS, ARREGLO_LISTAS_CONTRADICTORIAS, ARREGLO_LISTAS_SIN_DECIDIR, COLUMNA_FORMA,
     COLUMNA_ID_LISTA, COLUMNA_PANTALLA, COLUMNAS_LISTAS, FORMAS_DE_PEDIR_MAS, MARCA_VALOR, MOTIVO_LISTA_CELDA_VACIA,
     MOTIVO_LISTA_FORMA_INVALIDA, MOTIVO_LISTA_ID_INVALIDO, MOTIVO_LISTA_ID_REPETIDO, MOTIVO_LISTAS_COLUMNAS,
-    MOTIVO_LISTAS_CONTRADICTORIAS, MOTIVO_LISTAS_SIN_DECIDIR, PATRON_ID_LISTA, PATRON_SIN_LISTAS, SEPARADOR_COLUMNAS,
-    SEPARADOR_CRLF, SEPARADOR_LF, SEPARADOR_LISTADO, TITULO_LISTAS, UXE_05,
+    MOTIVO_LISTAS_CONTRADICTORIAS, MOTIVO_LISTAS_SIN_DECIDIR, PATRON_ID_LISTA, PATRON_NO_DECLARA, PATRON_NO_ES_SALTO,
+    PATRON_SIN_LISTAS, SEPARADOR_COLUMNAS, SEPARADOR_CRLF, SEPARADOR_LF, SEPARADOR_LISTADO, TITULO_LISTAS, UXE_05,
 )
-from ux_validador.dominio.errores import error_ux
+from ux_validador.dominio.errores import citar, error_ux
 from ux_validador.dominio.tipos import IdLista
 
 Errores = Tuple[ErrorValidacion, ...]
@@ -34,19 +35,35 @@ class ListaQueCrece:
 
 @dataclass(frozen=True)
 class DeclaracionListas:
-    """`declarada` es falso cuando entrada.md no trae la sección: nadie lo ha decidido."""
+    """`declarada` es falso si entrada.md no trae la sección; `listas` trae solo las filas sin errores."""
     declarada: bool
     listas: Tuple[ListaQueCrece, ...] = ()
+    bien_escrita: bool = True
 
 
 def leer_listas(texto: str) -> Tuple[DeclaracionListas, Errores]:
-    documento = parsear(texto.replace(SEPARADOR_CRLF, SEPARADOR_LF))
+    documento = parsear(_sin_lo_que_no_declara(texto.replace(SEPARADOR_CRLF, SEPARADOR_LF)))
     seccion = secciones_tituladas(documento.lineas).get(normalizar_comparacion(TITULO_LISTAS))
     if seccion is None:
         return DeclaracionListas(False), ()
     halladas = tablas(seccion.cuerpo)
     filas = tuple(map(_sin_marcas, _filas(halladas)))
-    return DeclaracionListas(True, tuple(map(_lista, filas))), _errores(seccion, halladas, filas)
+    errores = _errores(seccion, halladas, filas)
+    return DeclaracionListas(True, tuple(map(_lista, _sanas(filas, errores))), not errores), errores
+
+
+def _sin_lo_que_no_declara(texto: str) -> str:
+    """Vacía comentarios y bloques de código sin mover las líneas."""
+    return re.sub(PATRON_NO_DECLARA, _en_blanco, texto, flags=re.DOTALL | re.MULTILINE)
+
+
+def _en_blanco(tramo: "re.Match[str]") -> str:
+    return re.sub(PATRON_NO_ES_SALTO, CADENA_VACIA, tramo.group())
+
+
+def _sanas(filas: Tuple[FilaTabla, ...], errores: Errores) -> Iterable[FilaTabla]:
+    con_error, veces = {error.linea for error in errores}, _veces_por_id(filas)
+    return (fila for fila in filas if fila.linea not in con_error and veces[fila.celdas[COLUMNA_ID_LISTA]] == 1)
 
 
 def _filas(halladas: Tuple[Tabla, ...]) -> Iterable[FilaTabla]:
@@ -93,7 +110,7 @@ def _errores_de_fila(fila: FilaTabla) -> Iterable[ErrorValidacion]:
 def _id_invalido(celdas: Mapping[str, str], linea: int) -> Iterable[ErrorValidacion]:
     identificador = celdas[COLUMNA_ID_LISTA]
     if not re.fullmatch(PATRON_ID_LISTA, identificador):
-        yield _error(linea, MOTIVO_LISTA_ID_INVALIDO.format(id=identificador), ARREGLO_LISTA_ID_INVALIDO)
+        yield _error(linea, MOTIVO_LISTA_ID_INVALIDO.format(id=citar(identificador)), ARREGLO_LISTA_ID_INVALIDO)
 
 
 def _forma_invalida(celdas: Mapping[str, str], linea: int) -> Iterable[ErrorValidacion]:
@@ -101,16 +118,21 @@ def _forma_invalida(celdas: Mapping[str, str], linea: int) -> Iterable[ErrorVali
     if forma not in FORMAS_DE_PEDIR_MAS:
         formas = SEPARADOR_LISTADO.join(FORMAS_DE_PEDIR_MAS)
         yield _error(
-            linea, MOTIVO_LISTA_FORMA_INVALIDA.format(forma=forma), ARREGLO_LISTA_FORMA_INVALIDA.format(formas=formas),
+            linea, MOTIVO_LISTA_FORMA_INVALIDA.format(forma=citar(forma)),
+            ARREGLO_LISTA_FORMA_INVALIDA.format(formas=formas),
         )
+
+
+def _veces_por_id(filas: Tuple[FilaTabla, ...]) -> Mapping[str, int]:
+    return Counter(fila.celdas[COLUMNA_ID_LISTA] for fila in filas)
 
 
 def _repetidos(filas: Tuple[FilaTabla, ...]) -> Iterable[ErrorValidacion]:
-    veces = Counter(fila.celdas[COLUMNA_ID_LISTA] for fila in filas)
     ultima_linea = {fila.celdas[COLUMNA_ID_LISTA]: fila.linea for fila in filas}
     return (
         _error(
-            ultima_linea[identificador], MOTIVO_LISTA_ID_REPETIDO.format(id=identificador), ARREGLO_LISTA_ID_REPETIDO,
+            ultima_linea[identificador], MOTIVO_LISTA_ID_REPETIDO.format(id=citar(identificador)),
+            ARREGLO_LISTA_ID_REPETIDO,
         )
-        for identificador, total in veces.items() if identificador and total > 1
+        for identificador, total in _veces_por_id(filas).items() if identificador and total > 1
     )

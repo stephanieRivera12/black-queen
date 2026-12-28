@@ -214,13 +214,35 @@ def con_listas(seccion):
     return {**ARCHIVOS_EJEMPLO, "entrada.md": antes + "\n" + ("" if seccion is None else SECCION_LISTAS + seccion)}
 
 
+def con_estado(estado, archivos):
+    diseno = re.sub(r"(?m)^estado: .*$", f"estado: {estado}", archivos["DESIGN.md"], count=1)
+    return {**archivos, "DESIGN.md": diseno}
+
+
 class TestListasQueCrecen(unittest.TestCase):
     def test_el_ejemplo_declara_su_lista_y_no_avisa(self):
         self.assertIn("| L-001 |", ARCHIVOS_EJEMPLO["entrada.md"])
         self.assertEqual(validar().avisos, ())
 
-    def test_una_ux_que_no_declara_sus_listas_es_valida_y_avisa_en_otra_linea(self):
-        viejo = {**con_listas(None), "prototipo/inicio.html": HTML_SIN_LISTAS}
+    def test_una_ux_sin_aprobar_que_no_declara_sus_listas_no_pasa(self):
+        for estado in ("borrador", "", "Aprobada", "aprobado?"):
+            for html in (HTML_SIN_LISTAS, ARCHIVOS_EJEMPLO["prototipo/inicio.html"]):
+                with self.subTest(estado, marcas=html != HTML_SIN_LISTAS):
+                    resultado = validar({**con_estado(estado, con_listas(None)), "prototipo/inicio.html": html})
+                    self.assertEqual((codigos(resultado), resultado.avisos), (["UXE-05"], ()))
+
+    def test_sin_aprobar_pero_con_sus_listas_decididas_pasa(self):
+        self.assertEqual(codigos(validar(con_estado("borrador", ARCHIVOS_EJEMPLO))), [])
+
+    def test_una_ux_sin_aprobar_no_pide_las_listas_en_la_fase_sistema(self):
+        viejo = con_estado("borrador", con_listas(None))
+        self.assertEqual(codigos(validar_en(FaseUx.SISTEMA, viejo)), [])
+
+    def test_quitar_la_decision_de_una_ux_aprobada_con_marcas_no_pasa(self):
+        self.assertEqual(set(codigos(validar(con_listas(None)))), {"UXP-09"})
+
+    def test_una_ux_aprobada_que_no_declara_sus_listas_es_valida_y_avisa_en_otra_linea(self):
+        viejo = {**con_estado("aprobado", con_listas(None)), "prototipo/inicio.html": HTML_SIN_LISTAS}
         resultado = validar(viejo)
         self.assertEqual(codigos(resultado), [])
         exito, aviso = formatear_ux(resultado)
@@ -232,7 +254,7 @@ class TestListasQueCrecen(unittest.TestCase):
         self.assertEqual((codigos(resultado), resultado.avisos), ([], ()))
 
     def test_una_seccion_mal_escrita_es_uxe_05(self):
-        self.assertIn("UXE-05", codigos(validar(con_listas("Por ver.\n"))))
+        self.assertEqual(codigos(validar(con_listas("Por ver.\n"))), ["UXE-05"])
 
     def test_quitar_un_estado_del_prototipo_es_uxp_09(self):
         html = ARCHIVOS_EJEMPLO["prototipo/inicio.html"].replace('data-estado="fin"', "")

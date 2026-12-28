@@ -5,13 +5,13 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Container, Dict, List, Optional, Sequence, Tuple
 
 from prd_validador.constantes import CADENA_VACIA
 from ux_validador.constantes import (
     ATRIBUTO_CONTENIDO, ATRIBUTO_CONTROL_LISTA, ATRIBUTO_CUBRE, ATRIBUTO_DESHABILITADO, ATRIBUTO_ESTADO_LISTA,
-    ATRIBUTO_HREF, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_LISTA, ATRIBUTO_NOMBRE, ATRIBUTO_PING, ATRIBUTO_REL,
-    ATRIBUTO_SRC, ATRIBUTO_SRCDOC, ATRIBUTOS_CON_CANDIDATOS, ATRIBUTOS_CON_CSS, ATRIBUTOS_DE_ENLACE,
+    ATRIBUTO_HREF, ATRIBUTO_HTTP_EQUIV, ATRIBUTO_LISTA, ATRIBUTO_NOMBRE, ATRIBUTO_OCULTO, ATRIBUTO_PING,
+    ATRIBUTO_REL, ATRIBUTO_SRC, ATRIBUTO_SRCDOC, ATRIBUTOS_CON_CANDIDATOS, ATRIBUTOS_CON_CSS, ATRIBUTOS_DE_ENLACE,
     ATRIBUTOS_URL_POR_ETIQUETA, ETIQUETA_BODY, ETIQUETA_BOTON, ETIQUETA_ESTILO, ETIQUETA_META, ETIQUETA_META_REFRESH,
     ETIQUETA_NAVEGACION, ETIQUETA_SCRIPT,
     ETIQUETAS_NAVEGACION, META_ESTADO, META_REFRESH, META_VIEWPORT, PATRON_SEPARADOR_CUBRE, PATRON_URL_REFRESH,
@@ -46,7 +46,9 @@ class MarcaLista:
     lista: str
     estado: str
     control: str
+    etiqueta: str
     se_pulsa: bool
+    oculta: bool
     linea: int
 
 
@@ -114,7 +116,7 @@ class _Lector(HTMLParser):
         self._leer_meta(tag, atributos, linea)
         self._leer_codigo_en_atributo(atributos, linea)
         self._leer_cuerpo(tag, atributos)
-        self._leer_lista(atributos, _se_pulsa(tag, attrs), linea)
+        self._leer_lista(tag, attrs, linea)
         self._leer_estilo_en_atributo(atributos, linea)
         self._abrir_estilo(tag, linea)
         self._abrir_script(tag, atributos, linea)
@@ -168,13 +170,16 @@ class _Lector(HTMLParser):
         if tag == ETIQUETA_BODY and ATRIBUTO_CUBRE in atributos:
             self._cubre = separar_cubre(atributos[ATRIBUTO_CUBRE])
 
-    def _leer_lista(self, atributos: Dict[str, str], se_pulsa: bool, linea: int) -> None:
+    def _leer_lista(self, tag: str, attrs: Sequence[Tuple[str, Optional[str]]], linea: int) -> None:
+        # Aquí cuentan también los atributos sin valor, como `hidden` o `disabled`.
+        atributos = {nombre: (valor or CADENA_VACIA).strip() for nombre, valor in attrs}
         if ATRIBUTO_LISTA in atributos:
-            lista, estado, control = (
-                atributos.get(nombre, CADENA_VACIA).strip()
-                for nombre in (ATRIBUTO_LISTA, ATRIBUTO_ESTADO_LISTA, ATRIBUTO_CONTROL_LISTA)
-            )
-            self._listas.append(MarcaLista(lista, estado, control, se_pulsa, linea))
+            self._listas.append(MarcaLista(
+                lista=atributos[ATRIBUTO_LISTA],
+                estado=atributos.get(ATRIBUTO_ESTADO_LISTA, CADENA_VACIA),
+                control=atributos.get(ATRIBUTO_CONTROL_LISTA, CADENA_VACIA),
+                etiqueta=tag, se_pulsa=_se_pulsa(tag, atributos), oculta=ATRIBUTO_OCULTO in atributos, linea=linea,
+            ))
 
     def _leer_estilo_en_atributo(self, atributos: Dict[str, str], linea: int) -> None:
         valores = (atributos[nombre] for nombre in ATRIBUTOS_CON_CSS if nombre in atributos)
@@ -205,9 +210,8 @@ class _Lector(HTMLParser):
         self._texto_script = None
 
 
-def _se_pulsa(tag: str, attrs: Sequence[Tuple[str, Optional[str]]]) -> bool:
+def _se_pulsa(tag: str, nombres: Container[str]) -> bool:
     """Un enlace con destino o un botón activo: lo que también se alcanza con el teclado."""
-    nombres = {nombre for nombre, _ in attrs}
     if tag == ETIQUETA_NAVEGACION:
         return ATRIBUTO_HREF in nombres
     return tag == ETIQUETA_BOTON and ATRIBUTO_DESHABILITADO not in nombres

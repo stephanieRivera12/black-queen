@@ -91,6 +91,7 @@ Guarda lo que llegue en `docs/ux/<nombre>/referencias/`. Escribe `docs/ux/<nombr
 ## 7. Prototipo y revisión
 
 1. **Listas que crecen.** Antes del prototipo, sigue `${CLAUDE_SKILL_DIR}/referencias/listas-que-crecen.md`: dice cuáles crecen, cómo preguntarlo en lenguaje llano con una recomendada, y la tabla exacta. Pregunta y espera su respuesta; después escribe `## Listas que crecen` en `entrada.md`. Si ninguna crece, no preguntas: escribes `Ninguna: <por qué>`, se lo dices en una línea y sigues.
+   Antes de lanzar al diseñador, `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_ux.py" docs/ux/<nombre> --fase sistema` debe salir con 0. Si sale con 2, lo corriges tú y, si falta una decisión, se la preguntas: el diseñador no puede arreglarlo y gastaría sus 3 intentos. Repites esta comprobación cada vez que cambies la tabla.
 2. Reescribe el puntero con la fase del prototipo, para que la puerta valide también las pantallas y la cobertura:
    `{"carpeta": "docs/ux/<nombre>", "activo": true, "fase": "prototipo", "fallos": 0, "errores_restantes": []}`
    Después lanza `black-queen:disenador-ux` en la fase **prototipo**, con las mismas rutas del paso 6, `DESIGN.md` ya aprobado y `${CLAUDE_SKILL_DIR}/referencias/listas-que-crecen.md`. Escribe `prototipo/index.html` y una página por pantalla.
@@ -100,7 +101,7 @@ Guarda lo que llegue en `docs/ux/<nombre>/referencias/`. Escribe `docs/ux/<nombr
 6. **Alcance** va siempre a la usuaria, nunca al diseñador: son cosas que el prototipo hace y el PRD no pide. Se las preguntas con el paso 8.
 7. **Proyecto existente:** lo que no respeta el diseño actual vuelve al diseñador junto con lo genérico.
 8. **Listas que crecen:** si una lista falta o sobra en la tabla, se lo preguntas a la usuaria como en el punto 1 y corriges la tabla antes de relanzar. Lo demás vuelve al diseñador junto con lo genérico.
-9. Dile a la usuaria cómo abrir `prototipo/index.html` (doble clic, sin servidor) y pide que navegue. En ese mismo mensaje le dices, por cada lista que crece, cómo se ve más, en qué pantalla están sus momentos y que al volver de un detalle queda donde estaba y con sus filtros. Si elige otra forma, cambias primero la tabla de `entrada.md`. Cada cambio que pida lo aplicas relanzando al diseñador con su pedido, que toca solo lo que el pedido nombra.
+9. Dile a la usuaria cómo abrir `prototipo/index.html` (doble clic, sin servidor) y pide que navegue. En ese mismo mensaje le dices, por cada lista que crece, cómo se ve más, en qué pantalla están sus momentos y que al volver de un detalle queda donde estaba y con sus filtros. Si una es la recomendada y ella no la eligió, se lo recuerdas. Si elige otra forma, cambias primero la tabla de `entrada.md`. Cada cambio que pida lo aplicas relanzando al diseñador con su pedido, que toca solo lo que el pedido nombra.
 
 ## 8. Cambios y choques
 
@@ -122,13 +123,14 @@ Cada choque y su respuesta se anotan en `docs/ux/<nombre>/cambios.md`: fecha, la
 
 ## 9. Aprobación
 
-Solo apruebas si se cumplen las tres cosas:
+Solo apruebas si se cumplen las dos cosas:
 
 1. El PRD no está en `estado: en-revision`. Si lo está, no apruebas: la UX espera a que la usuaria reapruebe el PRD (con `/black-queen:prd`).
-2. `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_ux.py" docs/ux/<nombre>` sale con 0 (`OK: UX válida · N pantallas · c/o cubiertos`). Si sale con 2, o si `errores_restantes` del puntero no está vacío, se lo cuentas y no apruebas hasta corregirlo.
-3. Esa salida no trae una línea `AVISO`. Si dice que faltan las listas que crecen, vuelves al punto 1 del paso 7. Una UX aprobada antes de esta regla sigue siendo válida: no se reabre por ese aviso.
+2. Con `DESIGN.md` todavía en `estado: borrador`, `sh "${CLAUDE_PLUGIN_ROOT}/scripts/lanzador" "${CLAUDE_PLUGIN_ROOT}/scripts/validar_ux.py" docs/ux/<nombre>` sale con 0 (`OK: UX válida · N pantallas · c/o cubiertos`). Si sale con 2, o si `errores_restantes` del puntero no está vacío, se lo cuentas y no apruebas hasta corregirlo. Si ya dice `aprobado`, lo pasas a `borrador` antes de validar: con `aprobado` puesto, el validador solo avisa si faltan las listas que crecen. Si faltan, vuelves al punto 1 del paso 7.
 
-Con las tres y el sí explícito de la usuaria: pones `estado: aprobado` en el frontmatter de `DESIGN.md` (con la `fecha` de hoy) y `<meta name="estado" content="aprobado">` en `prototipo/index.html`. Vuelve a correr `validar_ux` para confirmar que sigue en 0.
+Con ambas y el sí explícito de la usuaria: pones `estado: aprobado` en el frontmatter de `DESIGN.md` (con la `fecha` de hoy) y `<meta name="estado" content="aprobado">` en `prototipo/index.html`. Vuelve a correr `validar_ux` para confirmar que sigue en 0.
+
+**Reabrir una UX aprobada.** Si la usuaria pide cambiarla, primero vuelves a `estado: borrador` en `DESIGN.md` y a `<meta name="estado" content="borrador">` en `prototipo/index.html`. Si `entrada.md` no trae `## Listas que crecen`, le explicas en una línea que esa UX es anterior a la pregunta y haces el punto 1 del paso 7. Si no la cambia, sigue siendo válida aunque el validador muestre un `AVISO`: no se reabre por eso.
 
 Cierre, también si la fase terminó sin aprobar o algo falló: si el puntero existe y está activo, lo reescribes con la misma `carpeta` y `"activo": false`. No cambies ni borres `carpeta`. Al final dile qué quedó aprobado y qué no.
 

@@ -2,10 +2,10 @@
 import re
 import unittest
 
-from tests.contexto import RAIZ, leer_ejemplo_ux
+from tests.contexto import RAIZ, leer_ejemplo, leer_ejemplo_ux
 from ux_validador.constantes import (
     ATRIBUTO_CONTROL_LISTA, ATRIBUTO_ESTADO_LISTA, ATRIBUTO_LISTA, AVISO_LISTAS_SIN_DECLARAR, COLUMNAS_LISTAS,
-    CONTROL_REINTENTAR, ESTADOS_DE_LISTA, FORMAS_DE_PEDIR_MAS, TITULO_LISTAS,
+    CONTROL_REINTENTAR, ESTADOS_DE_LISTA, FASE_SISTEMA, FORMAS_DE_PEDIR_MAS, OPCION_FASE, TITULO_LISTAS,
 )
 from ux_validador.dominio.listas import leer_listas
 
@@ -43,12 +43,16 @@ REGLAS_DE_LA_GUIA = {
         "Nada se anota como elegido por ella si no se le mostró.",
         "La forma sale de su respuesta, nunca de una referencia ni de otro archivo.",
         "Si ya delegó las decisiones o aprobó por adelantado, usa la recomendada sin esperar y díselo.",
+        "Si contestó \"No lo sé\" o delegó, `Por qué` empieza así: `recomendada, ella no eligió: <motivo>`.",
     ),
     "dónde queda": (
         "En `entrada.md`, bajo `## Listas que crecen`, con esta tabla exacta",
         "Uno que se quita no se reutiliza.",
         "`Pantalla`: el archivo de `prototipo/` donde está la lista. Tú le pones el nombre y el diseñador lo usa.",
-        "Si ninguna crece, en lugar de la tabla va una línea: `Ninguna: <por qué>`.",
+        "`Crece con`: qué la hace crecer y cuánto en una sola lista, no en todo el producto.",
+        "Lo que va en un comentario o en un bloque de código no cuenta.",
+        "Una UX sin aprobar no pasa el validador sin esta sección.",
+        "Si ninguna crece, en lugar de la tabla va una línea: `Ninguna: <por qué>`. Pon el motivo real.",
         "La elección queda aprobada cuando la usuaria aprueba el prototipo.",
         "Las fases siguientes la leen de esta tabla.",
         "El tamaño de cada grupo, el orden y los filtros del servidor no van aquí: los decide la arquitectura.",
@@ -60,17 +64,18 @@ REGLAS_DE_LA_GUIA = {
         "El control para pedir más, en la pantalla de la tabla",
         "con la misma palabra que `Forma`.",
         "Con `paginas` va en el `<nav>`; con las otras dos, en un enlace o botón.",
+        "Nada de esto lleva `hidden`: lo oculto no cuenta.",
         "el enlace de regreso del detalle apunta al elemento del que se salió (`pedidos.html#pedido-12`).",
         "Si la lista tiene filtros, se ven puestos al volver.",
         "Una frase junto a los momentos lo cuenta",
         "todo se alcanza con el teclado y el foco se ve.",
-        "La lista es una lista de verdad (`<ul>`, `<ol>` o `<table>`) y tiene título.",
+        "La lista tiene título. Con `cargar-mas` y `paginas` es una lista de verdad (`<ul>`, `<ol>` o `<table>`); con "
+        "`automatico` va el patrón `feed` de W3C: un contenedor con `role=\"feed\"` y cada elemento en un `<article>`.",
         'Lo que se anuncia lleva `role="status"` y el fallo, `role="alert"`.',
         'Los huecos llevan `aria-hidden="true"`.',
         '`<nav>` con `aria-label` y la página actual con `aria-current="page"`.',
         'hay también un botón "Cargar más" para quien no baja con el dedo o el ratón',
         "la carga sola se detiene tras unos grupos para poder llegar al pie.",
-        "La lista sigue el patrón `feed` de W3C.",
         "toda pantalla con una lista que crece deja llegar al pie.",
         "cada hueco mide lo mismo que el elemento que llega y las imágenes tienen medidas, para que nada salte.",
         "https://www.nngroup.com/articles/infinite-scrolling-tips/",
@@ -101,6 +106,9 @@ REGLAS_DEL_PASO = (
     "cómo preguntarlo en lenguaje llano con una recomendada",
     "Pregunta y espera su respuesta; después escribe `## Listas que crecen` en `entrada.md`.",
     "Si ninguna crece, no preguntas: escribes `Ninguna: <por qué>`, se lo dices en una línea y sigues.",
+    "debe salir con 0. Si sale con 2, lo corriges tú y, si falta una decisión, se la preguntas: el diseñador no puede "
+    "arreglarlo y gastaría sus 3 intentos.",
+    "Repites esta comprobación cada vez que cambies la tabla.",
 )
 REGLAS_DEL_SKILL = (
     "con cinco apartados: Genérico de IA, Copia de marca, Alcance, Proyecto existente y Listas que crecen.",
@@ -111,21 +119,30 @@ REGLAS_DEL_SKILL = (
     "antes de relanzar. Lo demás vuelve al diseñador junto con lo genérico.",
     "En ese mismo mensaje le dices, por cada lista que crece, cómo se ve más, en qué pantalla están sus momentos y que "
     "al volver de un detalle queda donde estaba y con sus filtros.",
+    "Si una es la recomendada y ella no la eligió, se lo recuerdas.",
     "Si elige otra forma, cambias primero la tabla de `entrada.md`.",
 )
 REGLAS_DE_LA_APROBACION = (
-    "Solo apruebas si se cumplen las tres cosas:",
-    "Esa salida no trae una línea `AVISO`. Si dice que faltan las listas que crecen, vuelves al punto 1 del paso 7.",
-    "Una UX aprobada antes de esta regla sigue siendo válida: no se reabre por ese aviso.",
-    "Con las tres y el sí explícito de la usuaria",
+    "Solo apruebas si se cumplen las dos cosas:",
+    "Con `DESIGN.md` todavía en `estado: borrador`, `sh ",
+    "Si ya dice `aprobado`, lo pasas a `borrador` antes de validar: con `aprobado` puesto, el validador solo avisa si "
+    "faltan las listas que crecen.",
+    "Si faltan, vuelves al punto 1 del paso 7.",
+    "**Reabrir una UX aprobada.** Si la usuaria pide cambiarla, primero vuelves a `estado: borrador` en `DESIGN.md` y a "
+    '`<meta name="estado" content="borrador">` en `prototipo/index.html`.',
+    "Si `entrada.md` no trae `## Listas que crecen`, le explicas en una línea que esa UX es anterior a la pregunta y "
+    "haces el punto 1 del paso 7.",
+    "Si no la cambia, sigue siendo válida aunque el validador muestre un `AVISO`: no se reabre por eso.",
 )
 REGLAS_DEL_DISENADOR = (
     "por cada fila de `## Listas que crecen` de `entrada.md`, usa el nombre de archivo de su `Pantalla`, la forma de "
     "pedir más que dice y enseña sus cinco momentos como fija `listas-que-crecen.md`, con lo ya cargado visible "
     "cuando falla.",
     "Con `Ninguna`, no agregues nada de esto.",
-    "Esa sección es la decisión de la usuaria: nunca la cambies; si no cuadra o ves otra lista que crece, dilo en tu "
-    "lista final.",
+    "Esa sección no es tuya: nunca la cambies; si no cuadra o ves otra lista que crece, dilo en tu lista final.",
+    "Si `Por qué` dice que ella no eligió, no la llames decisión suya.",
+    "Su `estado` siempre queda en `borrador`, aunque el ejemplo diga `aprobado`: solo el skill lo cambia, cuando la usuaria "
+    "aprueba.",
 )
 HALLAZGOS_DEL_REVISOR = (
     "una lista que se acumula con el uso y no está en la tabla, o que falte la sección entera;",
@@ -152,7 +169,11 @@ REGLAS_DEL_DISENO = (
     "la fase decide con la usuaria cómo se recorre cada lista que se acumula con el uso",
     "ella elige y lo aprueba al aprobar el prototipo. Una lista fija no se pregunta.",
     "o en una línea `Ninguna: <por qué>`. Es el único lugar que leen las fases siguientes.",
-    "Si `entrada.md` no trae la sección, avisa sin bloquear, para que las UX aprobadas antes sigan siendo válidas.",
+    "Si `entrada.md` no trae la sección, una UX con `DESIGN.md` sin aprobar no pasa en la fase prototipo; una ya "
+    "aprobada solo recibe un aviso y sigue siendo válida.",
+    "La fase sistema no la pide, porque la pregunta llega después.",
+    "El paso de aprobación valida con `estado: borrador` y solo después pone `aprobado`; reabrir una UX la devuelve a "
+    "`borrador`, y ahí se pide la decisión.",
     "El script cuenta marcas; si lo que se ve es correcto lo juzga el revisor.",
     "El tamaño de cada grupo, el orden y los filtros del servidor son de la arquitectura.",
     "una lista que crece sin declarar o una fija tratada como si creciera, que van a la usuaria",
@@ -227,10 +248,20 @@ class TestSkill(ConFrases):
     def test_la_plantilla_de_entrada_no_trae_la_seccion_sin_decidir(self):
         self.assertNotIn(ENCABEZADO_LISTAS, PATRON_TABLA_DE_EJEMPLO.search(self.skill).group(1))
 
-    def test_no_aprueba_con_el_aviso_del_validador(self):
-        self.assert_frases(REGLAS_DE_LA_APROBACION, tramo(self.skill, "## 9. ", "## Seguridad"))
+    def test_valida_en_borrador_y_solo_despues_pone_aprobado(self):
+        paso = tramo(self.skill, "## 9. ", "## Seguridad")
+        self.assert_frases(REGLAS_DE_LA_APROBACION, paso)
+        en_borrador, valida, aprueba, reabrir = map(paso.index, (
+            "todavía en `estado: borrador`", "validar_ux.py", "pones `estado: aprobado`", "**Reabrir"))
+        self.assertEqual(sorted((en_borrador, valida, aprueba, reabrir)), [en_borrador, valida, aprueba, reabrir])
         self.assertTrue(AVISO_LISTAS_SIN_DECLARAR.startswith("AVISO"))
-        self.assertIn("No invalida una UX ya aprobada", AVISO_LISTAS_SIN_DECLARAR)
+
+    def test_comprueba_la_tabla_antes_de_lanzar_al_disenador(self):
+        paso = tramo(self.skill, "## 7. Prototipo", "## 8. ")
+        comando = f'validar_ux.py" docs/ux/<nombre> {OPCION_FASE} {FASE_SISTEMA}`'
+        self.assertIn(comando, paso)
+        self.assertLess(paso.index(comando), paso.index("black-queen:disenador-ux"))
+        self.assertLess(paso.index("escribe `## Listas que crecen`"), paso.index(comando))
 
 
 class TestAgentes(ConFrases):
@@ -267,6 +298,17 @@ class TestDisenoYReadme(ConFrases):
     def test_el_readme_dice_donde_queda(self):
         self.assertIn('pregunta cómo se ve más (páginas con número, botón "Cargar más" o sola al bajar), lo enseña en el '
                       "prototipo y lo anota en `entrada.md`, bajo `## Listas que crecen`.", leer(RUTA_README))
+        self.assertIn("y los `ux-lista-*` también `--scaffold`", leer(RUTA_README))
+
+
+PATRON_TARJETA = re.compile(r'<li class="card">(.*?)</li>', re.DOTALL)
+PATRON_HUECO = re.compile(r'<li class="card hueco">(.*?)</li>', re.DOTALL)
+PATRON_REGLA_DE_HUECO = re.compile(r"\.hueco[^{]*\{([^}]*)\}")
+PATRON_PIEZA = re.compile(r'<(strong)>|class="(etiqueta|ayuda|btn btn-terciario)[^"]*"')
+
+
+def piezas(tarjeta):
+    return ["".join(pieza) for pieza in PATRON_PIEZA.findall(tarjeta)]
 
 
 def momento(html, estado):
@@ -287,17 +329,40 @@ class TestEjemplo(unittest.TestCase):
                 self.assertIn(parte, fallo)
 
     def test_los_huecos_repiten_las_piezas_del_elemento_y_no_se_leen(self):
-        cargado = momento(self.inicio, "fin")
+        esperadas = piezas(PATRON_TARJETA.search(momento(self.inicio, "fin")).group(1))
+        self.assertEqual(esperadas, ["strong", "etiqueta", "ayuda", "btn btn-terciario"])
         for estado in ("cargando", "cargando-mas"):
             bloque = momento(self.inicio, estado)
             with self.subTest(estado):
-                self.assertIn('aria-hidden="true"', bloque)
+                self.assertIn('<ul class="lista" aria-hidden="true">', bloque)
                 self.assertIn('role="status"', bloque)
-                hueco = bloque[bloque.index("card hueco"):]
-                for pieza in ("<strong>", 'class="etiqueta', 'class="ayuda"', 'class="btn btn-terciario"'):
-                    self.assertIn(pieza, cargado)
-                    self.assertIn(pieza, hueco)
+                huecos = PATRON_HUECO.findall(bloque)
+                self.assertEqual([piezas(hueco) for hueco in huecos], [esperadas] * 2)
         self.assertIn("Luis Pardo", momento(self.inicio, "cargando-mas"))
+
+    def test_el_estilo_del_hueco_solo_cambia_colores_para_que_mida_lo_mismo(self):
+        # Medido en Chromium: con `display: inline-block` el hueco perdía hasta 63 px frente a la tarjeta.
+        reglas = PATRON_REGLA_DE_HUECO.findall(self.inicio)
+        self.assertEqual(len(reglas), 1)
+        propiedades = {declaracion.split(":")[0].strip() for declaracion in reglas[0].split(";") if declaracion.strip()}
+        self.assertEqual(propiedades, {"background", "color", "border-color", "border-radius"})
+
+    def test_ninguna_etiqueta_hereda_el_borde_y_el_margen_de_una_alerta(self):
+        self.assertNotRegex(self.inicio, r'class="etiqueta alerta"')
+        regla = re.search(r"\.etiqueta-info \{([^}]*)\}", self.inicio).group(1)
+        self.assertEqual({parte.split(":")[0].strip() for parte in regla.split(";") if parte.strip()}, {"background", "color"})
+
+    def test_los_momentos_quedan_separados_del_boton_de_cargar_mas(self):
+        self.assertIn("section + section { margin-top: var(--space-xl); }", self.inicio)
+
+    def test_el_foco_se_ve_en_los_botones_y_nada_esta_oculto(self):
+        self.assertIn(".btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }", self.inicio)
+        self.assertNotRegex(self.inicio, r"outline:\s*(?:0|none)|display:\s*none|visibility:\s*hidden")
+        self.assertNotRegex(self.inicio, r"<[^>]*\shidden\b")
+
+    def test_el_vacio_dice_que_falta_y_que_hacer(self):
+        self.assertIn("Todavía no hay recordatorios. Programa el primero en el formulario de arriba.",
+                      momento(self.inicio, "vacio"))
 
     def test_al_final_no_se_ofrece_pedir_mas(self):
         self.assertNotIn("Cargar más", momento(self.inicio, "fin"))
@@ -314,8 +379,11 @@ class TestEjemplo(unittest.TestCase):
         self.assertIn('<ul class="lista">', self.inicio)
         self.assertGreater(self.inicio.index("<footer>"), self.inicio.index('data-estado="fin"'))
 
-    def test_la_forma_del_ejemplo_se_apoya_en_el_uso_esperado_del_prd(self):
-        self.assertIn("NFR-004", tramo(leer_ejemplo_ux("entrada.md") + "\n## ", ENCABEZADO_LISTAS, "\n## "))
+    def test_la_forma_del_ejemplo_se_apoya_en_el_uso_esperado_de_un_solo_negocio(self):
+        # NFR-004 del PRD: 50 negocios y 2.000 recordatorios al mes entre todos; cada lista es de uno solo.
+        self.assertIn("atender a 50 negocios y 2.000 recordatorios al mes", leer_ejemplo())
+        seccion = tramo(leer_ejemplo_ux("entrada.md") + "\n## ", ENCABEZADO_LISTAS, "\n## ")
+        self.assertIn("unos 40 al mes por negocio (NFR-004: 2.000 al mes entre 50 negocios)", seccion)
 
 
 if __name__ == "__main__":

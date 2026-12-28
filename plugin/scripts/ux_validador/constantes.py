@@ -15,6 +15,7 @@ PROYECTO_NUEVO = "nuevo"
 PROYECTO_EXISTENTE = "existente"
 
 CLAVE_ESTADO = "estado"
+DISENO_APROBADO = "aprobado"
 MARCA_NUEVO = "(nuevo)"
 
 # Títulos de las secciones `##` de DESIGN.md.
@@ -191,7 +192,8 @@ MENSAJES_UX = {
     UXE_03: ("{motivo}", "{arreglo}"),
     UXE_04: ("El PRD fuente {fuente} no tiene historias US-NNN",
              "Completa la sección 6 del PRD antes de diseñar, o usa otra fuente"),
-    UXE_05: ("{motivo}", "{arreglo}"),
+    UXE_05: ("{motivo}", "{arreglo}. Esta sección la decide la usuaria: si eres el diseñador, no la cambies y dilo en tu "
+             "lista final"),
 }
 
 MOTIVO_TABLA_SIN_GRUPO = "Una tabla de tokens no está bajo ninguna subsección de su grupo"
@@ -377,7 +379,15 @@ COLUMNA_PANTALLA = "Pantalla"
 COLUMNA_FORMA = "Forma"
 COLUMNAS_LISTAS = (COLUMNA_ID_LISTA, "Lista", COLUMNA_PANTALLA, "Crece con", COLUMNA_FORMA, "Por qué")
 PATRON_ID_LISTA = r"L-\d{3}"
-PATRON_SIN_LISTAS = r"^Ninguna: *\S"
+PATRON_SIN_LISTAS = r"^Ninguna: *(?!<[^>]*>\s*$)\S"
+# Un comentario HTML o un bloque de código no declara nada. Sin cierre, llegan hasta el final.
+PATRON_NO_DECLARA = (
+    r"^ {0,3}(?P<cerca>`{3,}|~{3,})[^\n]*\n(?:.*?^ {0,3}(?P=cerca)[`~]*[ \t]*$|.*\Z)|<!--(?:.*?-->|.*\Z)"
+)
+PATRON_NO_ES_SALTO = r"[^\n]"
+LARGO_DE_CITA = 40
+MARCA_RECORTE = "…"
+ESPACIO = " "
 FORMA_PAGINAS = "paginas"
 FORMA_CARGAR_MAS = "cargar-mas"
 FORMA_AUTOMATICA = "automatico"
@@ -388,17 +398,25 @@ ATRIBUTO_LISTA = "data-lista"
 ATRIBUTO_ESTADO_LISTA = "data-estado"
 ATRIBUTO_CONTROL_LISTA = "data-control"
 ATRIBUTO_DESHABILITADO = "disabled"
+ATRIBUTO_OCULTO = "hidden"
+ETIQUETA_BLOQUE_NAVEGACION = "nav"
 ETIQUETA_BOTON = "button"
 SEPARADOR_LISTADO = ", "
 NADA_MOSTRADO = "nada"
 MOTIVO_LISTAS_SIN_DECIDIR = "La sección \"## Listas que crecen\" de entrada.md no dice qué listas crecen"
-ARREGLO_LISTAS_SIN_DECIDIR = "Añade la tabla con una fila por lista, o escribe \"Ninguna: <por qué>\""
+ARREGLO_LISTAS_SIN_DECIDIR = (
+    "Pregunta a la usuaria cómo quiere ver más en cada lista y anota la tabla, o \"Ninguna:\" con el motivo real"
+)
+MOTIVO_LISTAS_SIN_SECCION = (
+    "entrada.md no tiene la sección \"## Listas que crecen\" y esta UX no está aprobada: falta decidir cómo se "
+    "recorren sus listas"
+)
 MOTIVO_LISTAS_CONTRADICTORIAS = "entrada.md dice \"Ninguna\" y trae una tabla de listas que crecen, a la vez"
 ARREGLO_LISTAS_CONTRADICTORIAS = "Deja solo la tabla o solo la línea \"Ninguna: <por qué>\""
 MOTIVO_LISTAS_COLUMNAS = "La tabla de listas que crecen de entrada.md no tiene las columnas que le tocan"
 ARREGLO_LISTAS_COLUMNAS = "Usa las columnas \"{columnas}\""
 MOTIVO_LISTA_CELDA_VACIA = "Una lista que crece de entrada.md no llena la columna \"{columna}\""
-ARREGLO_LISTA_CELDA_VACIA = "Escribe ese dato en su fila"
+ARREGLO_LISTA_CELDA_VACIA = "Llena ese dato en su fila"
 MOTIVO_LISTA_ID_INVALIDO = "El ID \"{id}\" de una lista que crece no tiene la forma L-NNN"
 ARREGLO_LISTA_ID_INVALIDO = "Escríbelo con tres dígitos, como L-001"
 MOTIVO_LISTA_ID_REPETIDO = "El ID {id} está en dos listas que crecen de entrada.md"
@@ -412,19 +430,24 @@ MOTIVO_LISTA_OTRA_FORMA = (
     "y todo el prototipo: {en_total}"
 )
 ARREGLO_LISTA_OTRA_FORMA = (
-    "Pon en {pantalla} el control con data-lista=\"{id}\" y data-control=\"{forma}\", y quita el de otra forma"
+    "Pon en {pantalla} el control con data-lista=\"{id}\" y data-control=\"{forma}\", sin hidden, y quita el de otra "
+    "forma; las paginas van en un <nav>, las demás en un enlace o botón"
 )
 MOTIVO_LISTA_SIN_ESTADOS = "La lista {id} no muestra en el prototipo: {estados}"
-ARREGLO_LISTA_SIN_ESTADOS = "Añade un ejemplo de cada uno con data-lista=\"{id}\" y data-estado=\"<estado>\""
+ARREGLO_LISTA_SIN_ESTADOS = (
+    "Añade un ejemplo de cada uno con data-lista=\"{id}\" y data-estado=\"<estado>\", sin hidden"
+)
 MOTIVO_LISTA_SIN_REINTENTAR = "La lista {id} no tiene en el prototipo un botón para reintentar cuando falla"
-ARREGLO_LISTA_SIN_REINTENTAR = "Añade un enlace o botón con data-lista=\"{id}\" y data-control=\"reintentar\""
+ARREGLO_LISTA_SIN_REINTENTAR = (
+    "Añade un enlace o botón con data-lista=\"{id}\" y data-control=\"reintentar\", sin hidden"
+)
 MOTIVO_LISTA_SIN_DECLARAR = "{pantalla} muestra la lista \"{id}\", que no está en la tabla de entrada.md"
 ARREGLO_LISTA_SIN_DECLARAR = (
     "Quita sus marcas; si de verdad crece, se declara en \"## Listas que crecen\" con la forma que elija la usuaria"
 )
 AVISO_LISTAS_SIN_DECLARAR = (
-    "AVISO: entrada.md no tiene la sección \"## Listas que crecen\". No invalida una UX ya aprobada; en una nueva, "
-    "decide con la usuaria cómo se recorre cada lista antes de aprobar"
+    "AVISO: entrada.md no tiene la sección \"## Listas que crecen\". Esta UX ya está aprobada y sigue siendo válida. "
+    "Si la reabres, decide antes con la usuaria cómo se recorre cada lista"
 )
 
 # Carpeta de UX, éxito y lectura de archivos.
@@ -450,6 +473,9 @@ MOTIVO_FUERA_DE_CARPETA = "queda fuera de la carpeta"
 # CLI y puerta del diseñador.
 ARGUMENTO_CARPETA = "carpeta"
 AYUDA_CARPETA = "Carpeta de UX dentro del proyecto, por ejemplo docs/ux/taller"
+ARGUMENTO_FASE = "fase"
+OPCION_FASE = "--fase"
+AYUDA_FASE = "sistema: sin mirar el prototipo todavía; prototipo (por defecto): la carpeta completa"
 MENSAJE_CARPETA_INVALIDA = "La carpeta \"{carpeta}\" no existe o está fuera del proyecto"
 RAIZ_UX = Path("docs/ux")
 MOTIVO_ARCHIVO_AUSENTE = "no existe o no es un archivo"
