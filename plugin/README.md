@@ -58,6 +58,7 @@ Cada investigador tiene un contador, `docs/prd/.discovery-activo-<agente>.json`,
 `/black-queen:ux` diseña la interfaz antes de construir, a partir de un PRD aprobado, un spec o una tarea.
 Pide referencias (imágenes, archivos de diseño, links, Figma o solo hablado); un diseñador escribe, un revisor revisa y la usuaria aprueba primero el sistema de diseño y después el prototipo.
 Deja en `docs/ux/<nombre>/` el sistema de diseño (`DESIGN.md`, `tokens.css` y `sistema-de-diseno.html`) y un prototipo HTML que se abre con doble clic en `prototipo/index.html`.
+Si una lista va a crecer con el uso, pregunta cómo se ve más (páginas con número, botón "Cargar más" o sola al bajar), lo enseña en el prototipo y lo anota en `entrada.md`, bajo `## Listas que crecen`.
 Si un cambio contradice el PRD, muestra las dos versiones y pregunta antes de cambiarlo.
 
 El puntero vive en `docs/ux/.ux-activo.json` y se desactiva al terminar:
@@ -103,7 +104,7 @@ claude plugin eval plugin --case <nombre> --runs 1 --ablation none --threshold 0
 ```
 
 `Write` y `Edit` son herramientas protegidas y hay que concederlas con `--allow-tools`; `Agent` no está en esa lista, así que no necesita permiso.
-Los casos `ux-*` necesitan además `Bash` y `Skill` en `--allow-tools`; los de Discovery que buscan en la web, `WebSearch`, `WebFetch` y `Bash`.
+Los casos `ux-*` necesitan además `Bash` y `Skill` en `--allow-tools`, y los `ux-lista-*` también `--scaffold`; los de Discovery que buscan en la web, `WebSearch`, `WebFetch` y `Bash`.
 Los casos `arq-*` necesitan `--scaffold`, que corre el `preparar.sh` de cada caso (fuera del sandbox) para dejar listos sus archivos, y `Bash` y `Skill` en `--allow-tools`:
 
 ```

@@ -114,7 +114,7 @@ class TestSkillUx(unittest.TestCase):
 
     def test_rondas_y_alcance(self):
         paso = self.cuerpo[self.cuerpo.index(TITULOS[6]):self.cuerpo.index(TITULOS[7])]
-        for frase in ("Máximo 2 rondas", "Genérico de IA", "Copia de marca", "Alcance", "Proyecto existente"):
+        for frase in ("Máximo 2 rondas", "Genérico de IA", "Copia de marca", "Alcance", "Proyecto existente", "cinco apartados"):
             with self.subTest(frase=frase):
                 self.assertIn(frase, paso)
 
