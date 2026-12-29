@@ -555,6 +555,8 @@ ARREGLO_TEMA = (
     "Añade su fila con la regla de todo el producto, aunque sea que no se usa y por qué; " + DECIDE_ARQUITECTO
 )
 ARREGLO_TEMA_REINTENTOS = f"{ARREGLO_TEMA}; {REINTENTO_DELICADO}"
+MOTIVO_TEMA_REPETIDO = "En {seccion} el tema \"{tema}\" está repetido"
+ARREGLO_TEMA_REPETIDO = "Deja una sola fila, con la regla que vale; " + DECIDE_ARQUITECTO
 AVISO_REGLAS_NUEVAS = (
     "AVISO: esta arquitectura ya está aprobada y sigue siendo válida, pero le falta algo que ahora se pide: "
     "{documentos}. Se decide cuando ese documento se reabra"
@@ -636,6 +638,8 @@ COLUMNAS_RIESGOS = (COLUMNA_RIESGO, COLUMNA_APLICA, COLUMNA_POR_QUE, COLUMNA_CON
 TEMAS_DE_CONTROLES = ("Intentos y ráfagas", "Sesión", "CSRF", "CORS")
 # Con el nombre oficial: https://top10.owasp.org/2025 y
 # https://api-security.owasp.org/editions/2023/en/0x11-t10 (consultados el 2026-12-28).
+# Todo producto tiene configuración, piezas de terceros y errores.
+RIESGOS_QUE_SIEMPRE_APLICAN = ("A02", "A03", "A10")
 RIESGOS_OWASP: Mapping[str, str] = {
     "A01": "Broken Access Control",
     "A02": "Security Misconfiguration",
@@ -661,7 +665,8 @@ RIESGOS_OWASP: Mapping[str, str] = {
 # También los que no existen, como A11: se rechazan en lugar de ignorarse.
 PATRON_ID_RIESGO = r"(?<![\w-])(?:API|A)\d{1,3}(?![\w-])"
 PATRON_APLICA = r"(?i)s[ií]"
-PATRON_APLICA_O_NO = r"(?i)s[ií]|no"
+PATRON_NO_APLICA_RIESGO = r"(?i)no"
+PATRON_APLICA_O_NO = rf"{PATRON_APLICA}|no"
 PATRON_SIN_CONTROL = r"(?i)^(?:no aplica(?!\w)|ningun[oa][\s.]*$)"
 
 SIEMPRE_HAY_RIESGOS = "los 20 riesgos se revisan siempre"
@@ -676,6 +681,8 @@ MOTIVO_RIESGO_REPETIDO = "{id} está repetido en Riesgos"
 ARREGLO_RIESGO_REPETIDO = "Déjalo en una sola fila"
 MOTIVO_RIESGO_APLICA = "\"¿Aplica?\" dice \"{valor}\" y debe ser Sí o No"
 ARREGLO_RIESGO_APLICA = "Elige uno; si una parte aplica y otra no, sepáralas en dos filas; " + DECIDE_ARQUITECTO
+MOTIVO_RIESGO_SIEMPRE_APLICA = "{id} aplica siempre y la fila dice No"
+ARREGLO_RIESGO_SIEMPRE_APLICA = "Pon Sí y su control; si otro de la fila no aplica, sepáralos; " + DECIDE_ARQUITECTO
 MOTIVO_RIESGO_SIN_DECIDIR = "Falta decidir \"{columna}\" de un riesgo"
 ARREGLO_RIESGO_SIN_RAZON = "Di qué tiene o qué no tiene este producto para que aplique o no; " + DECIDE_ARQUITECTO
 ARREGLO_RIESGO_SIN_CONTROL = "Un riesgo que aplica dice con qué se controla aquí; " + DECIDE_ARQUITECTO
@@ -717,6 +724,12 @@ MOTIVO_SUPUESTO_SIN_TRATAR = "Supuestos no dice cómo se trata {pedido} del PRD"
 _LINEA_DE_SUPUESTO = "\"- {pedido}: <qué se hace mientras tanto>\" en \"## Supuestos\"; "
 ARREGLO_SUPUESTO_SIN_TRATAR = f"{REGLA_NUEVA}Añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
 ARREGLO_SUPUESTO_SIN_SU_SI = f"{_SIN_SU_SI}añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
+ARREGLO_SUPUESTO_POSTERIOR = (
+    f"El RFC ya trata otros, así que este llegó después: si está aprobado, reábrelo; añade {_LINEA_DE_SUPUESTO}"
+    f"{DECIDE_ARQUITECTO}"
+)
+# Los ids del PRD que el RFC responde uno por uno; de los SUP- solo los de uso.
+PREFIJOS_QUE_RESPONDE_EL_RFC = (*PREFIJOS_EN_RFC, PREFIJO_KPI)
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"

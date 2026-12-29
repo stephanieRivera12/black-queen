@@ -12,12 +12,12 @@ from arquitectura_validador.constantes import (
     AQF_05, AQR_06, ARREGLO_CONTINUA_PAGINAS, ARREGLO_CONTINUA_ULTIMO, ARREGLO_LISTA_AJENA, ARREGLO_LISTA_AUSENTE,
     ARREGLO_LISTA_DE_OTRA_PANTALLA, ARREGLO_LISTA_FORMA, ARREGLO_LISTA_REPETIDA, ARREGLO_LISTA_SIN_CAMPO,
     ARREGLO_LISTA_SIN_DECIDIR, ARREGLO_LISTA_SIN_DESEMPATE, ARREGLO_TAMANO, ARREGLO_TAMANOS_AL_REVES,
-    ARREGLO_TAMANO_SIN_MOTIVO, ARREGLO_TEMA, CARPETA_FICHAS, COLUMNAS_LISTAS, COLUMNA_CONTINUA, COLUMNA_DESEMPATE,
-    COLUMNA_FILTROS, COLUMNA_FORMA, COLUMNA_LISTA, COLUMNA_ORDEN, COLUMNA_REGLA, CONTINUA_ULTIMO_VISTO,
-    FORMA_SIN_PANTALLA, HAY_LISTAS, MOTIVO_LISTA_AJENA, MOTIVO_LISTA_AUSENTE, MOTIVO_LISTA_CONTINUA,
-    MOTIVO_LISTA_DE_OTRA_PANTALLA, MOTIVO_LISTA_FORMA, MOTIVO_LISTA_REPETIDA, MOTIVO_LISTA_SIN_DECIDIR, MOTIVO_TAMANO,
-    MOTIVO_TAMANOS_AL_REVES, MOTIVO_TAMANO_SIN_MOTIVO, PATRON_CAMPO, PATRON_CONTINUA_PAGINAS, PATRON_MOTIVO,
-    PATRON_TAMANO, SECCION_LISTAS, SEPARADOR_ALTERNATIVAS, TAMANOS_INICIALES, TEMAS_DE_LISTAS,
+    ARREGLO_TAMANO_SIN_MOTIVO, ARREGLO_TEMA, CARPETA_FICHAS, COLUMNA_CONTINUA, COLUMNA_DESEMPATE, COLUMNA_FILTROS,
+    COLUMNA_FORMA, COLUMNA_LISTA, COLUMNA_ORDEN, COLUMNA_REGLA, CONTINUA_ULTIMO_VISTO, FORMA_SIN_PANTALLA, HAY_LISTAS,
+    MOTIVO_LISTA_AJENA, MOTIVO_LISTA_AUSENTE, MOTIVO_LISTA_CONTINUA, MOTIVO_LISTA_DE_OTRA_PANTALLA,
+    MOTIVO_LISTA_FORMA, MOTIVO_LISTA_REPETIDA, MOTIVO_LISTA_SIN_DECIDIR, MOTIVO_TAMANO, MOTIVO_TAMANOS_AL_REVES,
+    MOTIVO_TAMANO_SIN_MOTIVO, PATRON_CAMPO, PATRON_CONTINUA_PAGINAS, PATRON_MOTIVO, PATRON_TAMANO, SECCION_LISTAS,
+    SEPARADOR_ALTERNATIVAS, TAMANOS_INICIALES, TEMAS_DE_LISTAS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
 from arquitectura_validador.dominio.lectura import sin_enfasis
@@ -25,7 +25,7 @@ from arquitectura_validador.dominio.llamadas import pantallas_de
 from arquitectura_validador.dominio.partes import decide, esta_pendiente, limpia
 from arquitectura_validador.dominio.reglas.exigencias import DocumentosExigidos
 from arquitectura_validador.dominio.reglas.secciones import (
-    Forma, Temas, defectos_de_temas, errores_de, leer_tabla, reglas_por_tema,
+    Temas, defectos_de_temas, errores_de, filas_de_listas, leer_tabla, reglas_por_tema, tabla_de_listas,
 )
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, LINEA_INICIAL
@@ -34,14 +34,13 @@ from ux_validador.constantes import FORMA_PAGINAS, FORMAS_DE_PEDIR_MAS
 from ux_validador.dominio.errores import citar
 from ux_validador.dominio.listas import ListaQueCrece
 
-_FORMA_FICHA = Forma(SECCION_LISTAS, COLUMNAS_LISTAS)
 _ARREGLOS_DE_TEMA = tuple((tema, ARREGLO_TEMA) for tema in TEMAS_DE_LISTAS)
 # Una fila y la ficha donde está.
 _FilaDeFicha = Tuple[DocumentoArq, FilaTabla]
 
 
 def reglas_listas(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
-    filas = tuple((ficha, fila) for ficha in documentos.fichas for fila in _filas(ficha))
+    filas = tuple((ficha, fila) for ficha in documentos.fichas for fila in filas_de_listas(ficha))
     return (
         *_de_contratos(documentos, hay_listas=bool(documentos.listas or filas)),
         *(error for ficha in documentos.fichas for error in _de_ficha(ficha, documentos.listas)),
@@ -95,18 +94,13 @@ def _tamano(fila: FilaTabla) -> Optional[int]:
 # --- Cada ficha ---
 
 
-def _filas(ficha: DocumentoArq) -> Tuple[FilaTabla, ...]:
-    tabla = leer_tabla(ficha, _FORMA_FICHA)
-    return tabla.filas if tabla else ()
-
-
 def _de_ficha(ficha: DocumentoArq, declaradas: Optional[Tuple[ListaQueCrece, ...]]) -> Tuple[ErrorArq, ...]:
-    tabla = leer_tabla(ficha, _FORMA_FICHA)
+    tabla = tabla_de_listas(ficha)
     defectos = tabla.defectos if tabla else ()
     por_id = None if declaradas is None else {lista.id: lista for lista in declaradas}
     de_filas = (
         hallazgo
-        for fila in _filas(ficha)
+        for fila in filas_de_listas(ficha)
         if not esta_pendiente(fila)
         for hallazgo in (*_defectos_de_origen(ficha, fila, por_id), *_defectos_de_celdas(fila))
     )
@@ -178,7 +172,7 @@ def _repetidas(filas: Tuple[_FilaDeFicha, ...]) -> Iterator[ErrorArq]:
 
 
 def _no_dice_sus_listas(ficha: DocumentoArq) -> bool:
-    tabla = leer_tabla(ficha, _FORMA_FICHA)
+    tabla = tabla_de_listas(ficha)
     return tabla is None or tabla.abierta
 
 

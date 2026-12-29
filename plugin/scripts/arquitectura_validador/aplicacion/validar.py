@@ -4,9 +4,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
-from typing import Callable, Iterator, Optional, Sequence, Tuple
+from typing import Callable, Iterator, Sequence, Tuple
 
-from arquitectura_validador.aplicacion.leer import Carpeta, Requisitos, leer_carpeta, leer_requisitos
+from arquitectura_validador.aplicacion.leer import (
+    Carpeta, Requisitos, leer_carpeta, leer_requisitos, listas_de_la_ux,
+)
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.constantes import (
     ARCHIVO_CONTRATOS, ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVO_RFC, ARCHIVOS_DE_HISTORIA, ARCHIVOS_GENERALES,
@@ -34,7 +36,6 @@ from arquitectura_validador.dominio.tipos import DocumentoArq, FaseArquitectura,
 from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.tipos import Modo
 from ux_validador.constantes import CARPETA_PROTOTIPO, PATRON_PAGINAS, RUTA_ENTRADA, SIN_CONTEO
-from ux_validador.dominio.listas import ListaQueCrece, leer_listas
 from ux_validador.dominio.reglas.entrada import sale_del_proyecto
 
 Errores = Tuple[ErrorArq, ...]
@@ -149,17 +150,9 @@ def _exigidos(revision: _Revision) -> DocumentosExigidos:
         prd=revision.requisitos.prd,
         # Sin entrada legible no se puede juzgar.
         sin_interfaz=entrada is None or entrada.ux is None,
-        listas=_listas_de_la_ux(revision),
+        listas=listas_de_la_ux(entrada, revision.lectura.proyecto),
         completa=revision.fase is FaseArquitectura.COMPLETA,
     )
-
-
-def _listas_de_la_ux(revision: _Revision) -> Optional[Tuple[ListaQueCrece, ...]]:
-    """None si la UX es anterior a declararlas o está mal escrita: no hay con qué cruzar."""
-    entrada = revision.requisitos.entrada
-    texto = revision.lectura.proyecto.entrada_ux(entrada.ux) if entrada and entrada.ux else None
-    declaracion = None if texto is None else leer_listas(texto)[0]
-    return declaracion.listas if declaracion and declaracion.declarada and declaracion.bien_escrita else None
 
 
 def _existe_pantalla(revision: _Revision) -> Callable[[str], bool]:

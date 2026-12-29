@@ -8,16 +8,17 @@ from typing import Dict, FrozenSet, Iterator, Optional, Tuple
 
 from arquitectura_validador.constantes import (
     AQR_08, ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA,
-    ARREGLO_SUPUESTO_SIN_SU_SI, ARREGLO_SUPUESTO_SIN_TRATAR, AVISO_REGLAS_NUEVAS, FORMATO_DOCUMENTO_CALLADO,
-    MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, MOTIVO_SUPUESTO_SIN_TRATAR, PATRON_SUPUESTO_TRATADO,
-    SECCIONES_DEL_RFC, SECCIONES_DE_CONTRATOS, SECCIONES_DE_SEGURIDAD, SECCIONES_NUEVAS_DE_FICHA, SECCION_SUPUESTOS,
-    SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
+    ARREGLO_SUPUESTO_POSTERIOR, ARREGLO_SUPUESTO_SIN_SU_SI, ARREGLO_SUPUESTO_SIN_TRATAR, AVISO_REGLAS_NUEVAS,
+    FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, MOTIVO_SUPUESTO_SIN_TRATAR,
+    PATRON_SUPUESTO_TRATADO, SECCIONES_DEL_RFC, SECCIONES_DE_CONTRATOS, SECCIONES_DE_SEGURIDAD,
+    SECCIONES_NUEVAS_DE_FICHA, SECCION_SUPUESTOS, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
 )
 from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
 from arquitectura_validador.dominio.lectura import id_de, seccion_de, sin_enfasis
 from arquitectura_validador.dominio.partes import decide, leer_parte, linea_de_comentario_abierto
 from arquitectura_validador.dominio.prd import supuestos_de_uso
+from arquitectura_validador.dominio.reglas.secciones import filas_de_listas
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CAMPO_ESTADO, ESTADO_APROBADO, LINEA_INICIAL
 from prd_validador.dominio.tipos import Documento
@@ -67,6 +68,10 @@ class Exigencia:
     def aprobada(self) -> bool:
         return self.aprobador is not None and self.aprobador.campos.get(CAMPO_ESTADO) == ESTADO_APROBADO
 
+    @property
+    def tolerable(self) -> bool:
+        return self.falta and self.aprobada
+
 
 @dataclass(frozen=True)
 class ExigenciaDeSupuesto(Exigencia):
@@ -77,11 +82,22 @@ class ExigenciaDeSupuesto(Exigencia):
         return self.pedido not in _supuestos_tratados(self.documento)
 
     @property
+    def tolerable(self) -> bool:
+        return super().tolerable and not self._posterior
+
+    @property
+    def _posterior(self) -> bool:
+        """Si el RFC ya trata alguno, conoce la regla: el que falta se añadió después al PRD."""
+        return bool(_supuestos_tratados(self.documento))
+
+    @property
     def motivo(self) -> str:
         return MOTIVO_SUPUESTO_SIN_TRATAR.format(pedido=self.pedido)
 
     @property
     def arreglo(self) -> str:
+        if self._posterior:
+            return ARREGLO_SUPUESTO_POSTERIOR.format(pedido=self.pedido)
         return (ARREGLO_SUPUESTO_SIN_SU_SI if self.aprobada else ARREGLO_SUPUESTO_SIN_TRATAR).format(pedido=self.pedido)
 
 
@@ -113,7 +129,7 @@ def _toleradas(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
     """Una muestra aprobada antes de la arquitectura completa no se salta la decisión: hace falta el sí a todo."""
     if not aprobo_todo(documentos.entrada):
         return ()
-    return tuple(e for e in _exigencias(documentos) if e.falta and e.aprobada)
+    return tuple(e for e in _exigencias(documentos) if e.tolerable)
 
 
 def _exigencias(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
@@ -121,7 +137,7 @@ def _exigencias(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
     generales = (
         # De un archivo vacío ya se informó.
         (rfc, SECCIONES_DEL_RFC, rfc and rfc.escritas),
-        (contratos, SECCIONES_DE_CONTRATOS, contratos and _debe_decidir(contratos, documentos.sin_interfaz)),
+        (contratos, SECCIONES_DE_CONTRATOS, contratos and _debe_decidir(contratos, documentos)),
         (seguridad, SECCIONES_DE_SEGURIDAD, seguridad and seguridad.escritas),
     )
     return (
@@ -131,9 +147,10 @@ def _exigencias(documentos: DocumentosExigidos) -> Tuple[Exigencia, ...]:
     )
 
 
-def _debe_decidir(contratos: DocumentoArq, sin_interfaz: bool) -> bool:
-    """De un archivo vacío ya se informó, y sin pantallas el documento entero puede no aplicar."""
-    return bool(contratos.escritas) and not (sin_interfaz and _todo_no_aplica(contratos))
+def _debe_decidir(contratos: DocumentoArq, documentos: DocumentosExigidos) -> bool:
+    """De un archivo vacío ya se informó. Sin pantallas ni listas, el documento entero puede no aplicar."""
+    puede_no_aplicar = documentos.sin_interfaz and not any(map(filas_de_listas, documentos.fichas))
+    return bool(contratos.escritas) and not (puede_no_aplicar and _todo_no_aplica(contratos))
 
 
 def _todo_no_aplica(contratos: DocumentoArq) -> bool:

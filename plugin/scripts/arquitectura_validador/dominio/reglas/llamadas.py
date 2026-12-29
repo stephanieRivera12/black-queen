@@ -54,7 +54,7 @@ def _de_contratos(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
     if contratos is None:
         return ()
     exigida_por = CADENA_VACIA if documentos.sin_interfaz else HAY_PANTALLAS
-    temas = Temas(SECCION_LLAMADAS, _ARREGLOS_DE_TEMA, exigida_por)
+    temas = Temas(SECCION_LLAMADAS, _ARREGLOS_DE_TEMA, exigida_por, admite_repetidos=True)
     return errores_de(contratos, AQR_06, defectos_de_temas(contratos, temas))
 
 

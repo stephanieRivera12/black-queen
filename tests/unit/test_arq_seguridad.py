@@ -89,6 +89,13 @@ class RiesgosTest(ConSeguridad):
             with self.subTest(celda):
                 self.cambia(control, celda, "Control")
 
+    def test_los_que_tiene_todo_producto_no_pueden_decir_que_no(self):
+        for identificador in ("A02", "A03", "A10"):
+            fila = next(f for f in archivos_del_ejemplo()[SEGURIDAD].split("\n") if f.startswith(f"| {identificador}"))
+            for aplica in ("No", "**no**"):
+                with self.subTest(identificador, aplica=aplica):
+                    self.cambia("| Sí |", f"| {aplica} |", f"{identificador} aplica siempre", fila)
+
     def test_no_se_puede_decir_no_aplica_de_todos(self):
         self.assert_error(con_seccion("Riesgos", SEGURIDAD, "No aplica: es sencillo."), SEGURIDAD, "No aplica")
 
@@ -125,6 +132,11 @@ class ControlesTest(ConSeguridad):
                 with self.subTest(tema=tema, nueva=nueva):
                     self.assert_error(cambiado(SEGURIDAD, f"{fila}\n", nueva), SEGURIDAD, tema)
             self.assert_valido(cambiado(SEGURIDAD, fila, f"| {tema} | No aplica: nadie inicia sesión |"))
+
+    def test_un_control_repetido_se_rechaza(self):
+        fila = fila_de("Sesión", SEGURIDAD)
+        self.assert_error(
+            cambiado(SEGURIDAD, fila, f"{fila}\n| Sesión | No vence |"), SEGURIDAD, "\"Sesión\" está repetido")
 
 
 class CompatibilidadTest(ConSeguridad):

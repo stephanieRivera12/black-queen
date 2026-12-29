@@ -58,6 +58,7 @@ FRASES_POR_PASO = {
         "black-queen:revisor-arquitectura", "Máximo 2 rondas", "Decide la usuaria", "revision.md",
         "rutas absolutas", "validar_arquitectura.py", "como en el punto 4 del paso 6",
         "Rondas hechas", "cómo terminó", "Un `AVISO` no se corrige",
+        "salvo si nombra un `SUP-` recién añadido al PRD",
     ),
     CAMBIOS: (
         "ningún `estado: borrador` quedar en `rfc.md` ni en las fichas",
@@ -68,6 +69,7 @@ FRASES_POR_PASO = {
         "`revision.md` ya existe sin puntos abiertos", "los cambios del paso 9 no lo llevan",
         "--estricto", "skills/prd/SKILL.md", "con lo reabierto aún en `borrador`",
         "busca además su nombre con Grep en los documentos generales y en `adr/`",
+        "Un `NFR-`, `KPI-` o `SUP-` recién añadido trae `rfc.md`",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
                  "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL,

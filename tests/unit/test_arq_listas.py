@@ -86,6 +86,10 @@ class ListasDeLaFichaTest(ConErrores):
         dos = ux(FILA_UX, FILA_UX.replace("L-001 | Recordatorios", "L-002 | Clientes"))
         self.assert_error(archivos_del_ejemplo(), FUNCIONALIDADES, "L-002", ux=dos)
 
+    def test_una_lista_ausente_puede_ser_de_la_ficha_que_tiene_una_duda_marcada(self):
+        archivos = con_seccion("Listas", F4, "No aplica: es sencilla.")
+        self.assert_valido(cambiado(F5, NO_APLICA_F5, "[POR ACLARAR: ¿la lista va aquí?]", archivos))
+
     def test_antes_de_la_ultima_ficha_no_se_exigen_todas(self):
         archivos = con_seccion("Listas", F4, "No aplica: es sencilla.")
         self.assert_valido(archivos, fase=FaseArquitectura.FUNCIONALIDAD)
@@ -135,8 +139,10 @@ class ListasDeLaFichaTest(ConErrores):
 
     def test_una_lista_sin_pantalla_tambien_se_describe(self):
         tarea = "| `GET /api/exportar` | `creado_el` | `id` | Por fecha | sin-pantalla | último visto |"
-        self.assert_valido(cambiado(F4, FILA, f"{FILA}\n{tarea}"))
         self.assert_error(cambiado(F4, FILA, f"{FILA}\n{tarea.replace('`GET /api/exportar`', '—')}"), F4, "Lista")
+        for continua in ("último visto", "hasta la página 20"):
+            with self.subTest(continua=continua):
+                self.assert_valido(cambiado(F4, FILA, f"{FILA}\n{tarea.replace('último visto', continua)}"))
         self.assert_error(cambiado(F4, FILA, FILA.replace("cargar-mas", "sin-pantalla")), F4, "cargar-mas")
 
     def test_con_una_ux_que_no_declara_listas_se_revisa_lo_demas(self):
@@ -206,8 +212,29 @@ class ListasDeContratosTest(ConErrores):
             with self.subTest(valor=valor):
                 self.assert_valido(cambiado(CONTRATOS, fila, f"| Tamaño máximo | {valor} |"))
 
+    def test_un_tema_repetido_no_deja_dos_tamanos(self):
+        fila = fila_de("Tamaño máximo", CONTRATOS)
+        for otra in (fila, "| **tamaño máximo** | 500. Motivo: se exporta entera |"):
+            with self.subTest(otra=otra):
+                self.assert_error(
+                    cambiado(CONTRATOS, fila, f"{fila}\n{otra}"), CONTRATOS, "Tamaño máximo\" está repetido")
+
     def test_con_listas_que_crecen_no_puede_decir_no_aplica(self):
         self.assert_error(con_seccion("Listas", CONTRATOS, "No aplica: son pocas."), CONTRATOS, "listas que crecen")
+
+    def test_basta_la_ux_o_una_ficha_para_que_haya_listas(self):
+        sin_tamanos = con_seccion("Listas", CONTRATOS, "No aplica: son pocas.")
+        self.assert_error(sin_tamanos, CONTRATOS, "listas que crecen", codigo="AQR-06", ux=ux(FILA_UX), fase=FaseArquitectura.GENERAL)
+        ux_anterior = leer_ejemplo_ux("entrada.md").split("## Listas que crecen")[0]
+        self.assert_error(sin_tamanos, CONTRATOS, "listas que crecen", codigo="AQR-06", ux=ux_anterior)
+
+    def test_un_contratos_que_no_aplica_no_calla_los_tamanos_de_una_lista_sin_pantalla(self):
+        archivos = cambiado(ENTRADA, "ux: docs/ux/taller", "ux: sin-interfaz", en_borrador(RFC, archivos_del_ejemplo()))
+        archivos[CONTRATOS] = "# Contratos\n\nNo aplica: es una tarea interna.\n"
+        falta = f'{CONTRATOS}: AQR-06 línea 1: Falta la sección "Listas"'
+        self.assertTrue(any(l.startswith(falta) for l in lineas(archivos)), lineas(archivos))
+        archivos = con_seccion("Listas", F4, "No aplica: nada crece.", archivos)
+        self.assertFalse(any("AQR-06" in l for l in lineas(archivos)), lineas(archivos))
 
     def test_sin_ninguna_lista_basta_una_linea(self):
         texto = leer_ejemplo_ux("entrada.md").split("## Listas que crecen")[0] + "## Listas que crecen\n\nNinguna: son siete días.\n"

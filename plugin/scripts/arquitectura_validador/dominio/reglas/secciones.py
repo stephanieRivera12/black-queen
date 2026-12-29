@@ -8,8 +8,9 @@ from typing import Iterable, Iterator, Mapping, Optional, Tuple
 
 from arquitectura_validador.constantes import (
     ARREGLO_COLUMNAS, ARREGLO_NO_APLICA_EXIGIDA, ARREGLO_NO_APLICA_Y_TABLA, ARREGLO_PARTE, ARREGLO_TABLA_SIN_FILAS,
-    COLUMNAS_REGLAS, COLUMNA_REGLA, COLUMNA_TEMA, MOTIVO_COLUMNAS, MOTIVO_NO_APLICA_EXIGIDA, MOTIVO_NO_APLICA_Y_TABLA,
-    MOTIVO_PARTE_SIN_DECIDIR, MOTIVO_PARTE_SIN_FILAS, MOTIVO_SIN_PARTE, MOTIVO_TEMA, SEPARADOR_COLUMNAS,
+    ARREGLO_TEMA_REPETIDO, COLUMNAS_LISTAS, COLUMNAS_REGLAS, COLUMNA_REGLA, COLUMNA_TEMA, MOTIVO_COLUMNAS,
+    MOTIVO_NO_APLICA_EXIGIDA, MOTIVO_NO_APLICA_Y_TABLA, MOTIVO_PARTE_SIN_DECIDIR, MOTIVO_PARTE_SIN_FILAS,
+    MOTIVO_SIN_PARTE, MOTIVO_TEMA, MOTIVO_TEMA_REPETIDO, SECCION_LISTAS, SEPARADOR_COLUMNAS,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
 from arquitectura_validador.dominio.lectura import seccion_de
@@ -26,6 +27,9 @@ class Forma:
     columnas: Tuple[str, ...]
     # Por qué "No aplica" no puede ser cierto; vacío si puede serlo.
     exigida_por: str = CADENA_VACIA
+
+
+_FORMA_LISTAS = Forma(SECCION_LISTAS, COLUMNAS_LISTAS)
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,15 @@ def leer_tabla(documento: DocumentoArq, forma: Forma) -> Optional[TablaLeida]:
     defectos = tuple(defectos_de_forma(parte, forma))
     filas = () if defectos else tuple(parte.filas(forma.columnas))
     return TablaLeida(seccion.linea, filas, defectos, abierta=bool(defectos) or parte.pendiente)
+
+
+def tabla_de_listas(ficha: DocumentoArq) -> Optional[TablaLeida]:
+    return leer_tabla(ficha, _FORMA_LISTAS)
+
+
+def filas_de_listas(ficha: DocumentoArq) -> Tuple[FilaTabla, ...]:
+    tabla = tabla_de_listas(ficha)
+    return tabla.filas if tabla else ()
 
 
 def sin_parte(linea: int, seccion: str, forma: Forma) -> Hallazgo:
@@ -84,6 +97,8 @@ class Temas:
     seccion: str
     arreglos: Tuple[Tuple[str, str], ...]
     exigida_por: str = CADENA_VACIA
+    # Solo donde ya se aprobaron documentos antes de rechazarlos: vale la última fila.
+    admite_repetidos: bool = False
 
     @property
     def forma(self) -> Forma:
@@ -100,7 +115,11 @@ def ids_nombrados(tabla: TablaLeida, columna: str, patron: str) -> Tuple[Mapping
 
 
 def reglas_por_tema(tabla: TablaLeida) -> Mapping[str, FilaTabla]:
-    return {normalizar_comparacion(limpia(fila.celdas[COLUMNA_TEMA])): fila for fila in tabla.filas}
+    return {_tema(fila): fila for fila in tabla.filas}
+
+
+def _tema(fila: FilaTabla) -> str:
+    return normalizar_comparacion(limpia(fila.celdas[COLUMNA_TEMA]))
 
 
 def defectos_de_temas(documento: DocumentoArq, temas: Temas) -> Iterator[Hallazgo]:
@@ -110,9 +129,21 @@ def defectos_de_temas(documento: DocumentoArq, temas: Temas) -> Iterator[Hallazg
     yield from tabla.defectos
     if not tabla.filas:
         return
+    if not temas.admite_repetidos:
+        yield from _temas_repetidos(tabla, temas)
     filas = reglas_por_tema(tabla)
     for tema, arreglo in temas.arreglos:
         fila = filas.get(normalizar_comparacion(tema))
         if fila is None or not decide(fila.celdas[COLUMNA_REGLA]):
             linea = fila.linea if fila else tabla.linea
             yield linea, MOTIVO_TEMA.format(seccion=temas.seccion, tema=tema), arreglo
+
+
+def _temas_repetidos(tabla: TablaLeida, temas: Temas) -> Iterator[Hallazgo]:
+    """Con dos filas no se sabe qué regla vale."""
+    veces = Counter(map(_tema, tabla.filas))
+    for tema, _ in temas.arreglos:
+        clave = normalizar_comparacion(tema)
+        if veces[clave] > 1:
+            linea = reglas_por_tema(tabla)[clave].linea
+            yield linea, MOTIVO_TEMA_REPETIDO.format(seccion=temas.seccion, tema=tema), ARREGLO_TEMA_REPETIDO

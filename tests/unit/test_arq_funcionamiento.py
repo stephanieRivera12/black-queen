@@ -52,6 +52,10 @@ class FuncionamientoTest(ConErrores):
                     self.assert_error(cambiado(RFC, f"{fila}\n", nueva), RFC, tema)
             self.assert_valido(cambiado(RFC, fila, f"| {tema} | No se usa: todo responde en el momento |"))
 
+    def test_un_tema_repetido_se_rechaza(self):
+        fila = fila_de("Varias copias", RFC)
+        self.assert_error(cambiado(RFC, fila, f"{fila}\n| Varias copias | Solo una |"), RFC, "\"Varias copias\" está repetido")
+
     def test_una_seccion_sin_su_tabla_no_decide(self):
         self.assert_error(con_seccion("Funcionamiento", RFC, "Será rápido."), RFC, "Funcionamiento")
 
@@ -115,7 +119,7 @@ class TiempoLimiteTest(ConErrores):
         for tiempo in ("", "—", "10", "0 segundos", "poco", "por definir", "sin límite", "10 siglos"):
             with self.subTest(tiempo):
                 self.assert_error(cambiado(F2, TIEMPO, f"| 5 | 1 | {tiempo} |"), F2, "Tiempo límite")
-        for tiempo in ("10 s", "**10 segundos**", "2 min", "1,5 s", "30 segundos."):
+        for tiempo in ("10 s", "**10 segundos**", "2 min", "1,5 s", "30 segundos.", "500 ms", "800 milisegundos"):
             with self.subTest(tiempo):
                 self.assert_valido(cambiado(F2, TIEMPO, f"| 5 | 1 | {tiempo} |"))
 

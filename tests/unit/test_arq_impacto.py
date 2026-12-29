@@ -67,6 +67,11 @@ class ImpactoTest(unittest.TestCase):
             with self.subTest(objetivo=objetivo):
                 self.assertIsNone(rutas(objetivo))
 
+    def test_una_lista_que_solo_declara_la_ux_existe_aunque_nadie_la_use(self):
+        archivos = cambiado(F[4], "| L-001 |", "| otra |")
+        self.assertEqual(rutas("L-001", archivos), [])
+        self.assertIsNone(rutas("L-009", archivos))
+
     def test_un_enlace_a_la_carpeta_de_la_ficha_cuenta_como_enlace_a_la_ficha(self):
         for destino in ("funcionalidades/F-005-registrar-pago/", "funcionalidades/F-005-registrar-pago"):
             with self.subTest(destino=destino):

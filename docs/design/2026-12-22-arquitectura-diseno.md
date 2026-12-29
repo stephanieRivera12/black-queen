@@ -251,7 +251,9 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
    - `contratos.md` fija tamaños, continuación, búsqueda, total y buscadores (AQR-06). Cada `L-` de la UX está en una sola ficha, con su forma, un desempate y cómo continúa (AQF-05).
    - `seguridad.md` responde los 20 riesgos y los controles de intentos, sesión, CSRF y CORS (AQR-07).
    - El RFC dice qué va en segundo plano, varias copias y cada `KPI-`, y cómo trata los `SUP-` de uso (AQR-08). Cada servicio externo tiene su tiempo límite (AQF-04) y cada ficha sus vencimientos (AQF-05).
-   - El script de impacto sigue también los `KPI-`, `SUP-` y `L-`.
+   - A02, A03 y A10 aplican siempre. Un tema repetido se rechaza, salvo en `Llamadas`, que ya tenía documentos aprobados.
+   - Un `SUP-` que llega con un PRD nuevo no se tolera si el RFC ya trata alguno.
+   - El script de impacto sigue también los `KPI-`, `SUP-` y `L-`, y trae `rfc.md` por lo recién añadido que debe responder.
 10. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
 
 Los errores dicen cómo arreglarlos. Hook `SubagentStop` para `arquitecto`, como las otras puertas: máximo 3 intentos. Valida por etapa (`general` o `funcionalidad`), para no exigir fichas que aún no tocan.

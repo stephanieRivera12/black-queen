@@ -22,6 +22,19 @@ def prd_con(afecta):
     return leer_ejemplo().replace(FILA_SUP, FILA_SUP.replace("| Accesibilidad |", f"| {afecta} |"))
 
 
+def prd_v2(*nuevas, ids):
+    """El PRD del ejemplo con filas nuevas al lado de SUP-005 y su versión 2 en el historial."""
+    prd = leer_ejemplo().replace("version: 1", "version: 2").replace(FILA_SUP, "\n".join((FILA_SUP, *nuevas)))
+    return f"{prd.rstrip()}\n| 2 | 2026-12-22 | Ana Torres | Cambia lo que se espera | {ids} | prd | |\n"
+
+
+PRD_CON_SUP_006 = prd_v2(FILA_SUP.replace("SUP-005", "SUP-006").replace("Accesibilidad", "Uso esperado"), ids="SUP-006")
+
+
+def con_prd_v2():
+    return cambiado(ENTRADA, "version_prd: 1", "version_prd: 2")
+
+
 class SupuestosTest(ConErrores):
     def test_cada_supuesto_de_uso_dice_como_se_trata(self):
         for linea in ("", "- El producto sigue SUP-005.", "- Para SUP-005: se sigue lo recomendado.", *(f"- SUP-005: {nada}" for nada in SIN_DECIDIR)):
@@ -64,6 +77,19 @@ class SupuestosTest(ConErrores):
         self.assertTrue(exito.startswith("OK:"))
         self.assertIn("rfc.md (Medición, SUP-005)", aviso)
 
+    def test_uno_que_llega_despues_no_se_tolera_como_anterior_a_la_regla(self):
+        aprobado = con_prd_v2()
+        for archivos in (aprobado, en_borrador(RFC, aprobado)):
+            (salida,) = self.assert_error(archivos, RFC, "SUP-006", prd=PRD_CON_SUP_006)
+            self.assertNotIn("La regla es nueva", salida)
+            self.assertIn("reábrelo", salida)
+        self.assert_valido(con_linea(f"{LINEA_SUP}\n- SUP-006: se calcula con 50 negocios.", con_prd_v2()), prd=PRD_CON_SUP_006)
+
+    def test_sin_ninguno_tratado_la_arquitectura_es_anterior_y_solo_avisa(self):
+        exito, aviso = lineas(con_linea("", con_prd_v2()), prd=PRD_CON_SUP_006)
+        self.assertTrue(exito.startswith("OK:"))
+        self.assertIn("rfc.md (SUP-005, SUP-006)", aviso)
+
     def test_reabierto_explica_que_la_regla_es_nueva(self):
         self.assert_error(en_borrador(RFC, con_linea("")), RFC, "La regla es nueva")
 
@@ -84,6 +110,22 @@ class ImpactoTest(unittest.TestCase):
         prd = leer_ejemplo().replace("version: 1", "version: 2").rstrip("\n")
         prd += "\n| 2 | 2026-12-22 | Ana Torres | Cambia la accesibilidad | SUP-005 | prd | |\n"
         self.assertEqual([r.as_posix() for r in impacto_desde_version(1, lectura(prd=prd)).rutas], [RFC])
+
+    def test_lo_nuevo_que_el_rfc_debe_responder_lleva_al_rfc_aunque_nadie_lo_cite(self):
+        fila_kpi = next(f for f in leer_ejemplo().split("\n") if f.startswith("| KPI-003 |"))
+        con_kpi = prd_v2(ids="KPI-004").replace(fila_kpi, f"{fila_kpi}\n{fila_kpi.replace('KPI-003', 'KPI-004')}")
+        for prd in (PRD_CON_SUP_006, con_kpi):
+            with self.subTest(prd[-60:]):
+                self.assertEqual([r.as_posix() for r in impacto_desde_version(1, lectura(prd=prd)).rutas], [RFC])
+
+    def test_un_supuesto_que_el_rfc_no_debe_responder_no_lo_reabre(self):
+        prd = PRD_CON_SUP_006.replace("| Uso esperado |", "| Apetito |")
+        self.assertEqual(impacto_desde_version(1, lectura(prd=prd)).rutas, ())
+
+    def test_sin_rfc_no_se_inventa_un_documento(self):
+        archivos = archivos_del_ejemplo()
+        del archivos[RFC]
+        self.assertEqual(impacto_desde_version(1, lectura(archivos, PRD_CON_SUP_006)).rutas, ())
 
 
 if __name__ == "__main__":
