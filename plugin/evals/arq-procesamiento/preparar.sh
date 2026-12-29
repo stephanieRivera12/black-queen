@@ -10,4 +10,6 @@ entrada_prd procesamiento sin-interfaz nuevo <<'FIN'
 - ¿Cuánto se puede gastar al mes? "Hasta 20 dólares."
 - ¿Qué servicios ya paga? "Ninguno."
 - ¿Qué normas debe cumplir? "Ninguna en especial."
+- Si se daña todo, ¿cuánto puede estar caído y cuántos datos se pueden perder? "Un día. Los archivos se pueden volver a procesar."
+- ¿Quién recibe los avisos? "Yo, por correo."
 FIN

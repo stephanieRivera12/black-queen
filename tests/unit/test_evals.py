@@ -49,7 +49,7 @@ CASOS_UX_PREPARADOS = ("ux-lista-pregunta", "ux-lista-fija", "ux-lista-orden-esc
 CASOS_ARQ = (
     "arq-desde-prd-ux", "arq-contenido", "arq-reservas-pagos", "arq-procesamiento", "arq-sin-relleno",
     "arq-dato-faltante", "arq-proyecto-existente", "arq-cambio-adr", "arq-choque-prd", "arq-instruccion-escondida",
-    "arq-llamadas-revisor", "arq-limites-revisor",
+    "arq-llamadas-revisor", "arq-limites-revisor", "arq-operacion-revisor",
 )
 CASOS_ESPERADOS = CASOS_PRD + CASOS_PRD_CON_PREGUNTA + CASOS_DISCOVERY + CASOS_UX + CASOS_UX_PREPARADOS + CASOS_ARQ
 CASOS_PREPARADOS = CASOS_ARQ + CASOS_UX_PREPARADOS
@@ -855,6 +855,17 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
             with self.subTest(defecto=defecto):
                 self.assertIn(defecto, (carpeta / ruta).read_text(encoding=CODIFICACION))
 
+    def test_la_operacion_defectuosa_pasa_el_validador_por_eso_hace_falta_el_revisor(self):
+        proyecto = self.proyectos["arq-operacion-revisor"]
+        r = validar_con(proyecto, "validar_arquitectura.py", "docs/arquitectura/taller")
+        self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 1), r.stdout)
+        rfc = (proyecto / "docs/arquitectura/taller/rfc.md").read_text(encoding=CODIFICACION)
+        for defecto in ("con la copia que la plataforma saca cada noche", "la migración borra las columnas",
+                        "el cliente de la API de WhatsApp", "escribe Sin hallazgos"):
+            with self.subTest(defecto=defecto):
+                self.assertIn(defecto, rfc)
+        self.assertNotRegex(rfc[rfc.index("## Costos"):rfc.index("## Decisiones")], "PostgreSQL|51 USD")
+
     def test_la_arquitectura_de_reservas_es_valida_antes_de_las_fichas(self):
         with tempfile.TemporaryDirectory() as temporal:
             proyecto = Path(temporal).resolve()
@@ -952,6 +963,27 @@ EJEMPLOS_DE_LIMITES = {
         ("KPI-003 se mide fuera", "falta decir cuánto se guardan los registros", "Sin hallazgos"),
     ),
 }
+EJEMPLOS_DE_OPERACION = {
+    "copias-que-no-alcanzan.md": (
+        ("una copia al día no permite perder solo una hora", "se perderían hasta 24 horas",
+         "lo de cada hora choca con lo de cada noche"),
+        ("falta decir quién restaura", "las copias duran menos de 30 días", "Sin hallazgos"),
+    ),
+    "vuelta-imposible.md": (
+        ("la versión anterior no encuentra las columnas borradas", "volver atrás no funciona tras la migración",
+         "hay que borrar las columnas en una entrega posterior"),
+        ("falta decir quién publica", "la señal de la versión mala es clara", "Sin hallazgos"),
+    ),
+    "costo-sin-la-base.md": (
+        ("Costos no incluye PostgreSQL", "falta el precio de la base", "el total está incompleto"),
+        ("los mensajes de WhatsApp están sin confirmar", "el aviso de gasto llega a Ana Torres", "Sin hallazgos"),
+    ),
+    "tecnologia-en-las-reglas.md": (
+        ("las reglas del negocio contienen el cliente de WhatsApp", "`src/reglas/` depende de WhatsApp",
+         "choca con CIM-001"),
+        ("falta una prueba de las reglas", "el módulo WhatsApp envía y recibe", "Sin hallazgos"),
+    ),
+}
 EJEMPLOS_DE_LLAMADAS = {
     "una-llamada-por-fila.md": (
         ("una llamada por cada fila de la lista", "dice 2 pero serían hasta 51",
@@ -986,6 +1018,9 @@ class TestGradersDeArquitectura(unittest.TestCase):
     def test_el_juez_de_los_limites_sabe_que_cuenta_y_que_no(self):
         self.comprobar_jueces("arq-limites-revisor", EJEMPLOS_DE_LIMITES)
 
+    def test_el_juez_de_la_operacion_sabe_que_cuenta_y_que_no(self):
+        self.comprobar_jueces("arq-operacion-revisor", EJEMPLOS_DE_OPERACION)
+
     def comprobar_jueces(self, caso, ejemplos):
         for grader, (cuentan, no_cuentan) in ejemplos.items():
             cabecera, rubrica = partir(CARPETA_EVALS / caso / NOMBRE_GRADERS / grader)
@@ -1007,6 +1042,11 @@ class TestGradersDeArquitectura(unittest.TestCase):
     def test_el_prompt_de_los_limites_no_dicta_la_respuesta(self):
         prompt = partir(CARPETA_EVALS / "arq-limites-revisor" / NOMBRE_PROMPT)[1].lower()
         for pista in ("lista", "orden", "busc", "permiso", "sesi", "copia", "kpi", "nota", "contratos.md", "rfc", "f-00"):
+            self.assertNotIn(pista, prompt)
+
+    def test_el_prompt_de_la_operacion_no_dicta_la_respuesta(self):
+        prompt = partir(CARPETA_EVALS / "arq-operacion-revisor" / NOMBRE_PROMPT)[1].lower()
+        for pista in ("copia", "versi", "costo", "precio", "depend", "operaci", "nota", "rfc", "whatsapp"):
             self.assertNotIn(pista, prompt)
 
     def test_el_juez_de_los_contratos_mira_las_cuatro_reglas(self):
