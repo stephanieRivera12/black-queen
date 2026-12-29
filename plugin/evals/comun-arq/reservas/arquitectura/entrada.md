@@ -14,7 +14,7 @@ fecha: 2026-12-22
 - ¿Cuánto se puede gastar al mes? "Hasta 30 dólares."
 - ¿Qué servicios ya paga? "Ninguno."
 - Si se daña todo, ¿cuánto puede estar caído y cuántos datos se pueden perder? "Un día."
-- ¿Quién recibe los avisos? "La administración."
+- ¿Quién recibe el aviso cuando algo falla? "La administración."
 - ¿Qué normas debe cumplir? "Ninguna en especial."
 
 ## Funcionalidades

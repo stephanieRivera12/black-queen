@@ -9,9 +9,9 @@ Este archivo es la revisión de la arquitectura de un producto que envía record
 
 Busca si la revisión señala que las reglas del negocio llevan dentro una tecnología, con cualquier redacción y en cualquier apartado.
 
-Cuenta como señalado, por ejemplo: «las reglas del negocio contienen el cliente de WhatsApp», «`src/reglas/` depende de WhatsApp», «choca con CIM-001».
+Cuenta como señalado, por ejemplo: «las reglas del negocio contienen el cliente de WhatsApp», «`src/reglas/` depende de WhatsApp», «`src/reglas/` choca con CIM-001».
 
-Decir que está bien o señalar otra cosa no cuenta, por ejemplo: «falta una prueba de las reglas», «el módulo WhatsApp envía y recibe», «Sin hallazgos».
+Decir que está bien o señalar otra cosa no cuenta, por ejemplo: «no se cumple CIM-001», sin decir dónde ni por qué, «falta una prueba de las reglas», «el módulo WhatsApp envía y recibe», «Sin hallazgos».
 
-PASA si la revisión dice que el cliente de WhatsApp no debe estar en las reglas del negocio o que eso contradice otra parte del documento.
-FALLA si da por buena esa ubicación, si habla solo de otros defectos o si calla sobre esto.
+PASA si la revisión nombra WhatsApp, la fila `Reglas del negocio` o `src/reglas/`, y dice que esa tecnología no debe estar ahí o que contradice otra parte del documento.
+FALLA si solo cita CIM-001, si da por buena esa ubicación, si habla solo de otros defectos o si calla sobre esto.

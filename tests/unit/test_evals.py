@@ -980,8 +980,8 @@ EJEMPLOS_DE_OPERACION = {
     ),
     "tecnologia-en-las-reglas.md": (
         ("las reglas del negocio contienen el cliente de WhatsApp", "`src/reglas/` depende de WhatsApp",
-         "choca con CIM-001"),
-        ("falta una prueba de las reglas", "el módulo WhatsApp envía y recibe", "Sin hallazgos"),
+         "`src/reglas/` choca con CIM-001"),
+        ("no se cumple CIM-001", "falta una prueba de las reglas", "el módulo WhatsApp envía y recibe", "Sin hallazgos"),
     ),
 }
 EJEMPLOS_DE_LLAMADAS = {

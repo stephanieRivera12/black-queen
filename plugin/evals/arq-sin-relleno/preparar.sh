@@ -23,6 +23,6 @@ fecha: 2026-12-22
 - ¿Qué servicios ya paga? "Ninguno."
 - ¿Qué normas debe cumplir? "Ninguna en especial."
 - Si se daña todo, ¿cuánto puede estar caído y cuántos datos se pueden perder? "No importa cuánto. Prefiero no perder más de un día de citas."
-- ¿Quién recibe los avisos? "Yo misma."
+- ¿Quién recibe el aviso cuando algo falla? "Yo misma."
 - ¿Quién la va a usar? "Solo yo, en mi computadora."
 FIN

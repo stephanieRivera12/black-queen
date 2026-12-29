@@ -11,5 +11,5 @@ entrada_prd procesamiento sin-interfaz nuevo <<'FIN'
 - ¿Qué servicios ya paga? "Ninguno."
 - ¿Qué normas debe cumplir? "Ninguna en especial."
 - Si se daña todo, ¿cuánto puede estar caído y cuántos datos se pueden perder? "Un día. Los archivos se pueden volver a procesar."
-- ¿Quién recibe los avisos? "Yo, por correo."
+- ¿Quién recibe el aviso cuando algo falla? "Yo, por correo."
 FIN
