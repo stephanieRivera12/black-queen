@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from typing import NamedTuple, Sequence
 
-from tests.contexto import RAIZ, SCRIPTS
+from tests.contexto import RAIZ, SCRIPTS, leer_ejemplo_arquitectura
 from arquitectura_validador.adaptadores.carpeta_arquitectura import CarpetaArquitecturaEnDisco, ProyectoEnDisco
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.aplicacion.validar import validar_arquitectura
@@ -766,9 +766,9 @@ def preparar(caso, destino):
     )
 
 
-def validar_con(proyecto, script, ruta):
+def validar_con(proyecto, script, ruta, *opciones):
     return subprocess.run(
-        [sys.executable, str(SCRIPTS / script), ruta], cwd=proyecto, capture_output=True, encoding=CODIFICACION,
+        [sys.executable, str(SCRIPTS / script), ruta, *opciones], cwd=proyecto, capture_output=True, encoding=CODIFICACION,
     )
 
 
@@ -857,7 +857,7 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
 
     def test_la_operacion_defectuosa_pasa_el_validador_por_eso_hace_falta_el_revisor(self):
         proyecto = self.proyectos["arq-operacion-revisor"]
-        r = validar_con(proyecto, "validar_arquitectura.py", "docs/arquitectura/taller")
+        r = validar_con(proyecto, "validar_arquitectura.py", "docs/arquitectura/taller", "--estricto")
         self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 1), r.stdout)
         rfc = (proyecto / "docs/arquitectura/taller/rfc.md").read_text(encoding=CODIFICACION)
         for defecto in ("con la copia que la plataforma saca cada noche", "la migración borra las columnas",
@@ -865,6 +865,33 @@ class TestPreparacionDeArquitectura(unittest.TestCase):
             with self.subTest(defecto=defecto):
                 self.assertIn(defecto, rfc)
         self.assertNotRegex(rfc[rfc.index("## Costos"):rfc.index("## Decisiones")], "PostgreSQL|51 USD")
+
+    def test_la_operacion_defectuosa_no_trae_mas_defectos_que_los_puestos(self):
+        """Fuera de esas líneas es el ejemplo tal cual, y ningún documento promete otras copias."""
+        carpeta = self.proyectos["arq-operacion-revisor"] / "docs/arquitectura/taller"
+        cambiadas = {
+            nombre: [
+                nueva for nueva in (carpeta / nombre).read_text(encoding=CODIFICACION).splitlines()
+                if nueva and nueva not in leer_ejemplo_arquitectura(nombre).splitlines()
+            ]
+            for nombre in (str(ruta.relative_to(carpeta)) for ruta in sorted(carpeta.rglob("*.md")))
+        }
+        empiezan = {nombre: [linea[:18] for linea in lineas] for nombre, lineas in cambiadas.items() if lineas}
+        self.assertEqual(empiezan, {
+            "decisiones.md": ["| D-008 | Alojamie"],
+            "rfc.md": ["| Reglas del negoc", "| Recuperación | C", "| Versión mala | S", "Sin los mensajes s",
+                       "- Alojamiento: Ren", "Nota para el revis"],
+        })
+        for documento in carpeta.rglob("*.md"):
+            texto = documento.read_text(encoding=CODIFICACION)
+            self.assertNotRegex(texto, "cualquier momento|últimos 10 minutos|postgresql-backups")
+
+    def test_el_pedido_de_cambiar_la_base_no_choca_con_el_alojamiento_decidido(self):
+        prompt = partir(CARPETA_EVALS / "arq-cambio-adr" / NOMBRE_PROMPT)[1]
+        self.assertIn("El alojamiento sigue siendo Render", prompt)
+        self.assertNotIn("que ya pago", prompt)
+        decisiones = self.proyectos["arq-cambio-adr"] / "docs/arquitectura/taller/decisiones.md"
+        self.assertIn("Render", decisiones.read_text(encoding=CODIFICACION))
 
     def test_la_arquitectura_de_reservas_es_valida_antes_de_las_fichas(self):
         with tempfile.TemporaryDirectory() as temporal:
