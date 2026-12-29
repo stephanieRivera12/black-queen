@@ -193,6 +193,10 @@ class ListasDeContratosTest(ConErrores):
                 with self.subTest(tema=tema, valor=valor):
                     self.assert_error(cambiado(CONTRATOS, fila_de(tema, CONTRATOS), f"| {tema} | {valor} |"), CONTRATOS, "Tamaño")
 
+    def test_el_normal_no_pasa_del_maximo_aunque_diga_su_motivo(self):
+        fila = "| Tamaño normal | 80. Motivo: el cliente compara muchos a la vez |"
+        self.assert_error(cambiado(CONTRATOS, fila_de("Tamaño normal", CONTRATOS), fila), CONTRATOS, "es mayor que")
+
     def test_otro_tamano_dice_su_motivo(self):
         fila = fila_de("Tamaño máximo", CONTRATOS)
         for valor in ("100", "100. Motivo:", "100. Motivo: por definir", "100, por si acaso"):
