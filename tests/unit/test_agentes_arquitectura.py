@@ -79,6 +79,8 @@ LO_QUE_JUZGA_DE_DEPENDENCIAS_OPERACION_Y_COSTOS = (
     "olvida una pieza de `Tecnologías`", "supera el presupuesto sin decirlo", "o dirigido a nadie, también el de gasto",
     "un `No aplica` en una de las tres secciones cuya razón no es cierta",
 )
+# De un Resultado: la frase que termina con el enlace a los precios.
+FRASE_DE_PRECIOS = r"(?<=\. )[^()]*\(\[precios\]\([^)]*\), [\d-]+\)\. "
 REGLAS_DE_DEPENDENCIAS = (
     "`Dependencias` va después de `Arquitectura general`", "`Parte | Dónde vive | Puede usar`",
     "Siempre hay una fila `Reglas del negocio`, con `Nada`", "Solo `Arranque` puede llevar `Todo`, y nadie la usa",
@@ -89,7 +91,8 @@ REGLAS_DE_OPERACION = (
     "`Señal: … Vuelta: … Datos: …`", "`Recibe: <quién>. Hace: <qué>`", "`Cortar: … Decide: … Avisar: …`",
     "nunca más espaciadas que `Pérdida`", "Un aviso sin respuesta no es un aviso",
     "solo si nadie más depende del producto y no guarda datos de otras personas", "No perder nada se escribe `0 minutos`",
-    "`Copias: continua`", "la meta más exigente",
+    "`Copias: continua`", "la meta más exigente en `Caído` y `Pérdida`, y la más espaciada en `Copias`",
+    "copia su `Resultado` sin los precios, que van en `Costos`",
 )
 REGLAS_DE_COSTOS = (
     "`Costos` va después de `Cómo crece`", "`Pieza | Al inicio | Al crecer | Fuente`", "`sin confirmar`",
@@ -344,7 +347,8 @@ class TestEjemplo(unittest.TestCase):
         for resultado in resultados:
             with self.subTest(resultado=resultado):
                 self.assertIn("Se descart", resultado)
-                self.assertIn(resultado.lower(), rfc)
+                self.assertIn(re.sub(FRASE_DE_PRECIOS, "", resultado).lower(), rfc)
+        self.assertNotRegex(seccion(leer_ejemplo_arquitectura("rfc.md"), "Decisiones"), "USD|precios")
 
     def test_las_reglas_de_llamadas_cuadran_con_la_ficha_que_envia_y_con_los_supuestos(self):
         contratos, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("contratos.md", "rfc.md"))

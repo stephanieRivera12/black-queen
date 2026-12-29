@@ -8,8 +8,8 @@ from datetime import timedelta
 from typing import Iterator, Mapping, Match, Optional, Tuple
 
 from arquitectura_validador.constantes import (
-    AQR_10, ARREGLOS_DE_OPERACION, ARREGLO_AVISO_A_MEDIAS, ARREGLO_COPIAS_INSUFICIENTES, ARREGLO_FRECUENCIA,
-    ARREGLO_META_REPETIDA, ARREGLO_PERDIDA_SIN_COPIAS, ARREGLO_PLAZO, ARREGLO_PLAZO_PERDIDA, CANTIDAD_SIN_DECIR,
+    AQR_10, ARREGLOS_DE_META_REPETIDA, ARREGLOS_DE_OPERACION, ARREGLO_AVISO_A_MEDIAS, ARREGLO_COPIAS_INSUFICIENTES,
+    ARREGLO_FRECUENCIA, ARREGLO_PERDIDA_SIN_COPIAS, ARREGLO_PLAZO, ARREGLO_PLAZO_PERDIDA, CANTIDAD_SIN_DECIR,
     COLUMNA_REGLA, COMA_DECIMAL, ETIQUETAS_DE_OPERACION, ETIQUETA_CAIDO, ETIQUETA_COPIAS, ETIQUETA_HACE,
     ETIQUETA_PERDIDA, ETIQUETA_RECIBE, MOTIVO_AVISO_A_MEDIAS, MOTIVO_COPIAS_INSUFICIENTES, MOTIVO_FRECUENCIA,
     MOTIVO_META_REPETIDA, MOTIVO_PERDIDA_SIN_COPIAS, MOTIVO_PLAZO, MOTIVO_SIN_ETIQUETA, PATRON_COPIA_CONTINUA,
@@ -88,7 +88,7 @@ def _defectos_de_avisos(respuestas: _Respuestas) -> Iterator[Tuple[str, str]]:
 def _defectos_de_recuperacion(respuestas: _Respuestas) -> Iterator[Tuple[str, str]]:
     repetidas = tuple(etiqueta for etiqueta, dichas in respuestas.items() if len(dichas) > 1)
     if repetidas:
-        yield from ((MOTIVO_META_REPETIDA.format(etiqueta=e), ARREGLO_META_REPETIDA) for e in repetidas)
+        yield from ((MOTIVO_META_REPETIDA.format(etiqueta=e), ARREGLOS_DE_META_REPETIDA[e]) for e in repetidas)
         return
     (caido,), (perdida,), (copias,) = (
         respuestas[etiqueta] for etiqueta in (ETIQUETA_CAIDO, ETIQUETA_PERDIDA, ETIQUETA_COPIAS)

@@ -180,7 +180,7 @@ def casos():
         yield f"{hostil} en una dependencia", en_la_tabla_de("rfc.md", FILA_DE_PARTE, columna), en_una_linea(hostil), UNA_LINEA
     yield "cadena de partes", en_la_tabla_de("rfc.md", FILA_DE_PARTE, 1), cadena_de_partes, ACUMULACION
     for hostil in ("Caído:", "Caído ", "Copias: cada 1", "hasta ", "0", "Pérdida: 0 ", "Caído: como máximo de ",
-                   "Copias: cada ", "Copias: continua "):
+                   "Copias: cada ", "Copias: continua ", "Copias: continua, cada ", "Copias: continua, cada 1"):
         yield f"{hostil} en la recuperación", en_la_recuperacion, repetido_y_otra_cosa(hostil), UNA_LINEA
     for columna, hostil in ((1, "1"), (1, "1,1"), (3, "https://"), (3, "2026-12-29 "), (3, "2026-12-")):
         yield f"{hostil} en un costo", en_la_tabla_de("rfc.md", FILA_DE_COSTO, columna), repetido_y_otra_cosa(hostil), UNA_LINEA

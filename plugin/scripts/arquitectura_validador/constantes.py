@@ -785,8 +785,14 @@ _UNIDAD_DE_TIEMPO = rf"(?P<unidad>{_UNIDADES}|semanas?)(?!\w)"
 _COMO_MAXIMO = r"(?:(?:hasta|como\s+mucho|(?:como\s+)?m[áa]ximo(?:\s+de)?)\s+)?"
 PATRON_PLAZO = rf"(?i)\s*{_COMO_MAXIMO}{_CANTIDAD_DE_TIEMPO}{_UNIDAD_DE_TIEMPO}"
 # "cada hora" es cada 1 hora.
-PATRON_FRECUENCIA = rf"(?i)\s*cada\s+(?:{_CANTIDAD_DE_TIEMPO})?{_UNIDAD_DE_TIEMPO}"
-PATRON_COPIA_CONTINUA = r"(?i)\s*continuas?(?!\w)"
+# Lo que sigue va tras un signo: "cada hora y media" no es cada hora, ni "continuas no hay" es continua.
+_FIN_DE_LA_FRECUENCIA = r"(?=\s*(?:[.,;(]|$))"
+PATRON_FRECUENCIA = rf"(?i)\s*cada\s+(?:{_CANTIDAD_DE_TIEMPO})?{_UNIDAD_DE_TIEMPO}{_FIN_DE_LA_FRECUENCIA}"
+_OTRA_FRECUENCIA = (
+    rf"(?<!\w)(?:cada\s+(?:[0-9.,]+\s*|\w+\s+)?(?:{_UNIDADES}|semanas?|noches?|mes(?:es)?)(?!\w)"
+    r"|diari[ao]|semanal|mensual|nocturn[ao])"
+)
+PATRON_COPIA_CONTINUA = rf"(?is)\s*continuas?{_FIN_DE_LA_FRECUENCIA}(?!.*{_OTRA_FRECUENCIA})"
 CANTIDAD_SIN_DECIR = "1"
 # Por cómo empieza la unidad; "semana" va antes que la "s" de segundo.
 SEGUNDOS_POR_UNIDAD: Mapping[str, int] = {"semana": 604800, "s": 1, "m": 60, "h": 3600, "d": 86400}
@@ -824,14 +830,23 @@ MOTIVO_PLAZO = "\"{etiqueta}:\" dice \"{valor}\" y debe empezar por un tiempo"
 ARREGLO_PLAZO = "Escribe un número y su unidad, como \"{etiqueta}: 8 horas\""
 ARREGLO_PLAZO_PERDIDA = ARREGLO_PLAZO + "; no perder nada se escribe \"0 minutos\""
 MOTIVO_META_REPETIDA = "En Recuperación, \"{etiqueta}:\" está repetida"
-ARREGLO_META_REPETIDA = "Déjala una sola vez, con la más exigente de las metas"
+_ARREGLO_META_EXIGENTE = "Déjala una sola vez, con la más exigente de las metas"
+# Entre varias copias, la que limita lo que se pierde es la lenta.
+ARREGLOS_DE_META_REPETIDA = {
+    ETIQUETA_CAIDO: _ARREGLO_META_EXIGENTE,
+    ETIQUETA_PERDIDA: _ARREGLO_META_EXIGENTE,
+    ETIQUETA_COPIAS: "Déjala una sola vez, con la copia más espaciada: es la que limita",
+}
 MOTIVO_PERDIDA_SIN_COPIAS = "\"Pérdida:\" dice \"No aplica\" y \"Copias:\" sí hace copias"
 ARREGLO_PERDIDA_SIN_COPIAS = (
     "Si no hay datos, \"No aplica: <razón>\" va en las dos; si los hay, escribe cuánto se puede perder, y no perder "
     "nada es \"0 minutos\""
 )
 MOTIVO_FRECUENCIA = "\"Copias:\" dice \"{valor}\" y no da cada cuánto se hacen"
-ARREGLO_FRECUENCIA = "Escribe \"cada 24 horas\", \"continua\" o, si no hay datos que copiar, \"No aplica: <razón>\""
+ARREGLO_FRECUENCIA = (
+    "Escribe una sola frecuencia, \"cada 24 horas\" o \"continua\", y lo demás tras una coma. "
+    "Si no hay datos que copiar, \"No aplica: <razón>\""
+)
 MOTIVO_COPIAS_INSUFICIENTES = "Las copias no alcanzan: se hacen cada {copias} y solo se acepta perder {perdida}"
 ARREGLO_COPIAS_INSUFICIENTES = (
     "Haz copias más seguidas, o pregúntale a la usuaria si acepta perder más; no cambies su respuesta por tu cuenta"

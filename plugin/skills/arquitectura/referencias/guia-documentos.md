@@ -28,7 +28,7 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
   - **Varias copias:** qué comparten dos copias encendidas a la vez. La sesión, los límites, los archivos subidos y lo pendiente nunca viven en la memoria o el disco de una sola, y dos copias no hacen el mismo trabajo dos veces.
 - `Rendimiento y disponibilidad`: cada `NFR-` del PRD, con cómo se cumple y cómo se mide, con número.
 - `Operación` va después de `Observabilidad`, con la tabla `Tema | Regla` y estos cuatro temas. Cada regla lleva sus palabras seguidas de dos puntos, porque las lee un script. Los tres últimos admiten `No aplica: <razón>`. La sección entera, solo si nadie más depende del producto y no guarda datos de otras personas:
-  - **Recuperación:** `Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`, con número y unidad y una sola vez cada uno: si hay varias, la meta más exigente. Los dos primeros son lo que respondió la usuaria. No perder nada se escribe `0 minutos`. Las copias son las que el alojamiento de verdad hace, nunca más espaciadas que `Pérdida`; si se copia todo el tiempo, `Copias: continua`. Sin datos que guardar, `Pérdida` y `Copias` llevan las dos `No aplica: <razón>`.
+  - **Recuperación:** `Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`, con número y unidad y una sola vez cada uno: si hay varias, la meta más exigente en `Caído` y `Pérdida`, y la más espaciada en `Copias`, que es la que limita. Los dos primeros son lo que respondió la usuaria. No perder nada se escribe `0 minutos`. Las copias son las que el alojamiento de verdad hace, nunca más espaciadas que `Pérdida`; si se copia todo el tiempo, `Copias: continua`. Cualquier explicación va tras una coma. Sin datos que guardar, `Pérdida` y `Copias` llevan las dos `No aplica: <razón>`.
   - **Versión mala:** `Señal: … Vuelta: … Datos: …`. Cómo se nota, cómo se vuelve a la anterior y qué pasa con los datos que ya cambiaron. La versión anterior tiene que entender la base nueva: lo que se quita, se quita en una entrega posterior.
   - **Avisos:** por cada aviso de `Observabilidad`, su nombre y `Recibe: <quién>. Hace: <qué>`. Un aviso sin respuesta no es un aviso.
   - **Incidente:** `Cortar: … Decide: … Avisar: …`, si se filtra una clave o un dato personal.
@@ -42,7 +42,7 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
   - `Fuente` lleva el enlace oficial y la fecha de la consulta. Un precio que nadie consultó es `sin confirmar`, nunca un número de memoria, y `Fuente` dice de qué depende.
   - Debajo, `Aviso de gasto: <costo> al mes, a <quién>`, y si el total cabe en el presupuesto de `entrada.md`. Si no cabe o falta un precio por confirmar, se dice.
 - `Supuestos`: lo que diste por cierto sin que nadie lo dijera. Un `SUP-` del PRD sobre uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que todavía falta: su línea empieza `- SUP-NNN:` y dice qué se hace mientras tanto y qué cambiaría si resulta falso. No lo trates como un hecho confirmado.
-- `Decisiones`: cada ADR con su enlace. De las demás, copia su `Resultado`.
+- `Decisiones`: cada ADR con su enlace. De las demás, copia su `Resultado` sin los precios, que van en `Costos`.
 
 ## README
 

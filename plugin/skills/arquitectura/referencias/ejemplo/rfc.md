@@ -137,10 +137,10 @@ Sin los mensajes son 20 USD al inicio y 51 USD al crecer, dentro de los 60 USD d
 - [ADR-002](adr/ADR-002-postgresql.md): PostgreSQL.
 - Lenguaje: TypeScript, porque la web y el envío comparten las reglas. Se descartó un lenguaje distinto para cada proceso: las reglas se escribirían dos veces.
 - Inicio de sesión: correo y contraseña, una cuenta por negocio, para saber quién pide los datos. Se descartaron varias cuentas por negocio: ningún requisito pide repartir permisos.
-- WhatsApp: API oficial para empresas, porque el producto exige ese canal. Cobra por mensaje entregado, según el país de cada cliente: falta confirmar cuánto ([precios](https://developers.facebook.com/docs/whatsapp/pricing), 2026-12-29). Una cuenta nueva escribe a 250 personas distintas en 24 horas, y a 2.000 con el negocio verificado ([límites](https://developers.facebook.com/docs/whatsapp/messaging-limits), 2026-12-29). Se descartó un intermediario: es otra pieza que pagar y otro que ve los teléfonos.
+- WhatsApp: API oficial para empresas, porque el producto exige ese canal. Una cuenta nueva escribe a 250 personas distintas en 24 horas, y a 2.000 con el negocio verificado ([límites](https://developers.facebook.com/docs/whatsapp/messaging-limits), 2026-12-29). Se descartó un intermediario: es otra pieza que pagar y otro que ve los teléfonos.
 - Cola de envíos: la tabla de recordatorios, que no suma otra pieza. Se descartó un sistema de colas aparte: con pocos negocios no hace falta.
 - Caché: no se usa, porque la base responde sola. Se descartó guardar el estado en caché: podría verse atrasado.
-- Alojamiento: Render, una plataforma administrada, con dos procesos y PostgreSQL administrado, para que nadie cuide servidores. Al mes, la web cuesta 7 USD al inicio y 25 USD al crecer; el envío, 7 USD; la base, 6 USD y 19 USD, más 0,30 USD por cada GB guardado ([precios](https://render.com/pricing), 2026-12-29). La base puede volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos ([copias](https://render.com/docs/postgresql-backups), 2026-12-29). Se descartó un servidor propio: alguien tendría que mantenerlo.
+- Alojamiento: Render, una plataforma administrada, con dos procesos y PostgreSQL administrado, para que nadie cuide servidores. La base puede volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos ([copias](https://render.com/docs/postgresql-backups), 2026-12-29). Se descartó un servidor propio: alguien tendría que mantenerlo.
 
 ## Funcionalidades
 
