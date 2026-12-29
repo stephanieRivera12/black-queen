@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from typing import Iterator, Mapping, Set, Tuple
 
 from arquitectura_validador.constantes import (
-    AQR_09, ARREGLO_CIRCULO, ARREGLO_PARTE_REPETIDA, ARREGLO_PARTE_SIN_LUGAR, ARREGLO_PARTE_SIN_NOMBRE,
-    ARREGLO_QUITA_EL_USO, ARREGLO_REGLAS_USAN, ARREGLO_SIN_REGLAS_DEL_NEGOCIO, ARREGLO_USO, COLUMNAS_DEPENDENCIAS,
-    COLUMNA_PARTE, COLUMNA_PUEDE_USAR, COLUMNA_VIVE, MOTIVO_CIRCULO, MOTIVO_PARTE_REPETIDA, MOTIVO_PARTE_SIN_LUGAR,
-    MOTIVO_PARTE_SIN_NOMBRE, MOTIVO_PARTE_SIN_USO, MOTIVO_REGLAS_USAN, MOTIVO_SE_USA_A_SI_MISMA,
-    MOTIVO_SIN_REGLAS_DEL_NEGOCIO, MOTIVO_USA_ARRANQUE, MOTIVO_USA_INEXISTENTE, MOTIVO_USA_TODO, PARTE_ARRANQUE,
-    PARTE_REGLAS, SECCION_DEPENDENCIAS, SEPARADOR_CIRCULO, USA_NADA, USA_TODO,
+    AQR_09, ARREGLO_CIRCULO, ARREGLO_PARTE_CON_COMA, ARREGLO_PARTE_REPETIDA, ARREGLO_PARTE_SIN_LUGAR,
+    ARREGLO_PARTE_SIN_NOMBRE, ARREGLO_QUITA_EL_USO, ARREGLO_REGLAS_USAN, ARREGLO_SIN_REGLAS_DEL_NEGOCIO,
+    ARREGLO_USO, COLUMNAS_DEPENDENCIAS, COLUMNA_PARTE, COLUMNA_PUEDE_USAR, COLUMNA_VIVE, MOTIVO_CIRCULO,
+    MOTIVO_PARTE_CON_COMA, MOTIVO_PARTE_REPETIDA, MOTIVO_PARTE_SIN_LUGAR, MOTIVO_PARTE_SIN_NOMBRE,
+    MOTIVO_PARTE_SIN_USO, MOTIVO_REGLAS_USAN, MOTIVO_SE_USA_A_SI_MISMA, MOTIVO_SIN_REGLAS_DEL_NEGOCIO,
+    MOTIVO_USA_ARRANQUE, MOTIVO_USA_INEXISTENTE, MOTIVO_USA_TODO, PARTE_ARRANQUE, PARTE_REGLAS, PUNTO_FINAL,
+    SECCION_DEPENDENCIAS, SEPARADOR_CIRCULO, USA_NADA, USA_TODO,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo
 from arquitectura_validador.dominio.partes import decide, esta_pendiente, limpia
@@ -22,6 +23,7 @@ from arquitectura_validador.dominio.reglas.secciones import Forma, errores_de, l
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import SEPARADOR_LISTA
 from prd_validador.dominio.markdown import FilaTabla, normalizar_comparacion
+from ux_validador.constantes import ESPACIO
 from ux_validador.dominio.errores import citar
 
 _FORMA = Forma(SECCION_DEPENDENCIAS, COLUMNAS_DEPENDENCIAS)
@@ -69,8 +71,13 @@ def defectos_de_dependencias(documento: DocumentoArq) -> Iterator[Hallazgo]:
 
 
 def _leer(fila: FilaTabla) -> _ParteDelCodigo:
-    usadas = (limpia(nombre.strip()) for nombre in fila.celdas[COLUMNA_PUEDE_USAR].split(SEPARADOR_LISTA))
-    return _ParteDelCodigo(fila, limpia(fila.celdas[COLUMNA_PARTE]), tuple(filter(None, usadas)))
+    usadas = map(_nombre, fila.celdas[COLUMNA_PUEDE_USAR].split(SEPARADOR_LISTA))
+    return _ParteDelCodigo(fila, _nombre(fila.celdas[COLUMNA_PARTE]), tuple(filter(None, usadas)))
+
+
+def _nombre(texto: str) -> str:
+    """Sin adornos, punto final ni espacios repetidos: no cambian de qué parte se habla."""
+    return ESPACIO.join(limpia(limpia(texto).rstrip(PUNTO_FINAL)).split())
 
 
 def _repetidas(leidas: Tuple[_ParteDelCodigo, ...], partes: _Partes) -> Iterator[Hallazgo]:
@@ -85,6 +92,8 @@ def _defectos_de_parte(parte: _ParteDelCodigo, partes: _Partes) -> Iterator[Hall
     linea, nombre = parte.fila.linea, citar(parte.nombre)
     if parte.clave in (_NADA, _TODO) or not decide(parte.nombre):
         yield linea, MOTIVO_PARTE_SIN_NOMBRE, ARREGLO_PARTE_SIN_NOMBRE
+    if SEPARADOR_LISTA in parte.nombre:
+        yield linea, MOTIVO_PARTE_CON_COMA.format(parte=nombre), ARREGLO_PARTE_CON_COMA
     if not decide(parte.fila.celdas[COLUMNA_VIVE]):
         yield linea, MOTIVO_PARTE_SIN_LUGAR.format(parte=nombre), ARREGLO_PARTE_SIN_LUGAR
     if parte.clave == _REGLAS:

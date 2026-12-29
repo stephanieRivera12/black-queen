@@ -56,10 +56,11 @@ Recorre cada ficha paso a paso contra su diagrama, sus contratos, el modelo de d
   - una tabla `Dependencias` que contradice las `Carpetas`, un ADR, CIM-001 o CIM-002, o el nombre de una tecnología dentro de las reglas del negocio;
   - una meta de recuperación que las copias o el alojamiento no pueden cumplir;
   - volver a la versión anterior cuando la base ya cambió y la versión anterior no la entiende;
-  - un aviso de `Observabilidad` que `Operación` no nombra, o que queda sin responsable o sin algo concreto que hacer;
+  - un aviso de `Observabilidad` que `Operación` no nombra, o que queda sin responsable o sin algo concreto que hacer, o dirigido a nadie, también el de gasto;
   - un límite fijo de un servicio que el uso esperado superaría y que `Cómo crece` no trae;
   - lo principal deja de funcionar porque se cayó algo secundario, como un correo de aviso o una medida;
-  - un costo que olvida una pieza de `Tecnologías` o del alojamiento, usa cantidades que ningún `NFR-` ni supuesto dice, o supera el presupuesto sin decirlo. Un `sin confirmar` no es un hallazgo.
+  - un costo que olvida una pieza de `Tecnologías` o del alojamiento, usa cantidades que ningún `NFR-` ni supuesto dice, o supera el presupuesto sin decirlo. Un `sin confirmar` no es un hallazgo;
+  - un `No aplica` en una de las tres secciones cuya razón no es cierta en este producto.
 
 Un documento ya aprobado al que le falta una sección nueva no es un hallazgo: el script ya avisa.
 

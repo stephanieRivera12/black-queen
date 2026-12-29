@@ -8,12 +8,13 @@ from datetime import timedelta
 from typing import Iterator, Mapping, Match, Optional, Tuple
 
 from arquitectura_validador.constantes import (
-    AQR_10, ARREGLO_AVISO_A_MEDIAS, ARREGLO_COPIAS_INSUFICIENTES, ARREGLO_FRECUENCIA, ARREGLO_PLAZO,
-    ARREGLO_TEMA_DE_OPERACION, COLUMNA_REGLA, COMA_DECIMAL, ETIQUETAS_DE_OPERACION, ETIQUETA_CAIDO, ETIQUETA_COPIAS,
-    ETIQUETA_HACE, ETIQUETA_PERDIDA, ETIQUETA_RECIBE, MOTIVO_AVISO_A_MEDIAS, MOTIVO_COPIAS_INSUFICIENTES,
-    MOTIVO_FRECUENCIA, MOTIVO_PLAZO, MOTIVO_SIN_ETIQUETA, PATRON_ETIQUETA_DE_OPERACION, PATRON_FRECUENCIA,
-    PATRON_PLAZO, PATRON_RAZON_NO_APLICA, PUNTO_DECIMAL, SECCION_OPERACION, SEGUNDOS_POR_UNIDAD, SEPARADOR_NOMBRES,
-    TEMA_AVISOS, TEMA_RECUPERACION,
+    AQR_10, ARREGLOS_DE_OPERACION, ARREGLO_AVISO_A_MEDIAS, ARREGLO_COPIAS_INSUFICIENTES, ARREGLO_FRECUENCIA,
+    ARREGLO_META_REPETIDA, ARREGLO_PERDIDA_SIN_COPIAS, ARREGLO_PLAZO, ARREGLO_PLAZO_PERDIDA, CANTIDAD_SIN_DECIR,
+    COLUMNA_REGLA, COMA_DECIMAL, ETIQUETAS_DE_OPERACION, ETIQUETA_CAIDO, ETIQUETA_COPIAS, ETIQUETA_HACE,
+    ETIQUETA_PERDIDA, ETIQUETA_RECIBE, MOTIVO_AVISO_A_MEDIAS, MOTIVO_COPIAS_INSUFICIENTES, MOTIVO_FRECUENCIA,
+    MOTIVO_META_REPETIDA, MOTIVO_PERDIDA_SIN_COPIAS, MOTIVO_PLAZO, MOTIVO_SIN_ETIQUETA, PATRON_COPIA_CONTINUA,
+    PATRON_ETIQUETA_DE_OPERACION, PATRON_FRECUENCIA, PATRON_PLAZO, PATRON_RAZON_NO_APLICA, PUNTO_DECIMAL,
+    SECCION_OPERACION, SEGUNDOS_POR_UNIDAD, TEMA_AVISOS, TEMA_RECUPERACION,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo
 from arquitectura_validador.dominio.lectura import sin_enfasis
@@ -29,12 +30,7 @@ from ux_validador.dominio.errores import citar
 # Lo que dice una regla tras cada una de sus etiquetas.
 _Respuestas = Mapping[str, Tuple[str, ...]]
 
-
-def _arreglo(etiquetas: Tuple[str, ...]) -> str:
-    return ARREGLO_TEMA_DE_OPERACION.format(etiquetas=SEPARADOR_NOMBRES.join(f"\"{e}:\"" for e in etiquetas))
-
-
-_TEMAS = Temas(SECCION_OPERACION, tuple((tema, _arreglo(propias)) for tema, propias in ETIQUETAS_DE_OPERACION.items()))
+_TEMAS = Temas(SECCION_OPERACION, tuple(ARREGLOS_DE_OPERACION.items()))
 
 
 def reglas_operacion(documentos: DocumentosExigidos) -> Tuple[ErrorArq, ...]:
@@ -61,7 +57,7 @@ def _defectos_de_tema(tema: str, fila: FilaTabla) -> Iterator[Hallazgo]:
     respuestas = _respuestas(regla, etiquetas)
     ausentes = tuple(e for e in etiquetas if not respuestas[e] or not all(map(decide, respuestas[e])))
     yield from (
-        (fila.linea, MOTIVO_SIN_ETIQUETA.format(tema=tema, etiqueta=etiqueta), _arreglo(etiquetas))
+        (fila.linea, MOTIVO_SIN_ETIQUETA.format(tema=tema, etiqueta=etiqueta), ARREGLOS_DE_OPERACION[tema])
         for etiqueta in ausentes
     )
     if ausentes:
@@ -90,20 +86,36 @@ def _defectos_de_avisos(respuestas: _Respuestas) -> Iterator[Tuple[str, str]]:
 
 
 def _defectos_de_recuperacion(respuestas: _Respuestas) -> Iterator[Tuple[str, str]]:
-    (caido, *_), (perdida, *_), (copias, *_) = (
+    repetidas = tuple(etiqueta for etiqueta, dichas in respuestas.items() if len(dichas) > 1)
+    if repetidas:
+        yield from ((MOTIVO_META_REPETIDA.format(etiqueta=e), ARREGLO_META_REPETIDA) for e in repetidas)
+        return
+    (caido,), (perdida,), (copias,) = (
         respuestas[etiqueta] for etiqueta in (ETIQUETA_CAIDO, ETIQUETA_PERDIDA, ETIQUETA_COPIAS)
     )
-    plazo_caido, aceptada = re.match(PATRON_PLAZO, caido), re.match(PATRON_PLAZO, perdida)
-    if plazo_caido is None or not _duracion(plazo_caido):
-        yield _mal_plazo(ETIQUETA_CAIDO, caido)
+    yield from _defectos_de_caida(caido)
+    yield from _defectos_de_perdida(perdida, copias)
+
+
+def _defectos_de_caida(caido: str) -> Iterator[Tuple[str, str]]:
+    plazo = re.match(PATRON_PLAZO, caido)
+    if plazo is None or not _duracion(plazo):
+        motivo = MOTIVO_PLAZO.format(etiqueta=ETIQUETA_CAIDO, valor=citar(caido))
+        yield motivo, ARREGLO_PLAZO.format(etiqueta=ETIQUETA_CAIDO)
+
+
+def _defectos_de_perdida(perdida: str, copias: str) -> Iterator[Tuple[str, str]]:
+    sin_copias = _no_aplica(copias)
+    if _no_aplica(perdida):
+        if not sin_copias:
+            yield MOTIVO_PERDIDA_SIN_COPIAS, ARREGLO_PERDIDA_SIN_COPIAS
+        return
+    aceptada = re.match(PATRON_PLAZO, perdida)
     if aceptada is None:
-        yield _mal_plazo(ETIQUETA_PERDIDA, perdida)
-    if not _no_aplica(copias):
+        motivo = MOTIVO_PLAZO.format(etiqueta=ETIQUETA_PERDIDA, valor=citar(perdida))
+        yield motivo, ARREGLO_PLAZO_PERDIDA.format(etiqueta=ETIQUETA_PERDIDA)
+    if not sin_copias and not re.match(PATRON_COPIA_CONTINUA, copias):
         yield from _defectos_de_copias(copias, aceptada)
-
-
-def _mal_plazo(etiqueta: str, valor: str) -> Tuple[str, str]:
-    return MOTIVO_PLAZO.format(etiqueta=etiqueta, valor=citar(valor)), ARREGLO_PLAZO.format(etiqueta=etiqueta)
 
 
 def _defectos_de_copias(copias: str, aceptada: Optional[Match[str]]) -> Iterator[Tuple[str, str]]:
@@ -116,13 +128,19 @@ def _defectos_de_copias(copias: str, aceptada: Optional[Match[str]]) -> Iterator
 
 
 def _duracion(tiempo: Match[str]) -> timedelta:
-    cantidad = float(tiempo["cantidad"].replace(COMA_DECIMAL, PUNTO_DECIMAL))
+    cantidad = float(_cantidad(tiempo).replace(COMA_DECIMAL, PUNTO_DECIMAL))
+    unidad = tiempo["unidad"].lower()
+    segundos = next(valor for inicio, valor in SEGUNDOS_POR_UNIDAD.items() if unidad.startswith(inicio))
     # `timedelta` redondea: 1,1 horas y 66 minutos son lo mismo.
-    return timedelta(seconds=cantidad * SEGUNDOS_POR_UNIDAD[tiempo["unidad"][0].lower()])
+    return timedelta(seconds=cantidad * segundos)
+
+
+def _cantidad(tiempo: Match[str]) -> str:
+    return tiempo["cantidad"] or CANTIDAD_SIN_DECIR
 
 
 def _como_se_lee(tiempo: Match[str]) -> str:
-    return f"{tiempo['cantidad']} {tiempo['unidad']}"
+    return f"{_cantidad(tiempo)} {tiempo['unidad']}"
 
 
 _COMPROBACIONES = {TEMA_RECUPERACION: _defectos_de_recuperacion, TEMA_AVISOS: _defectos_de_avisos}

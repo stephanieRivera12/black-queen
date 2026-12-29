@@ -8,7 +8,8 @@ from typing import Iterable, Iterator, Mapping, Optional, Tuple
 
 from arquitectura_validador.constantes import (
     ARREGLO_COLUMNAS, ARREGLO_NO_APLICA_EXIGIDA, ARREGLO_NO_APLICA_Y_TABLA, ARREGLO_PARTE, ARREGLO_TABLA_SIN_FILAS,
-    ARREGLO_TEMA_REPETIDO, COLUMNAS_LISTAS, COLUMNAS_REGLAS, COLUMNA_REGLA, COLUMNA_TEMA, MOTIVO_COLUMNAS,
+    ARREGLO_TEMA_REPETIDO, COLUMNAS_LISTAS, COLUMNAS_REGLAS, COLUMNA_REGLA, COLUMNA_TEMA,
+    DECIDE_ARQUITECTO, FUENTES_DE_SECCION, MOTIVO_COLUMNAS,
     MOTIVO_NO_APLICA_EXIGIDA, MOTIVO_NO_APLICA_Y_TABLA, MOTIVO_PARTE_SIN_DECIDIR, MOTIVO_PARTE_SIN_FILAS,
     MOTIVO_SIN_PARTE, MOTIVO_TEMA, MOTIVO_TEMA_REPETIDO, SECCION_LISTAS, SEPARADOR_COLUMNAS,
 )
@@ -27,6 +28,11 @@ class Forma:
     columnas: Tuple[str, ...]
     # Por qué "No aplica" no puede ser cierto; vacío si puede serlo.
     exigida_por: str = CADENA_VACIA
+
+    @property
+    def fuente(self) -> str:
+        """Quién sabe lo que falta."""
+        return FUENTES_DE_SECCION.get(self.titulo, DECIDE_ARQUITECTO)
 
 
 _FORMA_LISTAS = Forma(SECCION_LISTAS, COLUMNAS_LISTAS)
@@ -70,7 +76,7 @@ def filas_de_listas(ficha: DocumentoArq) -> Tuple[FilaTabla, ...]:
 
 def sin_parte(linea: int, seccion: str, forma: Forma) -> Hallazgo:
     motivo = MOTIVO_SIN_PARTE.format(seccion=seccion, parte=forma.titulo)
-    return linea, motivo, ARREGLO_PARTE.format(columnas=SEPARADOR_COLUMNAS.join(forma.columnas))
+    return linea, motivo, ARREGLO_PARTE.format(columnas=SEPARADOR_COLUMNAS.join(forma.columnas), fuente=forma.fuente)
 
 
 def defectos_de_forma(parte: Parte, forma: Forma) -> Iterator[Hallazgo]:
@@ -84,7 +90,7 @@ def defectos_de_forma(parte: Parte, forma: Forma) -> Iterator[Hallazgo]:
         return
     elif not parte.tablas:
         motivo = MOTIVO_PARTE_SIN_DECIDIR.format(parte=forma.titulo)
-        yield parte.linea, motivo, ARREGLO_PARTE.format(columnas=columnas)
+        yield parte.linea, motivo, ARREGLO_PARTE.format(columnas=columnas, fuente=forma.fuente)
     elif any(tabla.encabezados != forma.columnas for tabla in parte.tablas):
         yield parte.linea, MOTIVO_COLUMNAS.format(parte=forma.titulo), ARREGLO_COLUMNAS.format(columnas=columnas)
     elif not any(parte.filas(forma.columnas)):

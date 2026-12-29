@@ -7,11 +7,12 @@ import re
 from typing import Iterator, Tuple
 
 from arquitectura_validador.constantes import (
-    AQR_11, ARREGLO_COSTO, ARREGLO_COSTO_SIN_FUENTE, ARREGLO_PIEZA_SIN_NOMBRE, ARREGLO_SIN_AVISO_DE_GASTO,
-    ARREGLO_SIN_CONFIRMAR_SIN_FUENTE, AVISO_DE_GASTO, COLUMNAS_COSTOS, COLUMNAS_DE_COSTO, COLUMNA_FUENTE, COLUMNA_PIEZA,
-    MOTIVO_COSTO, MOTIVO_COSTO_SIN_FUENTE, MOTIVO_PIEZA_SIN_NOMBRE, MOTIVO_SIN_AVISO_DE_GASTO,
-    MOTIVO_SIN_CONFIRMAR_SIN_FUENTE, PATRON_AVISO_DE_GASTO, PATRON_COSTO, PATRON_ENLACE_SEGURO,
-    PATRON_FECHA, PATRON_URL, SECCION_COSTOS, SIN_CONFIRMAR,
+    AQR_11, ARREGLO_AVISO_DE_GASTO_MAL_ESCRITO, ARREGLO_COSTO, ARREGLO_COSTO_SIN_FUENTE, ARREGLO_PIEZA_SIN_NOMBRE,
+    ARREGLO_SIN_AVISO_DE_GASTO, ARREGLO_SIN_CONFIRMAR_SIN_FUENTE, COLUMNAS_COSTOS, COLUMNAS_DE_COSTO,
+    COLUMNA_FUENTE, COLUMNA_PIEZA, MOTIVO_AVISO_DE_GASTO_MAL_ESCRITO, MOTIVO_COSTO, MOTIVO_COSTO_SIN_FUENTE,
+    MOTIVO_PIEZA_SIN_NOMBRE, MOTIVO_SIN_AVISO_DE_GASTO, MOTIVO_SIN_CONFIRMAR_SIN_FUENTE, PATRON_COSTO,
+    PATRON_ENLACE_SEGURO, PATRON_FECHA, PATRON_GASTO_Y_QUIEN, PATRON_LINEA_DE_GASTO, PATRON_URL, SECCION_COSTOS,
+    SIN_CONFIRMAR,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo
 from arquitectura_validador.dominio.lectura import seccion_de, sin_enfasis
@@ -21,6 +22,7 @@ from arquitectura_validador.dominio.reglas.secciones import Forma, errores_de, l
 from arquitectura_validador.dominio.tipos import DocumentoArq
 from prd_validador.constantes import CADENA_VACIA, MARCA_POR_ACLARAR
 from prd_validador.dominio.markdown import FilaTabla, es_fecha_valida, normalizar_comparacion
+from prd_validador.dominio.tipos import Linea
 from ux_validador.dominio.errores import citar
 
 _FORMA = Forma(SECCION_COSTOS, COLUMNAS_COSTOS)
@@ -39,8 +41,7 @@ def _defectos_de_costos(rfc: DocumentoArq) -> Iterator[Hallazgo]:
     if not tabla.filas:
         return
     yield from (h for fila in tabla.filas if not esta_pendiente(fila) for h in _defectos_de_fila(fila))
-    if not _avisa_del_gasto(rfc):
-        yield tabla.linea, MOTIVO_SIN_AVISO_DE_GASTO, ARREGLO_SIN_AVISO_DE_GASTO
+    yield from _defectos_del_aviso(rfc, tabla.linea)
 
 
 def _defectos_de_fila(fila: FilaTabla) -> Iterator[Hallazgo]:
@@ -73,11 +74,22 @@ def _es_consultada(fuente: str) -> bool:
     return re.search(PATRON_ENLACE_SEGURO, fuente) is not None and any(map(es_fecha_valida, fechas))
 
 
-def _avisa_del_gasto(rfc: DocumentoArq) -> bool:
-    return any(map(_es_aviso_de_gasto, (sin_enfasis(linea.texto) for linea in seccion_de(rfc, SECCION_COSTOS).cuerpo)))
+def _defectos_del_aviso(rfc: DocumentoArq, linea_de_la_tabla: int) -> Iterator[Hallazgo]:
+    leidas = ((linea.numero, re.match(PATRON_LINEA_DE_GASTO, sin_enfasis(linea.texto))) for linea in _cuerpo(rfc))
+    avisos = tuple((numero, leida["dicho"]) for numero, leida in leidas if leida)
+    if not avisos:
+        yield linea_de_la_tabla, MOTIVO_SIN_AVISO_DE_GASTO, ARREGLO_SIN_AVISO_DE_GASTO
+    elif not any(_dice_cuanto_y_a_quien(dicho) for _, dicho in avisos):
+        numero, dicho = avisos[0]
+        motivo = MOTIVO_AVISO_DE_GASTO_MAL_ESCRITO.format(dicho=citar(dicho))
+        yield numero, motivo, ARREGLO_AVISO_DE_GASTO_MAL_ESCRITO
 
 
-def _es_aviso_de_gasto(texto: str) -> bool:
-    aviso = re.match(PATRON_AVISO_DE_GASTO, texto)
-    pendiente = MARCA_POR_ACLARAR in texto and AVISO_DE_GASTO in normalizar_comparacion(texto)
-    return pendiente or (aviso is not None and decide(aviso["quien"]))
+def _cuerpo(rfc: DocumentoArq) -> Tuple[Linea, ...]:
+    return tuple(seccion_de(rfc, SECCION_COSTOS).cuerpo)
+
+
+def _dice_cuanto_y_a_quien(dicho: str) -> bool:
+    """Una duda marcada la frena `--estricto`."""
+    aviso = re.match(PATRON_GASTO_Y_QUIEN, dicho)
+    return MARCA_POR_ACLARAR in dicho or (aviso is not None and decide(aviso["quien"]))

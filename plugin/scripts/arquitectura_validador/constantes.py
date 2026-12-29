@@ -493,19 +493,19 @@ MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"
 ARREGLO_COMENTARIO_ABIERTO = "Ciérralo con --> o quítalo"
 REGLA_NUEVA = "La regla es nueva. "
 ARREGLO_SIN_SECCION_NUEVA = (
-    REGLA_NUEVA + "Añade \"## {pedido}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
-    + " con el PRD, la UX y los Contratos"
+    REGLA_NUEVA + "Añade \"## {pedido}\" como dice la guía de documentos; {fuente}"
 )
+DECIDE_ARQUITECTO_CON_LO_ESCRITO = DECIDE_ARQUITECTO + " con el PRD, la UX y los Contratos"
 _SIN_SU_SI = (
     REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, esa respuesta en \"## Respuestas\" de entrada.md "
     "falta o no es un sí claro: pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, "
 )
 ARREGLO_APROBADO_SIN_SU_SI = (
-    _SIN_SU_SI + "añade \"## {pedido}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+    _SIN_SU_SI + "añade \"## {pedido}\" como dice la guía de documentos; {fuente}"
 )
 MOTIVO_SIN_PARTE = "En {seccion} falta \"### {parte}\""
 MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no trae su tabla ni dice por qué no aplica"
-ARREGLO_PARTE = "Añade su tabla ({columnas}) o \"No aplica: <razón>\" con la razón escrita; " + DECIDE_ARQUITECTO
+ARREGLO_PARTE = "Añade su tabla ({columnas}) o \"No aplica: <razón>\" con la razón escrita; {fuente}"
 MOTIVO_NO_APLICA_Y_TABLA = "\"{parte}\" dice \"No aplica\" y también lleva una tabla"
 ARREGLO_NO_APLICA_Y_TABLA = "Deja solo una de las dos"
 MOTIVO_NO_APLICA_EXIGIDA = "\"{parte}\" dice \"No aplica\" y {porque}"
@@ -729,6 +729,7 @@ PARTE_ARRANQUE = "Arranque"
 USA_NADA = "Nada"
 USA_TODO = "Todo"
 SEPARADOR_CIRCULO = " → "
+PUNTO_FINAL = "."
 
 MOTIVO_SIN_REGLAS_DEL_NEGOCIO = f"En Dependencias falta la fila \"{PARTE_REGLAS}\""
 ARREGLO_SIN_REGLAS_DEL_NEGOCIO = (
@@ -740,6 +741,8 @@ ARREGLO_REGLAS_USAN = (
 )
 MOTIVO_PARTE_SIN_NOMBRE = "Una fila de Dependencias no tiene un nombre propio en Parte"
 ARREGLO_PARTE_SIN_NOMBRE = f"Nombra la parte; \"{USA_NADA}\" y \"{USA_TODO}\" solo valen en Puede usar"
+MOTIVO_PARTE_CON_COMA = "El nombre \"{parte}\" lleva una coma"
+ARREGLO_PARTE_CON_COMA = "Quítala o haz una fila por parte: en Puede usar la coma separa los nombres"
 MOTIVO_PARTE_REPETIDA = "La parte \"{parte}\" está repetida en Dependencias"
 ARREGLO_PARTE_REPETIDA = "Deja una sola fila por parte"
 MOTIVO_PARTE_SIN_LUGAR = "Falta decidir \"Dónde vive\" de \"{parte}\""
@@ -760,7 +763,9 @@ ARREGLO_CIRCULO = "Quita uno de esos usos: una declara lo que necesita y la otra
 
 SECCION_OPERACION = "Operación"
 TEMA_RECUPERACION = "Recuperación"
+TEMA_VERSION_MALA = "Versión mala"
 TEMA_AVISOS = "Avisos"
+TEMA_INCIDENTE = "Incidente"
 ETIQUETA_CAIDO = "Caído"
 ETIQUETA_PERDIDA = "Pérdida"
 ETIQUETA_COPIAS = "Copias"
@@ -769,31 +774,64 @@ ETIQUETA_HACE = "Hace"
 # Lo que responde cada tema, con el nombre que lleva delante: "Decide: <quién>".
 ETIQUETAS_DE_OPERACION: Mapping[str, Tuple[str, ...]] = {
     TEMA_RECUPERACION: (ETIQUETA_CAIDO, ETIQUETA_PERDIDA, ETIQUETA_COPIAS),
-    "Versión mala": ("Señal", "Vuelta", "Datos"),
+    TEMA_VERSION_MALA: ("Señal", "Vuelta", "Datos"),
     TEMA_AVISOS: (ETIQUETA_RECIBE, ETIQUETA_HACE),
-    "Incidente": ("Cortar", "Decide", "Avisar"),
+    TEMA_INCIDENTE: ("Cortar", "Decide", "Avisar"),
 }
 PATRON_ETIQUETA_DE_OPERACION = r"(?i)(?<!\w)({etiquetas})\s*:"
 # Hasta dos decimales: "1.000 horas" no se lee como una hora.
-_TIEMPO = rf"(?P<cantidad>[0-9]{{1,6}}(?:[.,][0-9]{{1,2}})?)\s*(?P<unidad>{_UNIDADES})(?!\w)"
-PATRON_PLAZO = rf"(?i)\s*(?:hasta\s+)?{_TIEMPO}"
-PATRON_FRECUENCIA = rf"(?i)\s*cada\s+{_TIEMPO}"
-# Por la primera letra de la unidad.
-SEGUNDOS_POR_UNIDAD: Mapping[str, int] = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+_CANTIDAD_DE_TIEMPO = r"(?P<cantidad>[0-9]{1,6}(?:[.,][0-9]{1,2})?)\s*"
+_UNIDAD_DE_TIEMPO = rf"(?P<unidad>{_UNIDADES}|semanas?)(?!\w)"
+_COMO_MAXIMO = r"(?:(?:hasta|como\s+mucho|(?:como\s+)?m[áa]ximo(?:\s+de)?)\s+)?"
+PATRON_PLAZO = rf"(?i)\s*{_COMO_MAXIMO}{_CANTIDAD_DE_TIEMPO}{_UNIDAD_DE_TIEMPO}"
+# "cada hora" es cada 1 hora.
+PATRON_FRECUENCIA = rf"(?i)\s*cada\s+(?:{_CANTIDAD_DE_TIEMPO})?{_UNIDAD_DE_TIEMPO}"
+PATRON_COPIA_CONTINUA = r"(?i)\s*continuas?(?!\w)"
+CANTIDAD_SIN_DECIR = "1"
+# Por cómo empieza la unidad; "semana" va antes que la "s" de segundo.
+SEGUNDOS_POR_UNIDAD: Mapping[str, int] = {"semana": 604800, "s": 1, "m": 60, "h": 3600, "d": 86400}
 COMA_DECIMAL = ","
 PUNTO_DECIMAL = "."
 
-ARREGLO_TEMA_DE_OPERACION = (
-    "Añade su fila con {etiquetas}. Los plazos y quién recibe los avisos salen de \"## Respuestas\"; si la usuaria no "
-    "lo sabe, propón un valor y escríbelo en Supuestos"
+_SALE_DE_SUS_RESPUESTAS = (
+    "\"## Respuestas\" de entrada.md dice {dato}; si no lo dice, deja [POR ACLARAR: <qué falta>] "
+    "y pregúntaselo a la usuaria"
 )
+_LOS_PLAZOS = "cuánto puede estar caído y cuántos datos se pueden perder"
+_QUIEN_RECIBE = "quién recibe el aviso cuando algo falla"
+FUENTE_DE_OPERACION = _SALE_DE_SUS_RESPUESTAS.format(dato=f"{_LOS_PLAZOS}, y {_QUIEN_RECIBE}")
+ARREGLOS_DE_OPERACION: Mapping[str, str] = {
+    TEMA_RECUPERACION: (
+        "Escribe \"Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>\"; "
+        + _SALE_DE_SUS_RESPUESTAS.format(dato=_LOS_PLAZOS)
+    ),
+    TEMA_VERSION_MALA: (
+        "Escribe \"Señal: <cómo se nota>. Vuelta: <cómo se repone la anterior>. Datos: <qué pasa con los que ya "
+        "cambiaron>\", según las medidas de Observabilidad y lo que permite el alojamiento"
+    ),
+    TEMA_AVISOS: (
+        "Escribe por cada aviso \"Recibe: <quién>. Hace: <qué>\"; " + _SALE_DE_SUS_RESPUESTAS.format(dato=_QUIEN_RECIBE)
+    ),
+    TEMA_INCIDENTE: (
+        "Escribe \"Cortar: <qué se cierra primero>. Decide: <quién>. Avisar: <a quién>\", según los datos y claves de "
+        "seguridad.md; quién cuida el producto está en \"## Respuestas\""
+    ),
+}
 MOTIVO_SIN_ETIQUETA = "En Operación, \"{tema}\" no dice \"{etiqueta}:\""
 MOTIVO_AVISO_A_MEDIAS = "En Operación, los avisos dicen {recibe} \"Recibe:\" y {hace} \"Hace:\""
 ARREGLO_AVISO_A_MEDIAS = "Cada aviso lleva los dos: quién lo recibe y qué hace al recibirlo"
 MOTIVO_PLAZO = "\"{etiqueta}:\" dice \"{valor}\" y debe empezar por un tiempo"
-ARREGLO_PLAZO = "Escribe un número y su unidad, en minutos, horas o días, como \"{etiqueta}: 8 horas\""
+ARREGLO_PLAZO = "Escribe un número y su unidad, como \"{etiqueta}: 8 horas\""
+ARREGLO_PLAZO_PERDIDA = ARREGLO_PLAZO + "; no perder nada se escribe \"0 minutos\""
+MOTIVO_META_REPETIDA = "En Recuperación, \"{etiqueta}:\" está repetida"
+ARREGLO_META_REPETIDA = "Déjala una sola vez, con la más exigente de las metas"
+MOTIVO_PERDIDA_SIN_COPIAS = "\"Pérdida:\" dice \"No aplica\" y \"Copias:\" sí hace copias"
+ARREGLO_PERDIDA_SIN_COPIAS = (
+    "Si no hay datos, \"No aplica: <razón>\" va en las dos; si los hay, escribe cuánto se puede perder, y no perder "
+    "nada es \"0 minutos\""
+)
 MOTIVO_FRECUENCIA = "\"Copias:\" dice \"{valor}\" y no da cada cuánto se hacen"
-ARREGLO_FRECUENCIA = "Escribe \"Copias: cada 24 horas\", con su número, o \"Copias: No aplica: <razón>\" sin datos"
+ARREGLO_FRECUENCIA = "Escribe \"cada 24 horas\", \"continua\" o, si no hay datos que copiar, \"No aplica: <razón>\""
 MOTIVO_COPIAS_INSUFICIENTES = "Las copias no alcanzan: se hacen cada {copias} y solo se acepta perder {perdida}"
 ARREGLO_COPIAS_INSUFICIENTES = (
     "Haz copias más seguidas, o pregúntale a la usuaria si acepta perder más; no cambies su respuesta por tu cuenta"
@@ -812,8 +850,11 @@ PATRON_COSTO = r"[0-9]{1,12}(?:[.,][0-9]{1,3}){0,4} ?[A-Z]{3}"
 PATRON_ENLACE_SEGURO = r"https://[^\s/)]"
 PATRON_FECHA = r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])"
 AVISO_DE_GASTO = "aviso de gasto"
-PATRON_AVISO_DE_GASTO = (
-    rf"(?i)\s*(?:[-*+]\s+)?{AVISO_DE_GASTO}\s*:\s*(?:desde\s+)?(?-i:{PATRON_COSTO}) al mes, a (?P<quien>\S.*)"
+PATRON_LINEA_DE_GASTO = rf"(?i)\s*(?:[-*+]\s+)?{AVISO_DE_GASTO}(?!\w)(?P<dicho>.*)"
+PATRON_GASTO_Y_QUIEN = rf"(?i)\s*:\s*(?:desde\s+)?(?-i:{PATRON_COSTO}) al mes, (?:al?|para) (?P<quien>\S.*)"
+FUENTE_DE_COSTOS = (
+    "los precios salen de decisiones.md, un ADR o entrada.md, con su enlace y su fecha, y el que nadie consultó es "
+    f"\"{SIN_CONFIRMAR}\""
 )
 
 MOTIVO_PIEZA_SIN_NOMBRE = "Una fila de Costos no nombra su Pieza"
@@ -821,7 +862,7 @@ ARREGLO_PIEZA_SIN_NOMBRE = "Nombra la pieza que se paga"
 MOTIVO_COSTO = "\"{columna}\" dice \"{valor}\" y debe ser un costo mensual, como 7 USD"
 ARREGLO_COSTO = (
     "Escribe el número y las tres letras de la moneda. Si no lo consultaste en la página oficial, "
-    f"\"{SIN_CONFIRMAR}\": nunca un precio de memoria"
+    f"\"{SIN_CONFIRMAR}\": nunca un precio de memoria. Lo gratuito o ya incluido es 0 USD"
 )
 MOTIVO_COSTO_SIN_FUENTE = "La Fuente de un costo no trae su enlace https y su fecha"
 ARREGLO_COSTO_SIN_FUENTE = (
@@ -831,9 +872,15 @@ ARREGLO_COSTO_SIN_FUENTE = (
 MOTIVO_SIN_CONFIRMAR_SIN_FUENTE = "La Fuente de un costo sin confirmar está vacía"
 ARREGLO_SIN_CONFIRMAR_SIN_FUENTE = "Di dónde se consulta o de qué depende"
 MOTIVO_SIN_AVISO_DE_GASTO = "Costos no dice desde qué gasto se avisa y a quién en \"Aviso de gasto:\""
-ARREGLO_SIN_AVISO_DE_GASTO = (
-    "Añade bajo la tabla \"Aviso de gasto: 50 USD al mes, a <quién>\", comparado con el presupuesto de entrada.md"
-)
+_FORMA_DEL_AVISO_DE_GASTO = "\"Aviso de gasto: 50 USD al mes, a <quién>\", comparado con el presupuesto de entrada.md"
+ARREGLO_SIN_AVISO_DE_GASTO = "Añade bajo la tabla " + _FORMA_DEL_AVISO_DE_GASTO
+MOTIVO_AVISO_DE_GASTO_MAL_ESCRITO = "El aviso de gasto está mal escrito: dice \"{dicho}\""
+ARREGLO_AVISO_DE_GASTO_MAL_ESCRITO = "Escríbelo así: " + _FORMA_DEL_AVISO_DE_GASTO
+
+# De dónde sale lo que piden estas dos secciones: el arquitecto no lo decide.
+FUENTES_DE_SECCION: Mapping[str, str] = {
+    SECCION_OPERACION: FUENTE_DE_OPERACION, SECCION_COSTOS: FUENTE_DE_COSTOS,
+}
 
 PREFIJO_SUPUESTO = "SUP"
 PATRON_SUPUESTO_TRATADO = r"^\s*(?:[-*+]\s+)?(SUP-\d{3})\s*:(.*)$"

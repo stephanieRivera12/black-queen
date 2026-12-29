@@ -29,6 +29,10 @@ DEFECTOS = (
     (COSTO, "| Proceso web | unos 7 |", "AQR-11", "nunca un precio de memoria"),
     (f"{COSTO} 25 USD | [Render](https://render.com/pricing), 2026-12-29 |", f"{COSTO} 25 USD | Render |", "AQR-11", "enlace https"),
     (AVISO, "", "AQR-11", "Aviso de gasto"),
+    (AVISO, "Aviso de gasto: 50 USD", "AQR-11", "está mal escrito"),
+    ("Pérdida: 1 hora", "Pérdida: No aplica: no guarda datos", "AQR-10", "Pérdida:"),
+    ("Pérdida: 1 hora.", "Pérdida: 1 hora. Pérdida: 1 día.", "AQR-10", "la más exigente"),
+    (WEB, WEB.replace("Web", "Web, móvil"), "AQR-09", "lleva una coma"),
 )
 
 
@@ -95,6 +99,19 @@ class OperacionE2ETest(ProyectoConLlamadas):
             ruta = self.carpeta / archivo
             ruta.write_bytes(ruta.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
         self.assertEqual(self.assert_acepta("--estricto"), [EXITO])
+
+    def test_un_producto_sin_datos_no_inventa_plazos_ni_copias(self):
+        original = next(l for l in self.texto(RFC).splitlines() if l.startswith("| Recuperación |"))
+        nada = "No aplica: no guarda datos"
+        self.editar(RFC, original, f"| Recuperación | Caído: máximo 1 semana. Pérdida: {nada}. Copias: {nada} |")
+        self.assertEqual(self.assert_acepta("--estricto"), [EXITO])
+
+    def test_un_rfc_reabierto_pide_a_la_usuaria_lo_que_solo_ella_sabe(self):
+        self.quitar_nuevas("Operación", "Costos")
+        self.reabrir(RFC)
+        operacion, costos = self.validar().stdout.strip().splitlines()
+        self.assertIn("[POR ACLARAR: <qué falta>]", operacion)
+        self.assertIn("sin confirmar", costos)
 
     def test_una_duda_no_se_aprueba(self):
         self.editar(RFC, "| Mensajes de WhatsApp | sin confirmar |", "| Mensajes de WhatsApp | [POR ACLARAR: ¿país?] |")

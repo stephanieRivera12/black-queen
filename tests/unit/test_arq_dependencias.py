@@ -79,6 +79,13 @@ class DependenciasTest(ConErrores):
                 if nada.casefold() != "todo":
                     self.assert_error(cambiado(RFC, fila, f"| {parte} | {vive} | {nada} |"), RFC, "Web")
 
+    def test_un_punto_final_o_espacios_de_mas_no_cambian_el_nombre(self):
+        self.assert_valido(con_partes(("Datos", "Nada."), ("Web", "Datos, Reglas  del negocio."), ("Arranque", "Todo.")))
+        self.assert_valido(con_partes(("Casos  de uso.", "Nada"), ("Web", "`Casos de uso`.")))
+
+    def test_una_coma_en_el_nombre_de_una_parte_se_rechaza(self):
+        self.assert_unico(con_partes(("Web, móvil", "Nada")), "\"Web, móvil\" lleva una coma", "separa los nombres")
+
     def test_una_parte_sin_ningun_uso_escrito_no_dice_nada(self):
         for vacio in ("", ",", " , ,"):
             with self.subTest(vacio):
@@ -136,13 +143,33 @@ class CompatibilidadTest(ConErrores):
                 salida = lineas(en_borrador(RFC, self.anterior()), fase=fase)
                 self.assertEqual([l.split(" ")[1] for l in salida], ["AQR-09", "AQR-10", "AQR-11"])
                 self.assertTrue(all("La regla es nueva" in l for l in salida), salida)
+                self.assert_quien_lo_sabe(salida)
+
+    def assert_quien_lo_sabe(self, salida):
+        """El arquitecto no decide lo que solo sabe la usuaria ni recuerda precios."""
+        dependencias, operacion, costos = salida
+        self.assertIn("lo decide el arquitecto", dependencias)
+        for error in (operacion, costos):
+            self.assertNotIn("lo decide el arquitecto", error)
+        for dato in ("cuánto puede estar caído", "quién recibe el aviso", "[POR ACLARAR: <qué falta>]", "pregúnta"):
+            self.assertIn(dato, operacion)
+        for dato in ("decisiones.md, un ADR o entrada.md", "\"sin confirmar\""):
+            self.assertIn(dato, costos)
+
+    def test_una_seccion_nueva_sin_tabla_tambien_dice_de_donde_sale(self):
+        errores = []
+        for titulo in NUEVAS:
+            errores += lineas(con_seccion(titulo, RFC, "Ya se verá."))
+        self.assert_quien_lo_sabe(errores)
 
     def test_completar_las_secciones_basta_para_seguir(self):
         """Ni el borrador completo ni el aprobado a medias quedan sin salida."""
         self.assert_valido(en_borrador(RFC, archivos_del_ejemplo()))
         sin_si = cambiado(ENTRADA, "¿Apruebas la arquitectura completa?", "¿Otra cosa?")
         self.assert_valido(sin_si)
-        self.assertEqual(len(lineas({**self.anterior(), ENTRADA: sin_si[ENTRADA]})), 3)
+        sin_nada = lineas({**self.anterior(), ENTRADA: sin_si[ENTRADA]})
+        self.assertEqual(len(sin_nada), 3)
+        self.assert_quien_lo_sabe(sin_nada)
 
     def test_un_aprobado_con_una_seccion_nueva_mal_escrita_la_corrige(self):
         self.assert_error(con_seccion("Dependencias", RFC, "Web usa datos.", self.con_la_tabla_vieja()), RFC, "Dependencias")

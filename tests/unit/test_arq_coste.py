@@ -176,14 +176,15 @@ def casos():
         yield f"{hostil} en un KPI", en_la_tabla_de("rfc.md", FILA_DE_KPI, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
     for hostil in (" ", "- ", "SUP-005 ", "SUP-005: por definir "):
         yield f"{hostil} en un supuesto", en_un_supuesto, repetido_y_otra_cosa(hostil), UNA_LINEA
-    for columna, hostil in ((0, "a"), (1, ","), (2, "Datos,"), (2, "Web, ")):
+    for columna, hostil in ((0, "a"), (1, ","), (2, "Datos,"), (2, "Web, "), (2, "."), (2, "Datos . "), (0, "Web .")):
         yield f"{hostil} en una dependencia", en_la_tabla_de("rfc.md", FILA_DE_PARTE, columna), en_una_linea(hostil), UNA_LINEA
     yield "cadena de partes", en_la_tabla_de("rfc.md", FILA_DE_PARTE, 1), cadena_de_partes, ACUMULACION
-    for hostil in ("Caído:", "Caído ", "Copias: cada 1", "hasta ", "0", "Pérdida: 0 "):
+    for hostil in ("Caído:", "Caído ", "Copias: cada 1", "hasta ", "0", "Pérdida: 0 ", "Caído: como máximo de ",
+                   "Copias: cada ", "Copias: continua "):
         yield f"{hostil} en la recuperación", en_la_recuperacion, repetido_y_otra_cosa(hostil), UNA_LINEA
     for columna, hostil in ((1, "1"), (1, "1,1"), (3, "https://"), (3, "2026-12-29 "), (3, "2026-12-")):
         yield f"{hostil} en un costo", en_la_tabla_de("rfc.md", FILA_DE_COSTO, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
-    for hostil in (" ", "- ", "desde ", "1", "1,1", "5 USD al mes, a "):
+    for hostil in (" ", "- ", "desde ", "1", "1,1", "5 USD al mes, a ", ": ", ": 5 USD al mes, para "):
         yield f"{hostil} en el aviso de gasto", en_el_aviso_de_gasto, repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "muchas listas", en_la_tabla_de(F4, FILA_DE_LISTA, 1), muchas_listas, ACUMULACION
     comillas = lambda n: 'a[\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))

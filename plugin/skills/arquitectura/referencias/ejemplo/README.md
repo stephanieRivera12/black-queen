@@ -30,7 +30,7 @@ flowchart TD
 | Inicio de sesión | Correo y contraseña, una cuenta por negocio | Saber quién pide los datos | Varias cuentas por negocio | [RFC](rfc.md#decisiones) |
 | WhatsApp | API oficial para empresas | Es el canal que exige el producto | Un intermediario | [RFC](rfc.md#decisiones) |
 | Cola de envíos | La tabla de recordatorios | No suma otra pieza | Un sistema de colas aparte | [RFC](rfc.md#decisiones) |
-| Alojamiento | Plataforma administrada | Nadie tiene que cuidar servidores | Servidor propio | [RFC](rfc.md#decisiones) |
+| Alojamiento | Render, una plataforma administrada | Nadie tiene que cuidar servidores | Servidor propio | [RFC](rfc.md#decisiones) |
 
 ## Dónde seguir
 

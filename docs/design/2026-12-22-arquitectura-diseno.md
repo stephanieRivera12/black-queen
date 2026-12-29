@@ -259,6 +259,7 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
    - `Reglas del negocio` no usa nada, solo `Arranque` usa todo, y no hay partes repetidas, nombres inexistentes ni círculos (AQR-09).
    - Los cuatro temas de `Operación` traen sus respuestas; lo caído, lo perdido y las copias llevan número y unidad, y las copias alcanzan para lo que se acepta perder (AQR-10).
    - Cada costo es un número con moneda, enlace y fecha, o `sin confirmar`, y hay un aviso de gasto (AQR-11).
+   - Los errores de `Operación` y `Costos` mandan a lo que respondió la usuaria y a los precios guardados con cada decisión; no los decide el arquitecto.
 11. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
 
 Los errores dicen cómo arreglarlos. Hook `SubagentStop` para `arquitecto`, como las otras puertas: máximo 3 intentos. Valida por etapa (`general` o `funcionalidad`), para no exigir fichas que aún no tocan.

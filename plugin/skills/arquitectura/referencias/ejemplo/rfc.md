@@ -49,7 +49,7 @@ Las reglas de Clientes y Recordatorios no dependen de la web, de la base ni de W
 
 ## Infraestructura y despliegue
 
-Una plataforma administrada corre la web y el proceso de envío como dos procesos. La base es un PostgreSQL administrado.
+Render, una plataforma administrada, corre la web y el proceso de envío como dos procesos. La base es un PostgreSQL administrado.
 
 Las migraciones se aplican antes de arrancar la versión nueva. Las copias de seguridad se guardan menos de 30 días y se prueban restaurándolas.
 
@@ -83,8 +83,8 @@ Se avisa a quien mantiene el producto si el proceso de envío se detiene o si en
 
 | Tema | Regla |
 |---|---|
-| Recuperación | Caído: 8 horas. Pérdida: 1 hora. Copias: cada 10 minutos, porque la plataforma deja volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos. Al volver, lo que debía salir en el rato perdido pasa a fallido: el mensaje pudo salir |
-| Versión mala | Señal: tras publicar, el envío se detiene o fallan más del 5 % de los mensajes. Vuelta: la plataforma pone otra vez la versión anterior. Datos: se quedan como están, porque una migración nunca quita ni renombra algo que la versión anterior todavía usa |
+| Recuperación | Caído: 8 horas. Pérdida: 1 hora. Copias: cada 10 minutos, porque Render deja volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos. Al volver, lo que debía salir en el rato perdido pasa a fallido: el mensaje pudo salir |
+| Versión mala | Señal: tras publicar, el envío se detiene o fallan más del 5 % de los mensajes. Vuelta: Render pone otra vez la versión anterior. Datos: se quedan como están, porque una migración nunca quita ni renombra algo que la versión anterior todavía usa |
 | Avisos | Envío detenido. Recibe: Ana Torres, por correo. Hace: lo reinicia y, si sigue igual, vuelve a la versión anterior. Más de 100 ingresos fallidos o límites superados en una hora. Recibe: Ana Torres, por correo. Hace: revisa qué cuentas entraron en ese rato y les cierra la sesión |
 | Incidente | Cortar: la clave filtrada, que se cambia enseguida; si se filtraron datos, también todas las sesiones. Decide: Ana Torres. Avisar: a los negocios afectados, para que avisen a sus clientes |
 
@@ -137,10 +137,10 @@ Sin los mensajes son 20 USD al inicio y 51 USD al crecer, dentro de los 60 USD d
 - [ADR-002](adr/ADR-002-postgresql.md): PostgreSQL.
 - Lenguaje: TypeScript, porque la web y el envío comparten las reglas. Se descartó un lenguaje distinto para cada proceso: las reglas se escribirían dos veces.
 - Inicio de sesión: correo y contraseña, una cuenta por negocio, para saber quién pide los datos. Se descartaron varias cuentas por negocio: ningún requisito pide repartir permisos.
-- WhatsApp: API oficial para empresas, porque el producto exige ese canal. Se descartó un intermediario: es otra pieza que pagar y otro que ve los teléfonos.
+- WhatsApp: API oficial para empresas, porque el producto exige ese canal. Cobra por mensaje entregado, según el país de cada cliente: falta confirmar cuánto ([precios](https://developers.facebook.com/docs/whatsapp/pricing), 2026-12-29). Una cuenta nueva escribe a 250 personas distintas en 24 horas, y a 2.000 con el negocio verificado ([límites](https://developers.facebook.com/docs/whatsapp/messaging-limits), 2026-12-29). Se descartó un intermediario: es otra pieza que pagar y otro que ve los teléfonos.
 - Cola de envíos: la tabla de recordatorios, que no suma otra pieza. Se descartó un sistema de colas aparte: con pocos negocios no hace falta.
 - Caché: no se usa, porque la base responde sola. Se descartó guardar el estado en caché: podría verse atrasado.
-- Alojamiento: plataforma administrada, con dos procesos y PostgreSQL administrado, para que nadie cuide servidores. Se descartó un servidor propio: alguien tendría que mantenerlo.
+- Alojamiento: Render, una plataforma administrada, con dos procesos y PostgreSQL administrado, para que nadie cuide servidores. Al mes, la web cuesta 7 USD al inicio y 25 USD al crecer; el envío, 7 USD; la base, 6 USD y 19 USD, más 0,30 USD por cada GB guardado ([precios](https://render.com/pricing), 2026-12-29). La base puede volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos ([copias](https://render.com/docs/postgresql-backups), 2026-12-29). Se descartó un servidor propio: alguien tendría que mantenerlo.
 
 ## Funcionalidades
 
@@ -153,7 +153,6 @@ Sin los mensajes son 20 USD al inicio y 51 USD al crecer, dentro de los 60 USD d
 ## Supuestos
 
 - SUP-005: la web sigue WCAG 2.2 nivel AA, lo que recomienda el PRD, mientras se pregunta a dueños y clientes. Pedir más después cambia pantallas, no datos ni contratos.
-- La plataforma administrada es Render: de ahí salen los precios y las copias. Con otra se revisan [Operación](#operación) y [Costos](#costos).
 - Si hay que volver a una copia, una baja o un borrado hechos en la última hora se pierden y hay que repetirlos.
 - Si se filtran datos, se avisa a los negocios afectados. Falta confirmar qué más exige la ley de su país.
 - Los recordatorios salen a una misma hora del día, con la zona horaria del negocio.

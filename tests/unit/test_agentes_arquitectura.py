@@ -76,7 +76,8 @@ LO_QUE_JUZGA_DE_DEPENDENCIAS_OPERACION_Y_COSTOS = (
     "la base ya cambió y la versión anterior no la entiende", "sin responsable o sin algo concreto que hacer",
     "un límite fijo de un servicio que el uso esperado superaría",
     "lo principal deja de funcionar porque se cayó algo secundario",
-    "olvida una pieza de `Tecnologías`", "supera el presupuesto sin decirlo",
+    "olvida una pieza de `Tecnologías`", "supera el presupuesto sin decirlo", "o dirigido a nadie, también el de gasto",
+    "un `No aplica` en una de las tres secciones cuya razón no es cierta",
 )
 REGLAS_DE_DEPENDENCIAS = (
     "`Dependencias` va después de `Arquitectura general`", "`Parte | Dónde vive | Puede usar`",
@@ -87,11 +88,14 @@ REGLAS_DE_OPERACION = (
     "`Operación` va después de `Observabilidad`", "`Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`",
     "`Señal: … Vuelta: … Datos: …`", "`Recibe: <quién>. Hace: <qué>`", "`Cortar: … Decide: … Avisar: …`",
     "nunca más espaciadas que `Pérdida`", "Un aviso sin respuesta no es un aviso",
+    "solo si nadie más depende del producto y no guarda datos de otras personas", "No perder nada se escribe `0 minutos`",
+    "`Copias: continua`", "la meta más exigente",
 )
 REGLAS_DE_COSTOS = (
     "`Costos` va después de `Cómo crece`", "`Pieza | Al inicio | Al crecer | Fuente`", "`sin confirmar`",
     "nunca un número de memoria", "`Aviso de gasto: <costo> al mes, a <quién>`", "presupuesto de `entrada.md`",
-    "salen de los `NFR-` y supuestos que ya existen", "límite fijo",
+    "salen de los `NFR-` y supuestos que ya existen", "límite fijo", "Solo si nada se paga",
+    "Lo gratuito o ya incluido se escribe `0 USD`",
 )
 LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO = (
     "un riesgo marcado `No` que este producto sí tiene", "un control que no sirve para ese riesgo",
@@ -243,7 +247,7 @@ class TestArquitecto(PruebaDeTextos):
         self.assert_contiene([f"**{fase}**" for fase in FASES_ARQUITECTO], partir(ARQUITECTO)[1])
 
     def test_la_recuperacion_y_los_avisos_se_preguntan_y_un_precio_no_se_inventa(self):
-        reglas = ("cuánto puede estar caído, cuántos datos se pueden perder o quién recibe los avisos",
+        reglas = ("cuánto puede estar caído, cuántos datos se pueden perder o quién recibe el aviso cuando algo falla",
                   "no la busques de memoria: `sin confirmar`")
         self.assert_contiene(reglas, partir(ARQUITECTO)[1])
 
@@ -408,6 +412,23 @@ class TestEjemplo(unittest.TestCase):
                 self.assertIn(respuesta, respuestas)
                 self.assertIn(regla, seccion(rfc, "Operación"))
         self.assertEqual(seccion(rfc, "Operación").count("Recibe:"), 2)
+
+    def test_lo_consultado_esta_junto_a_su_decision_y_de_ahi_sale_el_rfc(self):
+        decisiones, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in (ARCHIVO_DECISIONES, "rfc.md"))
+        whatsapp, alojamiento = (
+            next(linea for linea in decisiones.splitlines() if linea.startswith(f"| {i} |")) for i in ("D-005", "D-008"))
+        enlaces = set(re.findall(r"https://[^)\s]+", seccion(rfc, "Costos") + seccion(rfc, "Cómo crece")))
+        self.assertEqual(len(enlaces), 3)
+        for enlace in enlaces:
+            self.assertIn(enlace, whatsapp + alojamiento)
+        for dato in ("Render", "7 USD", "25 USD", "6 USD", "19 USD", "0,30 USD", "últimos 3 días", "últimos 10 minutos", "2026-12-29"):
+            with self.subTest(dato):
+                self.assertIn(dato, alojamiento)
+        for dato in ("250 personas", "2.000", "falta confirmar", "2026-12-29"):
+            self.assertIn(dato, whatsapp)
+        self.assertNotIn("Render", seccion(rfc, "Supuestos"))
+        for texto in (seccion(rfc, "Infraestructura y despliegue"), leer_ejemplo_arquitectura("README.md")):
+            self.assertIn("Render", texto)
 
     def test_los_costos_suman_lo_que_dicen_y_caben_en_el_presupuesto(self):
         costos = seccion(leer_ejemplo_arquitectura("rfc.md"), "Costos")

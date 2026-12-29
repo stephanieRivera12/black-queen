@@ -27,8 +27,8 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
   - **Segundo plano:** qué se hace sin que nadie espere, dónde queda lo pendiente para que un reinicio no lo pierda y qué pasa si un trabajo se repite. Si no hay nada, "No se usa" y por qué.
   - **Varias copias:** qué comparten dos copias encendidas a la vez. La sesión, los límites, los archivos subidos y lo pendiente nunca viven en la memoria o el disco de una sola, y dos copias no hacen el mismo trabajo dos veces.
 - `Rendimiento y disponibilidad`: cada `NFR-` del PRD, con cómo se cumple y cómo se mide, con número.
-- `Operación` va después de `Observabilidad`, con la tabla `Tema | Regla` y estos cuatro temas. Cada regla lleva sus palabras seguidas de dos puntos, porque las lee un script. Los tres últimos admiten `No aplica: <razón>`, y la sección entera también:
-  - **Recuperación:** `Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`, con número y unidad. Los dos primeros son lo que respondió la usuaria. Las copias son las que el alojamiento de verdad hace, nunca más espaciadas que `Pérdida`; sin datos que guardar, `Copias: No aplica: <razón>`.
+- `Operación` va después de `Observabilidad`, con la tabla `Tema | Regla` y estos cuatro temas. Cada regla lleva sus palabras seguidas de dos puntos, porque las lee un script. Los tres últimos admiten `No aplica: <razón>`. La sección entera, solo si nadie más depende del producto y no guarda datos de otras personas:
+  - **Recuperación:** `Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`, con número y unidad y una sola vez cada uno: si hay varias, la meta más exigente. Los dos primeros son lo que respondió la usuaria. No perder nada se escribe `0 minutos`. Las copias son las que el alojamiento de verdad hace, nunca más espaciadas que `Pérdida`; si se copia todo el tiempo, `Copias: continua`. Sin datos que guardar, `Pérdida` y `Copias` llevan las dos `No aplica: <razón>`.
   - **Versión mala:** `Señal: … Vuelta: … Datos: …`. Cómo se nota, cómo se vuelve a la anterior y qué pasa con los datos que ya cambiaron. La versión anterior tiene que entender la base nueva: lo que se quita, se quita en una entrega posterior.
   - **Avisos:** por cada aviso de `Observabilidad`, su nombre y `Recibe: <quién>. Hace: <qué>`. Un aviso sin respuesta no es un aviso.
   - **Incidente:** `Cortar: … Decide: … Avisar: …`, si se filtra una clave o un dato personal.
@@ -37,7 +37,7 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
   - `fuera`: por qué el producto no puede saberlo y con qué lo mide el PRD.
 - `Cimientos`: di cómo se cumple cada uno en este producto. Si la frase sirve para cualquier otro, no responde.
 - `Cómo crece`: lo primero que se quedaría corto, la medida que lo avisa y el paso siguiente. Siempre hay al menos una fila. Un límite fijo de un servicio que el uso esperado pueda alcanzar también va aquí, con enlace y fecha.
-- `Costos` va después de `Cómo crece`, con la tabla `Pieza | Al inicio | Al crecer | Fuente`: el costo mensual de cada pieza de `Tecnologías` y del alojamiento, como `7 USD`. Si nada se paga, `No aplica: <razón>`:
+- `Costos` va después de `Cómo crece`, con la tabla `Pieza | Al inicio | Al crecer | Fuente`: el costo mensual de cada pieza de `Tecnologías` y del alojamiento, como `7 USD`. Lo gratuito o ya incluido se escribe `0 USD`. Solo si nada se paga, `No aplica: <razón>`:
   - Las cantidades de uso salen de los `NFR-` y supuestos que ya existen.
   - `Fuente` lleva el enlace oficial y la fecha de la consulta. Un precio que nadie consultó es `sin confirmar`, nunca un número de memoria, y `Fuente` dice de qué depende.
   - Debajo, `Aviso de gasto: <costo> al mes, a <quién>`, y si el total cabe en el presupuesto de `entrada.md`. Si no cabe o falta un precio por confirmar, se dice.

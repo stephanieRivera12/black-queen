@@ -29,11 +29,12 @@ Se sigue la organización que trae el framework (modelo, vista y controlador). L
 - `comunicacion/directa.md`: el controlador llama a las reglas en el mismo programa.
 
 ## Errores comunes
-- Escribir reglas del negocio en el controlador, en la vista o dentro de los modelos del framework, o que llamen directo a la base o a un servicio externo.
+- Llamar MVC a cualquier separación: es un patrón que se cita mal con frecuencia.
+- Escribir las reglas en el controlador, en la vista o dentro de los modelos del framework, o que llamen directo a la base o a un servicio externo.
 
 ## Carpetas
 ```
-app/
+app/             models/, views/ y controllers/ son de Rails; el resto lo agrega el proyecto
   models/        solo leen y guardan datos con el framework
   dominio/       reglas en clases simples e interfaces que necesitan
   adaptadores/   cumplen esas interfaces con models/ o servicios externos
@@ -41,7 +42,6 @@ app/
   controllers/   reciben las peticiones
   arranque/      conecta los adaptadores con las reglas
 ```
-`models/`, `views/` y `controllers/` son de Rails; `dominio/`, `adaptadores/` y `arranque/` las agrega el proyecto.
 
 ## Dependencias
 | Parte | Dónde vive | Puede usar |

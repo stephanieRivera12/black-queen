@@ -122,8 +122,11 @@ class FichasTest(unittest.TestCase):
                 filas = tabla_de(ficha, APARTADO_DEPENDENCIAS, COLUMNAS_DEPENDENCIAS).filas
                 viven = {re.search(r"`(?:\w+/)*?([\w-]+)/?`", fila.celdas["Dónde vive"])[1] for fila in filas}
                 texto = "\n".join(linea.texto for linea in ficha.lineas)
-                arbol = re.search(r"## Carpetas\n```\n\w+/\n(.*?)```", texto, re.DOTALL)[1]
+                arbol = re.search(r"## Carpetas\n```\n\w+/[^\n]*\n(.*?)```", texto, re.DOTALL)[1]
                 self.assertEqual(viven, set(re.findall(r"(?m)^  ([\w-]+)", arbol)))
+
+    def test_mvc_advierte_que_no_toda_separacion_es_mvc(self):
+        self.assertIn("- Llamar MVC a cualquier separación", (CARPETA_CATALOGO / "codigo" / "mvc.md").read_text(encoding="utf-8"))
 
     def test_cada_fuente_tiene_url_y_fecha_de_consulta(self):
         def comprobar(_, ficha):

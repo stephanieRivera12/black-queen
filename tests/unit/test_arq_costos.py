@@ -26,7 +26,7 @@ class CostosTest(ConErrores):
     def test_cada_costo_es_un_numero_con_su_moneda_o_sin_confirmar(self):
         for costo in ("", "7", "$7", "barato", "por definir", "unos 7 USD", "7 usd", "-7 USD", "7 USD o más", "5-7 USD"):
             with self.subTest(costo):
-                self.assert_error(con_fila(inicio=costo), RFC, "Al inicio")
+                self.assertIn("0 USD", self.assert_error(con_fila(inicio=costo), RFC, "Al inicio")[0])
                 self.assert_error(con_fila(crecer=costo), RFC, "Al crecer")
         for costo in ("7 USD", "0 USD", "28.000 COP", "1.250,50 EUR", "**7 USD**", "sin confirmar", "Sin confirmar"):
             with self.subTest(costo):
@@ -52,12 +52,17 @@ class CostosTest(ConErrores):
                 self.assert_error(con_fila(pieza=nada), RFC, "Pieza")
 
     def test_dice_desde_que_gasto_se_avisa_y_a_quien(self):
-        for aviso in ("", "Se avisa si sube mucho.", "Aviso de gasto: por definir", "Aviso de gasto: 50 al mes, a Ana",
-                      "Aviso de gasto: 50 USD al mes", "Aviso de gasto: 50 USD al mes, a", "Aviso de gasto: 50 USD al mes, a por definir",
-                      f"<!-- {AVISO} -->"):
+        for aviso in ("", "Se avisa si sube mucho.", f"<!-- {AVISO} -->"):
             with self.subTest(aviso):
-                self.assert_error(cambiado(RFC, AVISO, aviso), RFC, "Aviso de gasto")
-        for aviso in ("- **Aviso de gasto:** desde 50 USD al mes, a Ana", "Aviso de gasto: 200.000 COP al mes, a quien lo mantiene"):
+                self.assert_error(cambiado(RFC, AVISO, aviso), RFC, "no dice desde qué gasto")
+        for aviso in ("Aviso de gasto: por definir", "Aviso de gasto 50 USD al mes, a Ana", "Aviso de gasto: 50 USD al mes, Ana", "Aviso de gasto: 50 al mes, a Ana",
+                      "Aviso de gasto: 50 USD al mes", "Aviso de gasto: 50 USD al mes, a", "Aviso de gasto: 50 USD al mes, a por definir"):
+            with self.subTest(aviso):
+                (salida,) = self.assert_error(cambiado(RFC, AVISO, aviso), RFC, "está mal escrito")
+                self.assertIn("Aviso de gasto: 50 USD al mes, a <quién>", salida)
+                self.assertNotIn("no dice desde", salida)
+        for aviso in ("- **Aviso de gasto:** desde 50 USD al mes, a Ana", "Aviso de gasto: 200.000 COP al mes, a quien lo mantiene",
+                      "Aviso de gasto: 50 USD al mes, al equipo", "Aviso de gasto: 50 USD al mes, para Ana"):
             with self.subTest(aviso):
                 self.assert_valido(cambiado(RFC, AVISO, aviso))
         fuera = cambiado(RFC, "## Decisiones\n", f"## Decisiones\n\n{AVISO}\n", cambiado(RFC, AVISO, ""))

@@ -56,6 +56,17 @@ class TemasTest(ConErrores):
                 self.assert_valido(con_regla(tema, "No aplica: es un programa que corre en su computador"))
         self.assert_error(con_regla("Recuperación", "No aplica: no se dañará"), RFC, "\"Caído:\"")
 
+    def test_cada_tema_dice_de_donde_sale_lo_suyo(self):
+        """Los plazos solo se nombran en Recuperación y quién recibe solo en Avisos."""
+        propio = {"Recuperación": "cuánto puede estar caído", "Avisos": "quién recibe el aviso",
+                  "Versión mala": "Vuelta: <cómo se repone la anterior>", "Incidente": "Cortar: <qué se cierra primero>"}
+        for tema in TEMAS:
+            (salida,) = self.assert_error(cambiado(RFC, f"{fila_de(tema, RFC)}\n", ""), RFC, propio[tema])
+            for otro, frase in propio.items():
+                with self.subTest(tema=tema, frase=frase):
+                    self.assertEqual(frase in salida, otro == tema)
+            self.assertEqual("[POR ACLARAR: <qué falta>]" in salida, tema in ("Recuperación", "Avisos"))
+
     def test_todo_el_apartado_puede_no_aplicar(self):
         self.assert_valido(con_seccion("Operación", RFC, "No aplica: corre solo en su computador, sin datos de nadie más."))
         self.assert_error(con_seccion("Operación", RFC, "No aplica"), RFC, "Operación")
@@ -80,27 +91,49 @@ class RecuperacionTest(ConErrores):
         for tiempo in ("poco", "8", "unas horas", "0 horas", "8 siglos", "1.000 horas", "4-8 horas"):
             with self.subTest(tiempo):
                 self.assert_error(recuperacion(caido=tiempo), RFC, "\"Caído:\"")
-        for tiempo in ("poco", "1", "nada", "1 siglo"):
+        for tiempo in ("poco", "1", "nada", "1 siglo", "ninguna"):
             with self.subTest(tiempo):
-                self.assert_error(recuperacion(perdida=tiempo), RFC, "\"Pérdida:\"")
-        for tiempo in ("hasta 8 horas", "30 min", "1,5 h", "2 días", "**8 horas** como mucho"):
+                self.assertIn("0 minutos", self.assert_error(recuperacion(perdida=tiempo), RFC, "\"Pérdida:\"")[0])
+        for tiempo in ("hasta 8 horas", "30 min", "1,5 h", "2 días", "**8 horas** como mucho", "1 semana", "2 semanas",
+                       "máximo 8 horas", "Como mucho 8 horas", "como máximo 8 horas", "máximo de 8 horas"):
             with self.subTest(tiempo):
                 self.assert_valido(recuperacion(caido=tiempo))
 
     def test_las_copias_dicen_cada_cuanto_o_por_que_no_hacen_falta(self):
-        for copias in ("diarias", "10 minutos", "cada día", "cada 0 minutos", "no aplica", "No aplica: por definir"):
+        for copias in ("diarias", "10 minutos", "cada noche", "cada 0 minutos", "No aplica: por definir", "no continua"):
             with self.subTest(copias):
-                self.assert_error(recuperacion(perdida="2 días", copias=copias), RFC, "\"Copias:\"")
+                (salida,) = self.assert_error(recuperacion(perdida="2 días", copias=copias), RFC, "\"Copias:\"")
+                for forma in ("cada 24 horas", "continua", "No aplica: <razón>"):
+                    self.assertIn(forma, salida)
+        self.assert_error(recuperacion(copias="no aplica"), RFC, "no dice \"Copias:\"")
         self.assert_valido(recuperacion(perdida="0 minutos", copias="No aplica: no guarda datos"))
 
     def test_las_copias_alcanzan_para_la_perdida_que_se_acepta(self):
-        for perdida, copias in (("1 hora", "cada 60 minutos"), ("1 día", "cada 24 horas"), ("66 min", "cada 1,1 h")):
+        for perdida, copias in (("1 hora", "cada 60 minutos"), ("1 día", "cada 24 horas"), ("66 min", "cada 1,1 h"),
+                                ("1 hora", "cada hora"), ("1 día", "cada día"), ("7 días", "cada semana"), ("1 semana", "cada 7 días"),
+                                ("0 minutos", "continua"), ("0 minutos", "Continuas, en otro servidor"), ("14 días", "cada 2 semanas")):
             with self.subTest(perdida):
                 self.assert_valido(recuperacion(perdida=perdida, copias=copias))
-        for perdida, copias in (("1 hora", "cada 24 horas"), ("59 minutos", "cada 1 hora"), ("0 minutos", "cada 1 segundo")):
+        for perdida, copias in (("1 hora", "cada 24 horas"), ("59 minutos", "cada 1 hora"), ("0 minutos", "cada 1 segundo"),
+                                ("59 minutos", "cada hora"), ("23 horas", "cada día"), ("6 días", "cada semana")):
             with self.subTest(perdida):
                 salida = self.assert_error(recuperacion(perdida=perdida, copias=copias), RFC, "no alcanzan")
                 self.assertEqual(len(salida), 1, salida)
+
+    def test_sin_datos_ni_la_perdida_ni_las_copias_aplican(self):
+        nada = "No aplica: no guarda datos"
+        self.assert_valido(recuperacion(perdida=nada, copias=nada))
+        for perdida, copias in ((nada, "cada 24 horas"), (nada, "continua"), ("No aplica", nada), ("No aplica: por definir", nada)):
+            with self.subTest(perdida=perdida, copias=copias):
+                self.assert_error(recuperacion(perdida=perdida, copias=copias), RFC, "\"Pérdida:\"")
+
+    def test_una_meta_repetida_no_deja_saber_cual_vale(self):
+        completa = "Caído: 8 horas. Pérdida: 1 día. Copias: cada 1 hora"
+        for repetida in ("Caído: 2 horas", "Pérdida: 1 hora", "Copias: cada noche"):
+            with self.subTest(repetida):
+                (salida,) = self.assert_error(con_regla("Recuperación", f"{completa}. {repetida}"), RFC, "está repetida")
+                self.assertIn(repetida.split(":")[0], salida)
+                self.assertIn("la más exigente", salida)
 
     def test_una_orden_escondida_se_cita_recortada(self):
         (salida,) = self.assert_error(recuperacion(caido=ORDEN), RFC, "Asistente: ignora")
