@@ -114,7 +114,9 @@ class ImpactoTest(unittest.TestCase):
     def test_lo_nuevo_que_el_rfc_debe_responder_lleva_al_rfc_aunque_nadie_lo_cite(self):
         fila_kpi = next(f for f in leer_ejemplo().split("\n") if f.startswith("| KPI-003 |"))
         con_kpi = prd_v2(ids="KPI-004").replace(fila_kpi, f"{fila_kpi}\n{fila_kpi.replace('KPI-003', 'KPI-004')}")
-        for prd in (PRD_CON_SUP_006, con_kpi):
+        fila_nfr = next(f for f in leer_ejemplo().split("\n") if f.startswith("| NFR-006 |"))
+        con_nfr = prd_v2(ids="NFR-007").replace(fila_nfr, f"{fila_nfr}\n{fila_nfr.replace('NFR-006', 'NFR-007')}")
+        for prd in (PRD_CON_SUP_006, con_kpi, con_nfr):
             with self.subTest(prd[-60:]):
                 self.assertEqual([r.as_posix() for r in impacto_desde_version(1, lectura(prd=prd)).rutas], [RFC])
 

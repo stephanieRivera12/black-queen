@@ -163,8 +163,10 @@ class CompatibilidadTest(ConErrores):
 
     def test_con_pantallas_ese_no_aplica_si_avisa(self):
         archivos = {**archivos_del_ejemplo(), CONTRATOS: "# Contratos\n\nNo aplica: es sencillo.\n"}
-        (aviso,) = validar(archivos).avisos
-        self.assertIn(CONTRATOS, aviso)
+        sin_listas = cambiado(F4, "## Listas\n", "## Listas\n\nNo aplica: nada crece.\n\n## Otra\n", archivos)
+        for caso in (archivos, sin_listas):
+            (aviso,) = validar(caso).avisos
+            self.assertIn(CONTRATOS, aviso)
 
     def test_una_ficha_en_borrador_debe_decidirlo(self):
         self.assert_error(en_borrador(F4, sin_llamadas(F4)), F4, "Falta la sección \"Llamadas\"")
