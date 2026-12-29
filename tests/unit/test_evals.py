@@ -947,7 +947,8 @@ EJEMPLOS_DE_LIMITES = {
         ("falta decir cuántas copias hay en horas pico", "la sesión vence a los 7 días", "Sin hallazgos"),
     ),
     "kpi-que-no-se-calcula.md": (
-        ("abrir la lista no dice quién pagó a tiempo", "falta registrar el día del pago", "KPI-001 queda sin medir"),
+        ("abrir la lista no dice quién pagó a tiempo", "falta registrar el día del pago", "KPI-001 queda sin medir",
+         "`pagado_el` ya existe y KPI-001 no lo usa"),
         ("KPI-003 se mide fuera", "falta decir cuánto se guardan los registros", "Sin hallazgos"),
     ),
 }

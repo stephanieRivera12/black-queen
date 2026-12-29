@@ -252,7 +252,7 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
    - `seguridad.md` responde los 20 riesgos y los controles de intentos, sesión, CSRF y CORS (AQR-07).
    - El RFC dice qué va en segundo plano, varias copias y cada `KPI-`, y cómo trata los `SUP-` de uso (AQR-08). Cada servicio externo tiene su tiempo límite (AQF-04) y cada ficha sus vencimientos (AQF-05).
    - A02, A03 y A10 aplican siempre. Un tema repetido se rechaza, salvo en `Llamadas`, que ya tenía documentos aprobados.
-   - Un `SUP-` que llega con un PRD nuevo no se tolera si el RFC ya trata alguno.
+   - Un `SUP-` que llega con un PRD nuevo no se tolera si el RFC ya trae `Funcionamiento`, la sección que nació con esta regla.
    - El script de impacto sigue también los `KPI-`, `SUP-` y `L-`, y trae `rfc.md` por lo recién añadido que debe responder.
 10. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
 

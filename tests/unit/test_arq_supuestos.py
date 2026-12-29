@@ -35,6 +35,11 @@ def con_prd_v2():
     return cambiado(ENTRADA, "version_prd: 1", "version_prd: 2")
 
 
+def rfc_antiguo(archivos=None):
+    """El RFC como se aprobaba antes de la regla: sin sus secciones y sin tratar los supuestos."""
+    return sin_seccion("Funcionamiento", RFC, sin_seccion("Medición", RFC, con_linea("", archivos)))
+
+
 class SupuestosTest(ConErrores):
     def test_cada_supuesto_de_uso_dice_como_se_trata(self):
         for linea in ("", "- El producto sigue SUP-005.", "- Para SUP-005: se sigue lo recomendado.", *(f"- SUP-005: {nada}" for nada in SIN_DECIDIR)):
@@ -73,9 +78,16 @@ class SupuestosTest(ConErrores):
         self.assertNotIn("Asistente", salida)
 
     def test_lo_ya_aprobado_sigue_valido_y_entra_en_el_mismo_aviso(self):
-        exito, aviso = lineas(sin_seccion("Medición", RFC, con_linea("")))
+        exito, aviso = lineas(rfc_antiguo())
         self.assertTrue(exito.startswith("OK:"))
-        self.assertIn("rfc.md (Medición, SUP-005)", aviso)
+        self.assertIn("rfc.md (Funcionamiento, Medición, SUP-005)", aviso)
+
+    def test_un_rfc_antiguo_que_nombra_un_supuesto_que_no_es_de_uso_sigue_valido(self):
+        nombrado = "- SUP-003: el producto asume que un mensaje de WhatsApp alcanza.\n"
+        archivos = cambiado(RFC, "## Supuestos\n\n", f"## Supuestos\n\n{nombrado}", rfc_antiguo())
+        exito, aviso = lineas(archivos)
+        self.assertTrue(exito.startswith("OK:"))
+        self.assertIn("SUP-005", aviso)
 
     def test_uno_que_llega_despues_no_se_tolera_como_anterior_a_la_regla(self):
         aprobado = con_prd_v2()
@@ -85,17 +97,23 @@ class SupuestosTest(ConErrores):
             self.assertIn("reábrelo", salida)
         self.assert_valido(con_linea(f"{LINEA_SUP}\n- SUP-006: se calcula con 50 negocios.", con_prd_v2()), prd=PRD_CON_SUP_006)
 
-    def test_sin_ninguno_tratado_la_arquitectura_es_anterior_y_solo_avisa(self):
-        exito, aviso = lineas(con_linea("", con_prd_v2()), prd=PRD_CON_SUP_006)
+    def test_el_primero_que_llega_a_un_rfc_que_no_trataba_ninguno_tampoco_se_tolera(self):
+        self.assert_valido(con_linea(""), prd=prd_con("Apetito"))
+        self.assert_error(con_linea("", con_prd_v2()), RFC, "reábrelo", prd=prd_v2(ids="SUP-005"))
+
+    def test_uno_nuevo_en_una_arquitectura_anterior_solo_avisa(self):
+        exito, aviso = lineas(rfc_antiguo(con_prd_v2()), prd=PRD_CON_SUP_006)
         self.assertTrue(exito.startswith("OK:"))
-        self.assertIn("rfc.md (SUP-005, SUP-006)", aviso)
+        self.assertIn("SUP-005, SUP-006)", aviso)
 
     def test_reabierto_explica_que_la_regla_es_nueva(self):
-        self.assert_error(en_borrador(RFC, con_linea("")), RFC, "La regla es nueva")
+        salida = self.assert_error(en_borrador(RFC, rfc_antiguo()), RFC, "SUP-005")
+        self.assertTrue(all("La regla es nueva" in linea for linea in salida), salida)
 
     def test_aprobado_sin_el_si_se_le_pregunta_a_ella(self):
-        sin_si = cambiado(ENTRADA, "¿Apruebas la arquitectura completa?", "¿Otra cosa?", con_linea(""))
-        self.assert_error(sin_si, RFC, "pregúntaselo a ella")
+        sin_si = cambiado(ENTRADA, "¿Apruebas la arquitectura completa?", "¿Otra cosa?", rfc_antiguo())
+        salida = self.assert_error(sin_si, RFC, "SUP-005")
+        self.assertTrue(all("pregúntaselo a ella" in linea for linea in salida), salida)
 
 
 class ImpactoTest(unittest.TestCase):

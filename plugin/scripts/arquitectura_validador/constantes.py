@@ -724,9 +724,9 @@ MOTIVO_SUPUESTO_SIN_TRATAR = "Supuestos no dice cómo se trata {pedido} del PRD"
 _LINEA_DE_SUPUESTO = "\"- {pedido}: <qué se hace mientras tanto>\" en \"## Supuestos\"; "
 ARREGLO_SUPUESTO_SIN_TRATAR = f"{REGLA_NUEVA}Añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
 ARREGLO_SUPUESTO_SIN_SU_SI = f"{_SIN_SU_SI}añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
-ARREGLO_SUPUESTO_POSTERIOR = (
-    f"El RFC ya trata otros, así que este llegó después: si está aprobado, reábrelo; añade {_LINEA_DE_SUPUESTO}"
-    f"{DECIDE_ARQUITECTO}"
+ARREGLO_SUPUESTO_EXIGIDO = (
+    "El RFC debe tratar cada supuesto de uso, también el que llega después. Si está aprobado, reábrelo; "
+    f"añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
 )
 # Los ids del PRD que el RFC responde uno por uno; de los SUP- solo los de uso.
 PREFIJOS_QUE_RESPONDE_EL_RFC = (*PREFIJOS_EN_RFC, PREFIJO_KPI)

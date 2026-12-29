@@ -90,6 +90,11 @@ class ListasDeLaFichaTest(ConErrores):
         archivos = con_seccion("Listas", F4, "No aplica: es sencilla.")
         self.assert_valido(cambiado(F5, NO_APLICA_F5, "[POR ACLARAR: ¿la lista va aquí?]", archivos))
 
+    def test_una_duda_en_otra_pantalla_no_oculta_una_lista_ausente(self):
+        archivos = cambiado(F5, NO_APLICA_F5, "[POR ACLARAR: ¿la lista va aquí?]")
+        ajena = FILA_UX.replace("L-001", "L-002").replace("inicio.html", "aviso.html")
+        self.assert_error(archivos, FUNCIONALIDADES, "L-002", ux=ux(FILA_UX, ajena))
+
     def test_antes_de_la_ultima_ficha_no_se_exigen_todas(self):
         archivos = con_seccion("Listas", F4, "No aplica: es sencilla.")
         self.assert_valido(archivos, fase=FaseArquitectura.FUNCIONALIDAD)

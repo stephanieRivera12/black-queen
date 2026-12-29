@@ -8,10 +8,10 @@ from typing import Dict, FrozenSet, Iterator, Optional, Tuple
 
 from arquitectura_validador.constantes import (
     AQR_08, ARREGLO_APROBADO_SIN_SU_SI, ARREGLO_COMENTARIO_ABIERTO, ARREGLO_SIN_SECCION_NUEVA,
-    ARREGLO_SUPUESTO_POSTERIOR, ARREGLO_SUPUESTO_SIN_SU_SI, ARREGLO_SUPUESTO_SIN_TRATAR, AVISO_REGLAS_NUEVAS,
+    ARREGLO_SUPUESTO_EXIGIDO, ARREGLO_SUPUESTO_SIN_SU_SI, ARREGLO_SUPUESTO_SIN_TRATAR, AVISO_REGLAS_NUEVAS,
     FORMATO_DOCUMENTO_CALLADO, MOTIVO_COMENTARIO_ABIERTO, MOTIVO_SIN_SECCION, MOTIVO_SUPUESTO_SIN_TRATAR,
     PATRON_SUPUESTO_TRATADO, SECCIONES_DEL_RFC, SECCIONES_DE_CONTRATOS, SECCIONES_DE_SEGURIDAD,
-    SECCIONES_NUEVAS_DE_FICHA, SECCION_SUPUESTOS, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
+    SECCIONES_NUEVAS_DE_FICHA, SECCION_FUNCIONAMIENTO, SECCION_SUPUESTOS, SEPARADOR_MOTIVOS, SEPARADOR_NOMBRES,
 )
 from arquitectura_validador.dominio.aprobacion import aprobo_todo
 from arquitectura_validador.dominio.errores import ErrorArq, error_arq
@@ -83,12 +83,12 @@ class ExigenciaDeSupuesto(Exigencia):
 
     @property
     def tolerable(self) -> bool:
-        return super().tolerable and not self._posterior
+        return super().tolerable and not self._rfc_conoce_la_regla
 
     @property
-    def _posterior(self) -> bool:
-        """Si el RFC ya trata alguno, conoce la regla: el que falta se añadió después al PRD."""
-        return bool(_supuestos_tratados(self.documento))
+    def _rfc_conoce_la_regla(self) -> bool:
+        """Funcionamiento nació con esta regla: un RFC que lo trae ya debía tratar sus supuestos."""
+        return seccion_de(self.documento, SECCION_FUNCIONAMIENTO) is not None
 
     @property
     def motivo(self) -> str:
@@ -96,8 +96,8 @@ class ExigenciaDeSupuesto(Exigencia):
 
     @property
     def arreglo(self) -> str:
-        if self._posterior:
-            return ARREGLO_SUPUESTO_POSTERIOR.format(pedido=self.pedido)
+        if self._rfc_conoce_la_regla:
+            return ARREGLO_SUPUESTO_EXIGIDO.format(pedido=self.pedido)
         return (ARREGLO_SUPUESTO_SIN_SU_SI if self.aprobada else ARREGLO_SUPUESTO_SIN_TRATAR).format(pedido=self.pedido)
 
 
