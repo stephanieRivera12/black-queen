@@ -64,14 +64,16 @@ Las migraciones se aplican antes de arrancar la versión nueva. Las copias de se
 
 Cada envío queda registrado con su identificador, su resultado y su hora, sin nombre ni teléfono.
 
-Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes que fallan (máximo 5 %) y clientes que piden no recibir más (máximo 3 %). Si el proceso de envío se detiene, se avisa a quien mantiene el producto.
+Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes que fallan (máximo 5 %) y clientes que piden no recibir más (máximo 3 %). También se cuentan los ingresos fallidos y los límites superados.
+
+Se avisa a quien mantiene el producto si el proceso de envío se detiene o si en una hora hay más de 100 ingresos fallidos o límites superados.
 
 ## Medición
 
 | KPI | Dónde se mide | Qué se registra o por qué |
 |---|---|---|
-| KPI-001 | producto | Al marcar un pago, el día y el vencimiento de ese recordatorio, sin nombre ni monto. Está a tiempo si se marcó hasta el día del vencimiento |
-| KPI-002 | producto | Lo mismo que el anterior: los días entre el vencimiento y la marca |
+| KPI-001 | producto | Al marcar un pago se guarda el día en `pagado_el` del recordatorio. Está a tiempo si es antes de `vence_el`; se divide entre todos los marcados |
+| KPI-002 | producto | Los mismos dos campos: el promedio de días entre `vence_el` y `pagado_el` |
 | KPI-003 | fuera | El PRD lo mide con una encuesta: el producto no sabe cuánto tiempo dedica el negocio a cobrar |
 
 ## Cimientos
@@ -124,7 +126,11 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Al registrar un cliente, el negocio confirma que esa persona aceptó recibir mensajes.
 - Solo la baja del cliente apaga esa aceptación y el negocio no puede volver a encenderla. Si se borra y se registra de nuevo, hay que confirmarla otra vez.
 - Un teléfono no se repite entre los clientes de un mismo negocio. Si se escribe uno que ya está, se usa ese cliente.
-- Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño, con sus límites y plazos: el PRD no las pide una por una.
+- Las convenciones de [seguridad](seguridad.md) y [contratos](contratos.md) son una propuesta de diseño, con sus límites y plazos: el PRD no las pide una por una. Los que se notan:
+  - La sesión se cierra a los 7 días sin uso y hay que volver a entrar.
+  - Con 10 ingresos fallidos en 15 minutos, la cuenta espera antes de probar otra vez.
+  - Un negocio que pasa de 120 peticiones por minuto también espera.
+- El aviso por ingresos fallidos sale con más de 100 en una hora, contando los límites superados.
 - Las copias de seguridad duran menos de 30 días y las migraciones se aplican antes de arrancar la versión nueva.
 - "Fecha futura" es desde mañana, en la zona horaria del negocio.
 - El monto es mayor que cero y el vencimiento no es anterior a la fecha del aviso.
@@ -135,7 +141,7 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 - Cada proceso pide a WhatsApp 5 mensajes a la vez como máximo y corta cada petición a los 10 segundos.
 - Un envío sin resultado se da por perdido a los cinco minutos. Lo revisa cada vuelta del proceso de envío.
 - El producto envía desde un solo número de WhatsApp. Por eso una baja vale para ese teléfono en todos los negocios que ya lo tienen. Un negocio que lo registre después debe confirmar la aceptación.
-- El producto no conoce el día real del pago: para medir usa el día en que el negocio lo marca. Esos registros se guardan un año.
+- El producto no conoce el día real del pago: para medir usa el día en que el negocio lo marca. Se guarda en el recordatorio y se borra con él: ese pago deja de contar.
 - El pago se marca sobre un recordatorio y cancela todos los programados del cliente.
 - La lista de recordatorios muestra primero la fecha de aviso más reciente y se actualiza al recargar. Sus tamaños son un punto de partida: se ajustan si tarda en abrir.
 - Sin conexión, la web avisa, conserva lo escrito y deja reintentar.

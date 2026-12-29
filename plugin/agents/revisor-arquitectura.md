@@ -47,6 +47,7 @@ Recorre cada ficha paso a paso contra su diagrama, sus contratos, el modelo de d
 - **Listas y funcionamiento:** el script ya vio que cada cosa está escrita; tú juzgas si es verdad y si alcanza:
   - una lista que crece y nadie nombra: una pantalla muestra algo que aumenta con el uso y la ficha dice `No aplica`, o la ficha trae una lista que la UX no declara;
   - un orden que empata porque su desempate se puede repetir, un índice que no sirve para ese orden y esos filtros, o una lista en la que se busca, filtra u ordena solo lo que la pantalla ya cargó;
+  - una lista enorme que cuenta el total exacto en cada petición, o una parte de una lista que debe aparecer en buscadores y no tiene su propia dirección;
   - algo que alguien espera y tarda debería ir en segundo plano, o un trabajo que se pierde al reiniciar o se hace dos veces si se repite;
   - la sesión, los límites, un archivo subido o algo pendiente en la memoria o el disco de una sola copia;
   - un tiempo límite más largo que lo que una persona espera en esa pantalla, o algo que caduca y `Vencimientos` no nombra;

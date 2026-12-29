@@ -76,6 +76,8 @@ LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO = (
     "algo que caduca y `Vencimientos` no nombra", "con ese dato no se puede calcular el KPI",
     "un KPI marcado `fuera` que el producto ya podría registrar", "un `SUP-` tratado como un hecho confirmado",
     "un servicio de AWS sin decir si AWS Emulator lo soporta", "que la UX no declara",
+    "cuenta el total exacto", "debe aparecer en buscadores y no tiene su propia dirección",
+    "un tiempo límite más largo que lo que una persona espera en esa pantalla",
 )
 LO_QUE_JUZGA_DE_LAS_LLAMADAS = (
     "por cada fila", "los mismos datos pedidos dos veces", "reintentos en más de una capa", "`Retry-After`",
@@ -112,13 +114,15 @@ REGLAS_DE_FUNCIONAMIENTO = (
     "dónde queda lo pendiente para que un reinicio no lo pierda", "qué pasa si un trabajo se repite",
     "nunca viven en la memoria o el disco de una sola", "dos copias no hacen el mismo trabajo dos veces",
     "`KPI | Dónde se mide | Qué se registra o por qué`", "sin datos personales que no hagan falta",
+    "qué dato se guarda, en qué campo del modelo de datos",
     "por qué el producto no puede saberlo y con qué lo mide el PRD", "antes de cortar, con número y unidad",
     "`Qué vence | Cuándo | Qué pasa`", "El tiempo límite de un servicio va en `Llamadas`, y la sesión, en `seguridad.md`",
 )
 REGLAS_DE_AWS = (
     "antes de recomendar un servicio de AWS revisa si AWS Emulator, su emulador oficial, lo soporta",
     "qué operaciones usará el producto, no solo el nombre del servicio", "con enlace y fecha",
-    "`sin confirmar`, nunca un sí", "el emulador no comprueba permisos ni sirve para medir carga",
+    "AWS publica también las pruebas que el emulador todavía no pasa", "`soportado` solo si pasan las de esas operaciones",
+    "El puntaje es por servicio", "Si no lo sabes, `soportado en parte` o `sin confirmar`, nunca un sí", "el emulador no comprueba permisos ni sirve para medir carga",
     "https://docs.aws.amazon.com/emulator/latest/userguide/check-project.html",
 )
 REGLAS_DE_SUPUESTOS = (
@@ -318,6 +322,44 @@ class TestEjemplo(unittest.TestCase):
         otros = [leer(ruta) for ruta in (CARPETA_REFERENCIAS / "ejemplo").rglob("*.md") if ruta.name != "contratos.md"]
         for texto in (*otros, contratos[:contratos.index("## Listas")]):
             self.assertNotRegex(texto, r"\b(?:20|50) (?:en 50|recordatorios|más recientes|elementos)|hasta (?:20|50)\b")
+
+    def test_lo_que_se_mide_tiene_donde_guardarse_y_cuando_borrarse(self):
+        modelo, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("modelo-de-datos.md", "rfc.md"))
+        pago = leer_ejemplo_arquitectura("funcionalidades/F-005-registrar-pago/ficha.md")
+        conservacion, medicion = seccion(modelo, "Datos sensibles y conservación"), seccion(rfc, "Medición")
+        self.assertIn("| pagado_el |", modelo)
+        self.assertIn("    date pagado_el\n", modelo)
+        self.assertIn("día del pago", conservacion)
+        self.assertIn("se borra con él", seccion(rfc, "Supuestos"))
+        for texto in (medicion, seccion(pago, "Datos")):
+            self.assertIn("`pagado_el`", texto)
+        self.assertIn("Al borrar a su cliente", seccion(pago, "Vencimientos"))
+        self.assertIn("antes de `vence_el`", medicion)
+
+    def test_los_ataques_desde_otra_web_siguen_la_regla_general(self):
+        ataques = [
+            linea for ruta in RUTA_FICHAS.glob("*/ficha.md") for linea in leer(ruta).split("\n")
+            if linea.startswith("| Otra web hace")
+        ]
+        self.assertEqual(len(ataques), 3)
+        for ataque in ataques:
+            with self.subTest(ataque=ataque):
+                self.assertIn("comprueba que la petición viene de la propia web", ataque)
+                self.assertIn("[seguridad](../../seguridad.md#controles)", ataque)
+
+    def test_los_valores_que_la_persona_nota_estan_en_los_supuestos(self):
+        supuestos = seccion(leer_ejemplo_arquitectura("rfc.md"), "Supuestos")
+        controles = seccion(leer_ejemplo_arquitectura("seguridad.md"), "Controles")
+        for valor in ("7 días sin uso", "10 ingresos fallidos en 15 minutos", "120 peticiones por minuto"):
+            with self.subTest(valor=valor):
+                self.assertIn(valor, controles)
+                self.assertIn(valor, supuestos)
+
+    def test_el_aviso_que_promete_seguridad_esta_en_observabilidad(self):
+        self.assertIn("se avisa si se disparan", leer_ejemplo_arquitectura("seguridad.md"))
+        observabilidad = seccion(leer_ejemplo_arquitectura("rfc.md"), "Observabilidad")
+        self.assertIn("ingresos fallidos", observabilidad)
+        self.assertIn("límites superados", observabilidad)
 
     def test_los_fallos_delicados_los_respondio_la_usuaria(self):
         respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")

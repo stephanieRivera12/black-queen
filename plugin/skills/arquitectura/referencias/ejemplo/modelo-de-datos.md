@@ -41,7 +41,7 @@ Un aviso de pago para un cliente en una fecha.
 | estado | programado, enviando, enviado, fallido o cancelado |
 | enviando_desde | Cuándo pasó a enviando. Sirve para saber si el envío quedó abandonado |
 | intentos | Envíos probados; como máximo dos |
-| pagado | Lo marca el negocio |
+| pagado_el | Día en que el negocio lo marcó como pagado; vacío si no lo ha hecho |
 | pago_registrado | Sí si el negocio marcó un pago de ese cliente cuando este recordatorio ya existía. Ya no se vuelve a enviar |
 | mensaje_id | El que devuelve WhatsApp al enviar, para reconocer sus avisos |
 
@@ -75,7 +75,7 @@ erDiagram
     string estado
     datetime enviando_desde
     int intentos
-    boolean pagado
+    date pagado_el
     boolean pago_registrado
     string mensaje_id
   }
@@ -115,7 +115,7 @@ Reglas que siempre se cumplen:
 | Dato | Por qué es sensible | Cuánto se conserva |
 |---|---|---|
 | Nombre y teléfono del cliente | Identifican a una persona | Hasta que pida el borrado; se borra en 30 días como máximo |
-| Montos y fechas | Revelan una deuda | Lo mismo que el cliente |
+| Montos, fechas y día del pago | Revelan una deuda | Lo mismo que el cliente |
 | Correo y huella de la contraseña | Dan acceso a la cuenta | Mientras el negocio use el producto |
 
 Borrar un cliente borra sus recordatorios. Las copias de seguridad caducan antes de 30 días.

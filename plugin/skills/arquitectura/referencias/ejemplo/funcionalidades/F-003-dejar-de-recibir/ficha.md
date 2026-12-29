@@ -112,7 +112,7 @@ No aplica: la baja y el borrado se hacen en el momento. Las copias de seguridad 
 | El negocio reactiva a quien se dio de baja | La web no ofrece esa acción y el servidor no la admite |
 | Las respuestas del cliente guardan datos de más | El texto no se guarda |
 | Borrar clientes de otro negocio probando identificadores | Se busca dentro del negocio de la sesión y se responde 404 |
-| Otra web hace borrar con la sesión abierta | La cookie de sesión no viaja desde otros sitios, según [seguridad](../../seguridad.md) |
+| Otra web hace borrar con la sesión abierta | El servidor comprueba que la petición viene de la propia web, según [seguridad](../../seguridad.md#controles) |
 
 ## Diagramas
 

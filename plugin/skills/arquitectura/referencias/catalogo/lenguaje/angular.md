@@ -20,7 +20,7 @@ Framework completo para aplicaciones web grandes: trae rutas, formularios y una 
 ## Qué cuesta
 - Aprender sus piezas: componentes, señales, plantillas, inyección de dependencias y formularios.
 - Por defecto la página se arma en el navegador, y así aparece peor en buscadores.
-- Armarla en el servidor lo mejora, pero deja un programa de Node encendido.
+- Armarla en el servidor lo mejora, pero necesita dónde correr: un programa de Node u otra plataforma compatible.
 
 ## Hasta dónde escala y qué se cambia después
 - Cada ruta elige si se arma en el navegador, en el servidor o antes de publicar.

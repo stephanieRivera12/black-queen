@@ -24,7 +24,7 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
   - **Varias copias:** qué comparten dos copias encendidas a la vez. La sesión, los límites, los archivos subidos y lo pendiente nunca viven en la memoria o el disco de una sola, y dos copias no hacen el mismo trabajo dos veces.
 - `Rendimiento y disponibilidad`: cada `NFR-` del PRD, con cómo se cumple y cómo se mide, con número.
 - `Medición` va después de `Observabilidad`, con la tabla `KPI | Dónde se mide | Qué se registra o por qué`. Cada `KPI-` del PRD tiene una fila; sin ninguno, `No aplica: <razón>`:
-  - `producto`: qué dato se guarda, en qué momento, y cómo sale de ahí el número. Con lo mínimo y sin datos personales que no hagan falta.
+  - `producto`: qué dato se guarda, en qué campo del modelo de datos, en qué momento, y cómo sale de ahí el número. Con lo mínimo y sin datos personales que no hagan falta.
   - `fuera`: por qué el producto no puede saberlo y con qué lo mide el PRD.
 - `Cimientos`: di cómo se cumple cada uno en este producto. Si la frase sirve para cualquier otro, no responde.
 - `Cómo crece`: lo primero que se quedaría corto, la medida que lo avisa y el paso siguiente. Siempre hay al menos una fila.

@@ -47,9 +47,9 @@ El negocio marca un recordatorio como pagado. Los avisos que faltaban a ese clie
 | Entidad | Qué hace con ella |
 |---|---|
 | Cliente | Lee de quién es el recordatorio |
-| Recordatorio | Marca pagado el elegido. Anota el pago registrado en los del cliente que ya existen. Cancela los programados |
+| Recordatorio | Marca pagado el elegido, con el día en `pagado_el`. Anota el pago registrado en los del cliente que ya existen. Cancela los programados |
 
-El día de la marca se registra para medir, como dice el [RFC](../../rfc.md#medición).
+Ese día también sirve para medir, como dice el [RFC](../../rfc.md#medición). Pulsar otra vez no lo cambia.
 
 ## Contratos
 
@@ -83,14 +83,16 @@ No aplica: solo cambia filas de la lista, que es de la ficha de ver el estado.
 
 ## Vencimientos
 
-No aplica: un pago marcado no caduca.
+| Qué vence | Cuándo | Qué pasa |
+|---|---|---|
+| El día del pago | Al borrar a su cliente | Se borra con el recordatorio y deja de contar en lo que se mide |
 
 ## Seguridad propia
 
 | Abuso | Control |
 |---|---|
 | Cancelar los avisos de otro negocio probando identificadores | Se busca dentro del negocio de la sesión y se responde 404 |
-| Otra web hace marcar el pago con la sesión abierta | La sesión usa una cookie que no viaja desde otros sitios |
+| Otra web hace marcar el pago con la sesión abierta | El servidor comprueba que la petición viene de la propia web, según [seguridad](../../seguridad.md#controles) |
 
 ## Diagramas
 
