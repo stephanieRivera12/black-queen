@@ -7,27 +7,25 @@ from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQR_01, AQR_02, AQR_03, AQR_04, ARREGLO_ARCHIVO_VACIO, ARREGLO_ESTADO_APROBACION, ARREGLO_RFC_FECHA,
-    ARREGLO_SIN_TABLA, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TIPO_RESTRICCION,
-    CIMIENTOS, COLUMNA_COMO_SE_CUMPLE, COLUMNA_DECISION, COLUMNA_PARTE, COLUMNA_TIPO, COLUMNAS_CIMIENTOS,
-    COLUMNAS_CONSTRUIDO, COLUMNAS_RESTRICCIONES, ESTADOS_APROBACION, MOTIVO_ARCHIVO_VACIO, MOTIVO_RFC_CAMPO,
-    MOTIVO_SIN_TABLA_EN_SECCION, MOTIVO_TABLA_SIN_FILAS,
-    MOTIVO_TIPO_RESTRICCION, PATRON_CITA_ADR, PATRON_ENLACE_A_ADR, PATRON_ENLACE_AL_RFC, PATRON_ID_COMO_PALABRA,
-    PATRON_NO_APLICA_CON_RAZON, PATRON_SIN_RESPUESTA, PREFIJO_RESTRICCION, PREFIJOS_EN_RFC, SECCION_CIMIENTOS,
-    SECCION_CONSTRUIDO, SECCION_ENTIDADES,
-    SECCION_RESTRICCIONES, SECCIONES_MODELO, SECCIONES_README, SECCIONES_RFC, SEPARADOR_COLUMNAS, SEPARADOR_ESTADOS,
-    TABLAS_README, TABLAS_RFC, TIPOS_RESTRICCION,
+    ARREGLO_SIN_TABLA, ARREGLO_TABLA_SIN_FILAS, ARREGLO_TIPO_RESTRICCION, CIMIENTOS, COLUMNAS_CIMIENTOS,
+    COLUMNAS_CONSTRUIDO, COLUMNAS_RESTRICCIONES, COLUMNA_COMO_SE_CUMPLE, COLUMNA_DECISION, COLUMNA_PARTE,
+    COLUMNA_TIPO, ESTADOS_APROBACION, MOTIVO_ARCHIVO_VACIO, MOTIVO_RFC_CAMPO, MOTIVO_SIN_TABLA_EN_SECCION,
+    MOTIVO_TABLA_SIN_FILAS, MOTIVO_TIPO_RESTRICCION, PATRON_CITA_ADR, PATRON_ENLACE_AL_RFC, PATRON_ENLACE_A_ADR,
+    PATRON_ID_COMO_PALABRA, PATRON_NO_APLICA_CON_RAZON, PATRON_SIN_RESPUESTA, PREFIJOS_EN_RFC, PREFIJO_RESTRICCION,
+    SECCIONES_MODELO, SECCIONES_README, SECCIONES_RFC, SECCION_CIMIENTOS, SECCION_CONSTRUIDO, SECCION_ENTIDADES,
+    SECCION_RESTRICCIONES, SEPARADOR_COLUMNAS, SEPARADOR_ESTADOS, TABLAS_README, TABLAS_RFC, TIPOS_RESTRICCION,
 )
 from arquitectura_validador.dominio.errores import ErrorArq, Hallazgo, error_arq
 from arquitectura_validador.dominio.lectura import (
     linea_de_campo, secciones_incompletas, seccion_de, sin_enfasis, tabla_de, tiene_contenido,
 )
+from arquitectura_validador.dominio.prd import ids_del_prd
 from arquitectura_validador.dominio.tipos import DocumentoArq, IdPieza, NombreEntidad
 from prd_validador.constantes import (
     CADENA_VACIA, CAMPO_ESTADO, CAMPO_FECHA, COLUMNA_ID, LINEA_INICIAL, SEPARADOR_LINEAS,
 )
 from prd_validador.dominio.markdown import es_fecha_valida, subsecciones
-from prd_validador.dominio.reglas.ids import ids_definidos
-from prd_validador.dominio.tipos import Documento, IdPrd
+from prd_validador.dominio.tipos import Documento
 
 
 @dataclass(frozen=True)
@@ -72,7 +70,7 @@ def _dice_no_aplica(documento: DocumentoArq, titulo: str) -> bool:
 
 def _tablas_del_rfc(rfc: DocumentoArq, prd: Optional[Documento]) -> Tuple[Tuple[str, Tuple[str, ...]], ...]:
     """Sin ningún RES- en el PRD, Restricciones puede decir "No aplica" en lugar de su tabla."""
-    sin_restricciones = not _exigidos(prd, (PREFIJO_RESTRICCION,)) and _dice_no_aplica(rfc, SECCION_RESTRICCIONES)
+    sin_restricciones = not ids_del_prd(prd, (PREFIJO_RESTRICCION,)) and _dice_no_aplica(rfc, SECCION_RESTRICCIONES)
     exentas = (SECCION_RESTRICCIONES,) if sin_restricciones else ()
     return tuple((titulo, columnas) for titulo, columnas in TABLAS_RFC if titulo not in exentas)
 
@@ -147,16 +145,9 @@ def _requisitos_sin_nombrar(rfc: DocumentoArq, prd: Optional[Documento]) -> Iter
     texto = sin_enfasis(SEPARADOR_LINEAS.join(linea.texto for linea in rfc.visibles))
     return (
         error_arq(rfc.ruta, AQR_02, LINEA_INICIAL, id=identificador)
-        for identificador in _exigidos(prd, PREFIJOS_EN_RFC)
+        for identificador in ids_del_prd(prd, PREFIJOS_EN_RFC)
         if not re.search(PATRON_ID_COMO_PALABRA.format(id=identificador), texto)
     )
-
-
-def _exigidos(prd: Optional[Documento], prefijos: Tuple[str, ...]) -> Sequence[str]:
-    """Los ids del PRD con esos prefijos, ordenados."""
-    definidos = ids_definidos(prd) if prd else ()
-    ids = ((identificador, IdPrd.desde_texto(identificador)) for identificador in definidos)
-    return sorted(identificador for identificador, leido in ids if leido and leido.prefijo in prefijos)
 
 
 def _cimientos_sin_respuesta(rfc: DocumentoArq) -> Iterator[ErrorArq]:

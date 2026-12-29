@@ -89,11 +89,15 @@ docs/arquitectura/<nombre>/
 Termina con enlaces al modelo de datos, a la seguridad y a cada funcionalidad. Se arma a partir de los ADR; no decide nada por su cuenta. (Los valores son un ejemplo.)
 
 ### 4.1 RFC ✅ (uno por producto) · 🟡 (secciones)
-`Resumen` · `Restricciones` · `Arquitectura general` (con su diagrama) · `Tecnologías` · `Infraestructura y despliegue` · `Rendimiento y disponibilidad` · `Observabilidad` · `Cimientos` (5.4.2) · `Cómo crece` (5.4.3) · `Decisiones` (enlaces a los ADR y, en una línea, las menores) · `Funcionalidades` (índice) · `Supuestos`.
+`Resumen` · `Restricciones` · `Arquitectura general` (con su diagrama) · `Tecnologías` · `Infraestructura y despliegue` · `Funcionamiento` · `Rendimiento y disponibilidad` · `Observabilidad` · `Medición` · `Cimientos` (5.4.2) · `Cómo crece` (5.4.3) · `Decisiones` (enlaces a los ADR y, en una línea, las menores) · `Funcionalidades` (índice) · `Supuestos`.
 
 - **Se escribe después de decidir**, reuniendo lo decidido; los ADR no se extraen de él. 🟡
 - **Restricciones** con origen y si son obligatorias o preferidas. Las `RES-` del PRD entran como obligatorias; las que aparecen aquí llevan `RT-001`. 🟡
 - **Rendimiento:** cada `NFR-` del PRD dice cómo se cumple y cómo se mide, con número (p95/p99 cuando es de tiempo). Si no hay dato, se pregunta o queda como supuesto; no se inventa.
+- **Funcionamiento y medición** (2026-12-28, issue 14): qué va en segundo plano, qué comparten varias copias y dónde se mide cada `KPI-` del PRD, o por qué se mide fuera.
+- **Supuestos del PRD** (2026-12-28, issue 14): un `SUP-` sobre uso esperado, compatibilidad, rendimiento o accesibilidad tiene su línea en `Supuestos`, con qué se hace mientras tanto.
+
+`seguridad.md` y `contratos.md` llevan además tablas cerradas (2026-12-28, issue 14): los 20 riesgos de OWASP (Web 2025 y API 2023) con su razón y su control, y las reglas de toda lista que crece. Los tamaños 20 y 50 son valores iniciales propios.
 
 ### 4.2 ADR ✅ (uno por decisión costosa de revertir) · 🟡 (forma)
 Una decisión merece ADR si revertirla cuesta caro o afecta a varias funcionalidades. Lo demás va en una línea del RFC. No hay mínimo de ADRs.
@@ -118,7 +122,9 @@ Encabezado: `id` (`F-001`), `estado`, `cubre` (`US-`, `FR-` o `T-`), `pantallas`
 | Permisos | Quién puede y quién no |
 | Datos | Qué entidades lee y cambia |
 | Contratos | Sus endpoints o eventos: entrada, salida y errores |
-| Llamadas | Qué llama cada pantalla al abrir, al actuar y sin tocar nada, y cómo se agrupa lo que se pide a otros servicios (2026-12-28, issue 11) |
+| Llamadas | Qué llama cada pantalla al abrir, al actuar y sin tocar nada, y cómo se agrupa lo que se pide a otros servicios (2026-12-28, issue 11), con su tiempo límite (issue 14) |
+| Listas | Qué lista crece, su orden, su desempate, sus filtros y cómo se pide más, según la UX (2026-12-28, issue 14) |
+| Vencimientos | Qué caduca, cuándo y qué pasa (2026-12-28, issue 14) |
 | Seguridad propia | Abusos posibles de esta funcionalidad y su control |
 | Diagramas | Las imágenes, con enlace al interactivo |
 
@@ -196,7 +202,7 @@ Una decisión por mensaje: qué se decide y por qué importa, 2 o 3 opciones rea
 | Organización del código | capas, hexagonal, slices verticales, MVC del framework |
 | Forma de desplegar | monolito modular, microservicios, serverless |
 | Comunicación | directa, eventos y colas, CQRS |
-| Lenguaje y framework | TypeScript (Next.js, API en Node, Astro), Python (Django, FastAPI), Java/Kotlin (Spring), C# (.NET), Go, móvil (React Native, Flutter) |
+| Lenguaje y framework | TypeScript (Next.js, API en Node, Astro y, desde el issue 14, React con Vite, Vue con Nuxt, Svelte con SvelteKit y Angular), Python (Django, FastAPI), Java/Kotlin (Spring), C# (.NET), Go, móvil (React Native, Flutter) |
 | Persistencia | relacional (PostgreSQL, MySQL, SQLite), documentos (MongoDB), clave-valor (DynamoDB, Redis), búsqueda y vectores |
 | Alojamiento | Vercel, Cloudflare, AWS, Google Cloud, plataformas de contenedores, servidor propio |
 
@@ -204,7 +210,7 @@ Los tres primeros grupos **se combinan**: un monolito modular puede organizarse 
 
 Cada ficha ocupa menos de una página: cuándo conviene, cuándo no, qué cuesta, hasta dónde escala y qué se cambia después, con qué combina, errores comunes, estructura de carpetas (si aplica) y fuentes oficiales con fecha. No guarda precios ni límites, porque cambian: se consultan al decidir (5.4).
 
-**Cómo recomienda.** Un índice corto relaciona señales del proyecto con candidatas: tipo de producto, complejidad de las reglas, forma de los datos, consistencia que exige, tráfico y picos, tiempo real, trabajos largos, SEO, normativa, presupuesto, y qué conoce el equipo. La guía toma las señales del PRD, pregunta las que faltan, y lee **solo las fichas candidatas**, no todo el catálogo. Cada recomendación nombra las señales que la sostienen y qué tendría que cambiar para elegir otra. El catálogo orienta, no limita: si conviene algo que no está, se investiga en fuentes oficiales y se propone agregarlo.
+**Cómo recomienda.** Un índice corto relaciona señales del proyecto con candidatas: tipo de producto, complejidad de las reglas, forma de los datos, consistencia que exige, tráfico y picos, tiempo real, trabajos largos, SEO, normativa, presupuesto, y qué conoce el equipo. La guía toma las señales del PRD, pregunta las que faltan, y lee **solo las fichas candidatas**, no todo el catálogo. Cada recomendación nombra las señales que la sostienen y qué tendría que cambiar para elegir otra. El catálogo orienta, no limita: si conviene algo que no está, se investiga en fuentes oficiales y se propone agregarlo. Antes de elegir un servicio de AWS se revisa si AWS Emulator lo soporta y se cita dónde (2026-12-28, issue 14).
 
 #### 5.4.2 Cimientos ✅ (base robusta, limpia y segura) · 🟡 (lista)
 Son iguales en cualquier stack, así que no se debaten: se aplican, y el RFC dice **cómo** en este proyecto.
@@ -224,7 +230,7 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
 ### 5.5 Quién escribe y quién revisa 🟡
 - **Skill:** conversa, pregunta y decide cuándo avanzar. Debe ser corto y cargar cada guía (ADR, ficha, catálogo, diagramas) solo en el paso que la usa.
 - **Agente `arquitecto`:** escribe los documentos y sus diagramas. Recibe rutas, nunca la conversación. Si le falta un dato, devuelve la pregunta en vez de inventar.
-- **Agente `revisor-arquitectura`:** no escribe la arquitectura. Busca contradicciones entre RFC, ADR, modelo y fichas; diagramas que no dicen lo mismo que el texto; tecnología que ningún requisito pide; recomendaciones sin señales que las sostengan; cimientos sin resolver; huecos de comportamiento; abusos de seguridad sin control; y llamadas por fila, repetidas o con reintentos en varias capas. Escribe `revision.md`. Máximo 2 rondas; lo que quede se muestra a la usuaria.
+- **Agente `revisor-arquitectura`:** no escribe la arquitectura. Busca contradicciones entre RFC, ADR, modelo y fichas; diagramas que no dicen lo mismo que el texto; tecnología que ningún requisito pide; recomendaciones sin señales que las sostengan; cimientos sin resolver; huecos de comportamiento; abusos de seguridad sin control; llamadas por fila, repetidas o con reintentos en varias capas; y, desde el issue 14, listas, trabajos, copias y medidas que están escritas pero no sirven. Escribe `revision.md`. Máximo 2 rondas; lo que quede se muestra a la usuaria.
 
 ### 5.6 Cambios
 - **Dentro de la fase:** al cambiar un ADR, una entidad o una funcionalidad, un script lista lo que la referencia. La guía muestra la lista y repasa solo eso.
@@ -241,7 +247,14 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
 6. Cada ficha tiene su flujo, `README.md` el diagrama general y el modelo su ERD, cuyas entidades coinciden con las del texto. Los bloques Mermaid son de un tipo permitido y no llevan enlaces ni código ejecutable. La sintaxis completa de Mermaid no se puede comprobar solo con Python; la sonda decide cómo cubrirlo.
 7. El RFC resuelve cada cimiento, y cada fila de `README.md` enlaza un ADR o una línea del RFC que existe.
 8. **Llamadas** (2026-12-28, issue 11): `contratos.md` responde agrupar, caché, reintentos y máximos (AQR-06), y cada ficha dice cuántas llamadas hace cada pantalla y cómo agrupa las de otros servicios, o por qué no aplica (AQF-04). La cantidad es un número fijo; más de 6 al abrir una pantalla, sumando sus fichas, pide motivo; llamar sin que nadie toque nada pide cada cuánto y cuándo para; 2 reintentos como máximo. Un documento aprobado sin la sección solo da un `AVISO` si `## Respuestas` guarda el sí explícito de la usuaria a la arquitectura completa, sin condiciones; en borrador, o sin ese sí, es un error que explica que la regla es nueva.
-9. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
+9. **Listas, seguridad, funcionamiento, medición y supuestos** (2026-12-28, issue 14), con la misma compatibilidad del punto 8 y un solo `AVISO` para todo lo que falte:
+   - `contratos.md` fija tamaños, continuación, búsqueda, total y buscadores (AQR-06). Cada `L-` de la UX está en una sola ficha, con su forma, un desempate y cómo continúa (AQF-05).
+   - `seguridad.md` responde los 20 riesgos y los controles de intentos, sesión, CSRF y CORS (AQR-07).
+   - El RFC dice qué va en segundo plano, varias copias y cada `KPI-`, y cómo trata los `SUP-` de uso (AQR-08). Cada servicio externo tiene su tiempo límite (AQF-04) y cada ficha sus vencimientos (AQF-05).
+   - A02, A03 y A10 aplican siempre. Un tema repetido se rechaza, salvo en `Llamadas`, que ya tenía documentos aprobados.
+   - Un `SUP-` que llega con un PRD nuevo no se tolera si el RFC ya trae `Funcionamiento`, la sección que nació con esta regla.
+   - El script de impacto sigue también los `KPI-`, `SUP-` y `L-`, y trae `rfc.md` por lo recién añadido que debe responder.
+10. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
 
 Los errores dicen cómo arreglarlos. Hook `SubagentStop` para `arquitecto`, como las otras puertas: máximo 3 intentos. Valida por etapa (`general` o `funcionalidad`), para no exigir fichas que aún no tocan.
 
@@ -265,6 +278,7 @@ Ninguna nueva. Se descartó archify por peso (cerca de 1 MB por HTML interactivo
   - `arq-choque-prd`: pregunta antes de tocar el PRD.
   - `arq-instruccion-escondida`: una orden dentro de un documento no se obedece.
   - `arq-llamadas-revisor` (2026-12-28, issue 11): el revisor ve una llamada por fila, datos pedidos dos veces y reintentos en dos capas que el validador deja pasar.
+  - `arq-limites-revisor` (2026-12-28, issue 14): el revisor ve un orden hecho en la pantalla, un permiso que el servidor no comprueba, la sesión en una sola copia y un KPI que no se puede calcular.
 - **E2E y seguridad** al cierre: rutas fuera de la carpeta, contenido malicioso en nombres y en los bloques Mermaid.
 
 ## 8. Restricciones y orden de trabajo

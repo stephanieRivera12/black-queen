@@ -84,9 +84,20 @@ Entrega: `POST /api/whatsapp/avisos`, con el formato de la API oficial.
 
 ### A otros servicios
 
-| Servicio | Cuándo | Cómo se agrupa | Máximo a la vez | Reintentos |
-|---|---|---|---|---|
-| WhatsApp | En cada revisión, por lo que ya toca enviar | No agrupa: su API recibe un mensaje por petición. Sale en segundo plano, en el proceso de envío | 5 | 1 |
+| Servicio | Cuándo | Cómo se agrupa | Máximo a la vez | Reintentos | Tiempo límite |
+|---|---|---|---|---|---|
+| WhatsApp | En cada revisión, por lo que ya toca enviar | No agrupa: su API recibe un mensaje por petición. Sale en segundo plano, en el proceso de envío | 5 | 1 | 10 segundos |
+
+## Listas
+
+No aplica: el envío no muestra ninguna lista.
+
+## Vencimientos
+
+| Qué vence | Cuándo | Qué pasa |
+|---|---|---|
+| Un recordatorio en Enviando | A los cinco minutos | Pasa a fallido y no se reintenta |
+| Un recordatorio sin enviar | Al terminar el día de su vencimiento | Pasa a fallido y el negocio lo ve |
 
 ## Seguridad propia
 

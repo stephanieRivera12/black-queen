@@ -30,12 +30,15 @@ FRASES_POR_PASO = {
     ENTRADA: (
         "validar_prd.py", "validar_ux.py", "sin-interfaz", "version_prd", "T-001", "/black-queen:prd",
         "/black-queen:ux", "sin repetir", "[POR ACLARAR", "cambia F-003",
-        "la regla es nueva", "cuántas veces pide datos cada pantalla", "lo que ya decidiste no cambia",
+        "`La regla es nueva`", "cuánto se le pide al servidor", "lo que ya decidiste no cambia",
         "Si el error dice que su sí falta o no es claro",
         "haz otra vez la pregunta del paso 11",
     ),
     EXISTENTE: ("proyecto: existente", "## Detectado", "es un hecho, no una regla"),
-    RESTRICCIONES: ("## Restricciones", "RT-001", "obligatoria", "preferida"),
+    RESTRICCIONES: (
+        "Un `SUP-` del PRD sobre uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que falta",
+        "si aún no lo sabe, el supuesto se mantiene",
+        "## Restricciones", "RT-001", "obligatoria", "preferida"),
     MAPA: ("decisiones.md", "catalogo/indice.md", "lee solo las fichas candidatas"),
     DECISIONES: (
         "una decisión por mensaje", "decidio: Claude (delegado)", "una vez por sesión",
@@ -54,7 +57,8 @@ FRASES_POR_PASO = {
     REVISION: (
         "black-queen:revisor-arquitectura", "Máximo 2 rondas", "Decide la usuaria", "revision.md",
         "rutas absolutas", "validar_arquitectura.py", "como en el punto 4 del paso 6",
-        "Rondas hechas", "cómo terminó", "Un `AVISO` sobre `Llamadas` no se corrige",
+        "Rondas hechas", "cómo terminó", "Un `AVISO` no se corrige",
+        "salvo si nombra un `SUP-` recién añadido al PRD",
     ),
     CAMBIOS: (
         "ningún `estado: borrador` quedar en `rfc.md` ni en las fichas",
@@ -65,10 +69,11 @@ FRASES_POR_PASO = {
         "`revision.md` ya existe sin puntos abiertos", "los cambios del paso 9 no lo llevan",
         "--estricto", "skills/prd/SKILL.md", "con lo reabierto aún en `borrador`",
         "busca además su nombre con Grep en los documentos generales y en `adr/`",
+        "Un `NFR-`, `KPI-` o `SUP-` recién añadido trae `rfc.md`",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
                  "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL,
-                 "más de 6 llamadas al abrir o se actualizan solas", "sin `AVISO` en lo que vas a aprobar",
+                 "más de 6 llamadas al abrir o se actualizan solas", "los `KPI-` que el producto no medirá", "sin `AVISO` en lo que vas a aprobar",
                  "con esa pregunta tal cual y sus palabras",
                  "Si más tarde cambia de opinión, guárdalo como otra respuesta a esa misma pregunta, al final",
                  "con Grep que ni `rfc.md` ni ninguna `ficha.md` siga en `estado: borrador`"),

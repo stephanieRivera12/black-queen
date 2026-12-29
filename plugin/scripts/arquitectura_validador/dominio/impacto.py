@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import FrozenSet, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
-    ARCHIVO_FICHA, ARCHIVOS_DE_BITACORA, CAMPO_ENTIDADES, CARPETA_ADR, CARPETA_FICHAS, PATRON_CITA,
+    ARCHIVOS_DE_BITACORA, ARCHIVO_FICHA, CAMPO_ENTIDADES, CARPETA_ADR, CARPETA_FICHAS, PATRON_CITA_AMPLIA,
     PATRON_VERSION_PRD,
 )
 from arquitectura_validador.dominio.citas import citas
@@ -27,7 +27,7 @@ _, _, _, _, _COLUMNA_IDS, _, _ = COLUMNAS_HISTORIAL
 def afectados(objetivo: str, documentos: Sequence[DocumentoArq]) -> Tuple[Path, ...]:
     """Para un ID, quienes lo citan o enlazan; para una entidad, las fichas que la nombran."""
     buscado = _compuesto(objetivo)
-    usa = _que_usan_el_id if re.fullmatch(PATRON_CITA, buscado) else _que_nombran_la_entidad
+    usa = _que_usan_el_id if re.fullmatch(PATRON_CITA_AMPLIA, buscado) else _que_nombran_la_entidad
     propios = (d for d in documentos if d.ruta.as_posix() not in ARCHIVOS_DE_BITACORA)
     return tuple(sorted(usa(IdPieza(buscado), tuple(propios)), key=Path.as_posix))
 
@@ -38,7 +38,7 @@ def ids_cambiados(prd: Documento, desde: int) -> FrozenSet[IdPieza]:
         IdPieza(identificador)
         for fila in filas_del_historial(prd)
         if _es_posterior(fila, desde)
-        for identificador in re.findall(PATRON_CITA, fila.celdas.get(_COLUMNA_IDS, CADENA_VACIA))
+        for identificador in re.findall(PATRON_CITA_AMPLIA, fila.celdas.get(_COLUMNA_IDS, CADENA_VACIA))
     )
 
 
@@ -73,7 +73,7 @@ def _es_ficha(documento: DocumentoArq) -> bool:
 
 
 def _cita(documento: DocumentoArq, identificador: IdPieza) -> bool:
-    return any(citado == identificador for citado, _ in citas(documento))
+    return any(citado == identificador for citado, _ in citas(documento, PATRON_CITA_AMPLIA))
 
 
 def _como_se_enlaza(pieza: DocumentoArq) -> Tuple[Path, ...]:

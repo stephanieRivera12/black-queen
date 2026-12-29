@@ -14,6 +14,16 @@ Usa `catalogo/indice.md` para pasar de las señales del producto a las opciones.
 
 Un precio, un límite o una versión se consulta en la fuente oficial en ese momento y se escribe con enlace y fecha. Sin fuente, di que no lo sabes.
 
+## Un servicio de AWS
+
+El producto se construye y se prueba en el computador, sin una cuenta. Por eso, antes de recomendar un servicio de AWS revisa si AWS Emulator, su emulador oficial, lo soporta:
+
+1. Anota qué operaciones usará el producto, no solo el nombre del servicio.
+2. Búscalas en el [registro de pruebas](https://github.com/aws/aws-emulator-evaluation-suite) y mira el puntaje del servicio en las [versiones publicadas](https://github.com/aws/aws-emulator/releases). El procedimiento está en la [guía oficial](https://docs.aws.amazon.com/emulator/latest/userguide/check-project.html).
+3. Escribe el resultado junto a la decisión, con enlace y fecha: `AWS Emulator: soportado`, `soportado en parte: <qué falta>` o `no soportado`. Que una prueba aparezca no basta: AWS publica también las pruebas que el emulador todavía no pasa. El puntaje es por servicio ("40 de 50"), no por operación. Es `soportado` solo si pasan las de esas operaciones. Si no lo sabes, `soportado en parte` o `sin confirmar`, nunca un sí.
+
+Si algo falta, díselo a la usuaria entre lo que se pierde: esa parte solo se prueba en una cuenta, que puede costar. Soportado no quiere decir igual: el emulador no comprueba permisos ni sirve para medir carga, y eso se prueba en AWS.
+
 ## El mensaje
 
 Una decisión por mensaje, para alguien que no tiene que conocer la tecnología: cada nombre técnico va con lo que hace.

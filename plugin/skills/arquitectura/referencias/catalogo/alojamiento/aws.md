@@ -1,7 +1,7 @@
 ---
 nombre: AWS
 grupo: alojamiento
-revisado: 2026-12-23
+revisado: 2026-12-28
 ---
 
 ## En una frase
@@ -32,9 +32,12 @@ Nube amplia: funciones (Lambda), contenedores (ECS con Fargate), servidores (EC2
 ## Errores comunes
 - Dar permisos amplios para que funcione.
 - No poner alertas de gasto ni de errores.
+- Elegir un servicio sin revisar antes si AWS Emulator lo soporta: no se podría probar en el computador. Los pasos están en `guia-decisiones.md`.
 - Elegir muchos servicios para un producto pequeño.
 
 ## Fuentes
 - AWS, What is AWS Lambda?: https://docs.aws.amazon.com/lambda/latest/dg/welcome.html (consultado el 2026-12-23)
 - AWS, Overview of AWS, Compute services: https://docs.aws.amazon.com/whitepapers/latest/aws-overview/compute-services.html (consultado el 2026-12-23)
 - AWS, Shared Responsibility Model: https://aws.amazon.com/compliance/shared-responsibility-model/ (consultado el 2026-12-23)
+- AWS, What is AWS Emulator?: https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html (consultado el 2026-12-28)
+- AWS, Emulator fidelity: https://docs.aws.amazon.com/emulator/latest/userguide/fidelity.html (consultado el 2026-12-28)

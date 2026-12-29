@@ -211,10 +211,11 @@ SECCION_CIMIENTOS = "Cimientos"
 SECCION_CRECE = "Cómo crece"
 SECCION_ENTIDADES = "Entidades"
 SECCIONES_README = ("Qué es", SECCION_CONSTRUIDO, "Dónde seguir")
+SECCION_SUPUESTOS = "Supuestos"
 SECCIONES_RFC = (
     "Resumen", SECCION_RESTRICCIONES, "Arquitectura general", "Tecnologías", "Infraestructura y despliegue",
     "Rendimiento y disponibilidad", "Observabilidad", SECCION_CIMIENTOS, SECCION_CRECE, "Decisiones",
-    "Funcionalidades", "Supuestos",
+    "Funcionalidades", SECCION_SUPUESTOS,
 )
 SECCIONES_MODELO = (SECCION_ENTIDADES, "Relaciones", "Datos sensibles y conservación")
 COLUMNA_PARTE = "Parte"
@@ -324,7 +325,10 @@ ARREGLO_CITA_SIN_VIGENTE = "Arregla la cadena de reemplazos y cita el ADR vigent
 
 # Lo que hay en una URL es de otro sitio, no de esta carpeta.
 PATRON_URL = r"(?i)https?://[^\s)<>\]|\"'`]+"
-PATRON_CITA = _FORMA_DE_CITA.format(prefijos="ADR|F|US|FR|NFR|RES|T")
+_PREFIJOS_DE_CITA = "ADR|F|US|FR|NFR|RES|T"
+PATRON_CITA = _FORMA_DE_CITA.format(prefijos=_PREFIJOS_DE_CITA)
+# Para saber a quién afecta un cambio cuentan más ids. No se exige que existan: antes no se miraban.
+PATRON_CITA_AMPLIA = _FORMA_DE_CITA.format(prefijos=f"{_PREFIJOS_DE_CITA}|KPI|SUP|L")
 
 # --- Carpeta, entradas y puerta -----------------------------------------------------------------
 
@@ -381,7 +385,7 @@ AYUDA_ESTRICTO = "Exige además lo necesario para aprobar"
 
 OPCION_DESDE_VERSION = "--desde-version"
 ARGUMENTO_OBJETIVO = "objetivo"
-AYUDA_OBJETIVO = "Un ID (ADR-001, F-001, FR-001) o el nombre de una entidad"
+AYUDA_OBJETIVO = "Un ID (ADR-001, F-001, FR-001, KPI-001, SUP-001, L-001) o el nombre de una entidad"
 AYUDA_DESDE_VERSION = "Lo afectado por los cambios del PRD posteriores a esa versión"
 MENSAJE_NADA_LO_USA = "Nada más lo usa"
 MENSAJE_OBJETIVO_INEXISTENTE = "\"{objetivo}\" no existe en esta arquitectura"
@@ -401,7 +405,10 @@ COLUMNA_DETALLE = "Detalle"
 COLUMNAS_PANTALLAS = (COLUMNA_PANTALLA, COLUMNA_MOMENTO, COLUMNA_LLAMADAS, COLUMNA_CUALES, COLUMNA_DETALLE)
 COLUMNA_A_LA_VEZ = "Máximo a la vez"
 COLUMNA_REINTENTOS = "Reintentos"
-COLUMNAS_SERVICIOS = ("Servicio", "Cuándo", "Cómo se agrupa", COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS)
+COLUMNA_TIEMPO_LIMITE = "Tiempo límite"
+# Las que había antes de pedir el tiempo límite: siguen valiendo en una ficha ya aprobada.
+COLUMNAS_SERVICIOS_ANTERIORES = ("Servicio", "Cuándo", "Cómo se agrupa", COLUMNA_A_LA_VEZ, COLUMNA_REINTENTOS)
+COLUMNAS_SERVICIOS = (*COLUMNAS_SERVICIOS_ANTERIORES, COLUMNA_TIEMPO_LIMITE)
 COLUMNA_TEMA = "Tema"
 COLUMNA_REGLA = "Regla"
 COLUMNAS_REGLAS = (COLUMNA_TEMA, COLUMNA_REGLA)
@@ -449,10 +456,10 @@ PATRON_SIN_DECIDIR = f"(?i)^\\(?(?:{'|'.join(_FORMULAS_ABIERTAS)}|(?:{'|'.join(_
 PATRON_RAZON_NO_APLICA = r"(?i)^no aplica\s*:(.*)$"
 PATRON_MOTIVO = r"(?i)(?<!\w)motivo\s*:([^.;]*)"
 PATRON_PARADA = r"(?i)(?<!\w)para\s*:([^.;]*)"
-PATRON_INTERVALO = (
-    r"(?i)(?<!\w)cada\s*:\s*(?!0+(?:[.,]0+)?(?![\d.,]))[0-9]{1,6}(?:[.,][0-9]{1,3})?\s*"
-    r"(?:s|seg|segundos?|min|minutos?|h|horas?|d[ií]as?)(?!\w)"
-)
+_CANTIDAD_POSITIVA = r"(?!0+(?:[.,]0+)?(?![\d.,]))[0-9]{1,6}(?:[.,][0-9]{1,3})?\s*"
+_UNIDADES = r"s|seg|segundos?|min|minutos?|h|horas?|d[ií]as?"
+PATRON_INTERVALO = rf"(?i)(?<!\w)cada\s*:\s*{_CANTIDAD_POSITIVA}(?:{_UNIDADES})(?!\w)"
+PATRON_DURACION = rf"(?i){_CANTIDAD_POSITIVA}(?:ms|milisegundos?|{_UNIDADES})\.?"
 
 # Su sí a la arquitectura completa, en `## Respuestas`: una viñeta, una fila o un párrafo que empieza por la pregunta.
 PATRON_ENTRE_APUNTES = r"\n(?=(?:[-*+]|\d{1,9}[.)])\s|[|#])|(?<=\n)\n(?=\S)"
@@ -482,25 +489,28 @@ PATRON_SI = (
 
 DECIDE_ARQUITECTO = "lo decide el arquitecto"
 REINTENTO_DELICADO = "si se repite un cobro, un envío o un borrado, se le pregunta a la usuaria"
-MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"Llamadas\""
+MOTIVO_COMENTARIO_ABIERTO = "Un comentario <!-- sin cerrar oculta la sección \"{seccion}\""
 ARREGLO_COMENTARIO_ABIERTO = "Ciérralo con --> o quítalo"
 REGLA_NUEVA = "La regla es nueva. "
-ARREGLO_SIN_LLAMADAS = (
-    REGLA_NUEVA + "Añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+ARREGLO_SIN_SECCION_NUEVA = (
+    REGLA_NUEVA + "Añade \"## {pedido}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
     + " con el PRD, la UX y los Contratos"
 )
-ARREGLO_APROBADO_SIN_SU_SI = (
+_SIN_SU_SI = (
     REGLA_NUEVA + "Si la usuaria ya aprobó la arquitectura completa, esa respuesta en \"## Respuestas\" de entrada.md "
     "falta o no es un sí claro: pregúntaselo a ella y no escribas un sí que no dio. Si no la aprobó, "
-    "añade \"## Llamadas\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
 )
-MOTIVO_SIN_PARTE = "En Llamadas falta \"### {parte}\""
-MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no dice sus llamadas ni por qué no aplica"
+ARREGLO_APROBADO_SIN_SU_SI = (
+    _SIN_SU_SI + "añade \"## {pedido}\" como dice la guía de documentos; " + DECIDE_ARQUITECTO
+)
+MOTIVO_SIN_PARTE = "En {seccion} falta \"### {parte}\""
+MOTIVO_PARTE_SIN_DECIDIR = "\"{parte}\" no trae su tabla ni dice por qué no aplica"
 ARREGLO_PARTE = "Añade su tabla ({columnas}) o \"No aplica: <razón>\" con la razón escrita; " + DECIDE_ARQUITECTO
 MOTIVO_NO_APLICA_Y_TABLA = "\"{parte}\" dice \"No aplica\" y también lleva una tabla"
 ARREGLO_NO_APLICA_Y_TABLA = "Deja solo una de las dos"
-MOTIVO_NO_APLICA_CON_PANTALLAS = "\"{parte}\" dice \"No aplica\" y hay pantallas"
-ARREGLO_NO_APLICA_CON_PANTALLAS = "Escribe su tabla ({columnas}), aunque sean 0 llamadas"
+MOTIVO_NO_APLICA_EXIGIDA = "\"{parte}\" dice \"No aplica\" y {porque}"
+ARREGLO_NO_APLICA_EXIGIDA = "Escribe su tabla ({columnas}); " + DECIDE_ARQUITECTO
+HAY_PANTALLAS = "hay pantallas"
 MOTIVO_COLUMNAS = "Una tabla de \"{parte}\" no tiene las columnas de la guía"
 ARREGLO_COLUMNAS = "Usa {columnas}"
 MOTIVO_PARTE_SIN_FILAS = "La tabla de \"{parte}\" no tiene filas"
@@ -534,15 +544,192 @@ MOTIVO_REINTENTOS = "\"Reintentos\" dice \"{valor}\" y debe ser un número de 0 
 ARREGLO_REINTENTOS = (
     "Repite como mucho {maximo} veces, en una sola capa, y solo lo que no hace daño repetir; " + REINTENTO_DELICADO
 )
-MOTIVO_TEMA = "En Llamadas falta la regla de \"{tema}\""
+MOTIVO_SIN_TIEMPO_LIMITE = "\"A otros servicios\" no tiene la columna \"Tiempo límite\""
+ARREGLO_SIN_TIEMPO_LIMITE = (
+    REGLA_NUEVA + "Añádela al final, con lo que se espera a cada servicio antes de cortar; " + DECIDE_ARQUITECTO
+)
+MOTIVO_TIEMPO_LIMITE = "\"Tiempo límite\" dice \"{valor}\" y debe ser un tiempo, como 10 segundos"
+ARREGLO_TIEMPO_LIMITE = "Escribe cuánto se espera al servicio antes de cortar; " + DECIDE_ARQUITECTO
+MOTIVO_TEMA = "En {seccion} falta la regla de \"{tema}\""
 ARREGLO_TEMA = (
     "Añade su fila con la regla de todo el producto, aunque sea que no se usa y por qué; " + DECIDE_ARQUITECTO
 )
 ARREGLO_TEMA_REINTENTOS = f"{ARREGLO_TEMA}; {REINTENTO_DELICADO}"
-AVISO_SIN_LLAMADAS = (
-    "AVISO: {documentos} no dicen sus llamadas en \"## Llamadas\". Esta arquitectura ya está aprobada y sigue siendo "
-    "válida. Se deciden cuando ese documento se reabra"
+MOTIVO_TEMA_REPETIDO = "En {seccion} el tema \"{tema}\" está repetido"
+ARREGLO_TEMA_REPETIDO = "Deja una sola fila, con la regla que vale; " + DECIDE_ARQUITECTO
+AVISO_REGLAS_NUEVAS = (
+    "AVISO: esta arquitectura ya está aprobada y sigue siendo válida, pero le falta algo que ahora se pide: "
+    "{documentos}. Se decide cuando ese documento se reabra"
 )
+FORMATO_DOCUMENTO_CALLADO = "{documento} ({faltas})"
+
+# --- Listas que crecen ----------------------------------------------------------------------------
+
+SECCION_LISTAS = "Listas"
+COLUMNA_LISTA = "Lista"
+COLUMNA_ORDEN = "Orden"
+COLUMNA_DESEMPATE = "Desempate"
+COLUMNA_FILTROS = "Filtros"
+COLUMNA_FORMA = "Forma"
+COLUMNA_CONTINUA = "Continúa"
+COLUMNAS_LISTAS = (
+    COLUMNA_LISTA, COLUMNA_ORDEN, COLUMNA_DESEMPATE, COLUMNA_FILTROS, COLUMNA_FORMA, COLUMNA_CONTINUA,
+)
+# Una lista que ninguna pantalla muestra: no está en la UX.
+FORMA_SIN_PANTALLA = "sin-pantalla"
+TEMA_TAMANO_NORMAL = "Tamaño normal"
+TEMA_TAMANO_MAXIMO = "Tamaño máximo"
+TEMAS_DE_LISTAS = (
+    TEMA_TAMANO_NORMAL, TEMA_TAMANO_MAXIMO, "Continuar", "Buscar y ordenar", "Total", "Buscadores",
+)
+# Valores iniciales propios: no salen de ningún estándar.
+TAMANOS_INICIALES: Mapping[str, int] = {TEMA_TAMANO_NORMAL: 20, TEMA_TAMANO_MAXIMO: 50}
+PATRON_TAMANO = r"([0-9]{1,6})(?!\d|[.,–-]\d)"
+# Un campo entre comillas de código; `<campo>` es la plantilla sin rellenar.
+PATRON_CAMPO = r"`[^`\s<>]+`"
+CONTINUA_ULTIMO_VISTO = "último visto"
+PATRON_CONTINUA_PAGINAS = r"hasta la página 0*[1-9][0-9]{0,5}"
+
+HAY_LISTAS = "hay listas que crecen"
+MOTIVO_TAMANO = "\"{tema}\" dice \"{valor}\" y debe empezar por un número desde 1"
+ARREGLO_TAMANO = "Escribe cuántos elementos trae una respuesta; el valor inicial es {inicial}; " + DECIDE_ARQUITECTO
+MOTIVO_TAMANO_SIN_MOTIVO = "\"{tema}\" no es el valor inicial ({inicial}) y no dice por qué"
+ARREGLO_TAMANO_SIN_MOTIVO = "Usa {inicial} o añade \"Motivo: <qué lo pide>\"; " + DECIDE_ARQUITECTO
+MOTIVO_TAMANOS_AL_REVES = "\"Tamaño normal\" es mayor que \"Tamaño máximo\""
+ARREGLO_TAMANOS_AL_REVES = "Deja el normal igual o menor que el máximo"
+MOTIVO_LISTA_AUSENTE = "Ninguna ficha dice cómo se pide la lista {id} de {pantalla}"
+ARREGLO_LISTA_AUSENTE = "Añade su fila en \"## Listas\" de la ficha que la trae; " + DECIDE_ARQUITECTO
+MOTIVO_LISTA_AJENA = "La UX no declara la lista \"{lista}\""
+ARREGLO_LISTA_AJENA = (
+    "Usa el ID de \"## Listas que crecen\" de la UX, o \"sin-pantalla\" en Forma si ninguna pantalla la muestra. "
+    "Si es una lista nueva de una pantalla, cómo se ve más lo decide la usuaria en la fase de UX"
+)
+MOTIVO_LISTA_DE_OTRA_PANTALLA = "La lista {id} está en {pantalla}, que no está en el encabezado de esta ficha"
+ARREGLO_LISTA_DE_OTRA_PANTALLA = "Pásala a la ficha de esa pantalla o añade la pantalla a esta"
+MOTIVO_LISTA_REPETIDA = "La lista \"{lista}\" está repetida"
+ARREGLO_LISTA_REPETIDA = "Déjala solo en la ficha que la trae; las demás dicen \"No aplica: <razón>\""
+MOTIVO_LISTA_SIN_DECIDIR = "Falta decidir \"{columna}\" de una lista"
+ARREGLO_LISTA_SIN_DECIDIR = "Llena esa celda, aunque sea \"Ninguno\" en Filtros; " + DECIDE_ARQUITECTO
+ARREGLO_LISTA_SIN_CAMPO = "Nombra el campo entre comillas de código, como `creado_el`; " + DECIDE_ARQUITECTO
+ARREGLO_LISTA_SIN_DESEMPATE = (
+    "Nombra un campo que nunca se repita, como `id`: sin él, dos elementos iguales se saltan o salen dos veces; "
+    + DECIDE_ARQUITECTO
+)
+MOTIVO_LISTA_FORMA = "La forma de \"{lista}\" es \"{forma}\" y debe ser {esperada}"
+ARREGLO_LISTA_FORMA = "Cópiala de la UX; si no la dice, pregúntale a la usuaria cómo quiere ver más"
+SEPARADOR_ALTERNATIVAS = " o "
+MOTIVO_LISTA_CONTINUA = "\"Continúa\" de una lista dice \"{valor}\""
+ARREGLO_CONTINUA_ULTIMO = (
+    "Escribe \"último visto\": con cargar-mas y automatico se sigue desde el último elemento, no por número de página"
+)
+ARREGLO_CONTINUA_PAGINAS = (
+    "Escribe \"hasta la página N\": sin ese tope, las últimas páginas son cada vez más lentas; " + DECIDE_ARQUITECTO
+)
+
+# --- Seguridad ------------------------------------------------------------------------------------
+
+SECCION_RIESGOS = "Riesgos"
+SECCION_CONTROLES = "Controles"
+COLUMNA_RIESGO = "Riesgo"
+COLUMNA_APLICA = "¿Aplica?"
+COLUMNA_POR_QUE = "Por qué"
+COLUMNA_CONTROL = "Control"
+COLUMNAS_RIESGOS = (COLUMNA_RIESGO, COLUMNA_APLICA, COLUMNA_POR_QUE, COLUMNA_CONTROL)
+TEMAS_DE_CONTROLES = ("Intentos y ráfagas", "Sesión", "CSRF", "CORS")
+# Con el nombre oficial: https://top10.owasp.org/2025 y
+# https://api-security.owasp.org/editions/2023/en/0x11-t10 (consultados el 2026-12-28).
+# Todo producto tiene configuración, piezas de terceros y errores.
+RIESGOS_QUE_SIEMPRE_APLICAN = ("A02", "A03", "A10")
+RIESGOS_OWASP: Mapping[str, str] = {
+    "A01": "Broken Access Control",
+    "A02": "Security Misconfiguration",
+    "A03": "Software Supply Chain Failures",
+    "A04": "Cryptographic Failures",
+    "A05": "Injection",
+    "A06": "Insecure Design",
+    "A07": "Authentication Failures",
+    "A08": "Software or Data Integrity Failures",
+    "A09": "Security Logging and Alerting Failures",
+    "A10": "Mishandling of Exceptional Conditions",
+    "API1": "Broken Object Level Authorization",
+    "API2": "Broken Authentication",
+    "API3": "Broken Object Property Level Authorization",
+    "API4": "Unrestricted Resource Consumption",
+    "API5": "Broken Function Level Authorization",
+    "API6": "Unrestricted Access to Sensitive Business Flows",
+    "API7": "Server Side Request Forgery",
+    "API8": "Security Misconfiguration",
+    "API9": "Improper Inventory Management",
+    "API10": "Unsafe Consumption of APIs",
+}
+# También los que no existen, como A11: se rechazan en lugar de ignorarse.
+PATRON_ID_RIESGO = r"(?<![\w-])(?:API|A)\d{1,3}(?![\w-])"
+PATRON_APLICA = r"(?i)s[ií]"
+PATRON_NO_APLICA_RIESGO = r"(?i)no"
+PATRON_APLICA_O_NO = rf"{PATRON_APLICA}|no"
+PATRON_SIN_CONTROL = r"(?i)^(?:no aplica(?!\w)|ningun[oa][\s.]*$)"
+
+SIEMPRE_HAY_RIESGOS = "los 20 riesgos se revisan siempre"
+FORMATO_RIESGO = "{id} ({nombre})"
+MOTIVO_RIESGOS_AUSENTES = "En Riesgos no se dice si aplica: {riesgos}"
+ARREGLO_RIESGOS_AUSENTES = (
+    "Añádelos a la primera columna, juntos si se resuelven igual, y di por qué aplican o no; " + DECIDE_ARQUITECTO
+)
+MOTIVO_RIESGO_INEXISTENTE = "{id} no es uno de los 20 riesgos"
+ARREGLO_RIESGO_INEXISTENTE = "Usa A01 a A10 y API1 a API10"
+MOTIVO_RIESGO_REPETIDO = "{id} está repetido en Riesgos"
+ARREGLO_RIESGO_REPETIDO = "Déjalo en una sola fila"
+MOTIVO_RIESGO_APLICA = "\"¿Aplica?\" dice \"{valor}\" y debe ser Sí o No"
+ARREGLO_RIESGO_APLICA = "Elige uno; si una parte aplica y otra no, sepáralas en dos filas; " + DECIDE_ARQUITECTO
+MOTIVO_RIESGO_SIEMPRE_APLICA = "{id} aplica siempre y la fila dice No"
+ARREGLO_RIESGO_SIEMPRE_APLICA = "Pon Sí y su control; si otro de la fila no aplica, sepáralos; " + DECIDE_ARQUITECTO
+MOTIVO_RIESGO_SIN_DECIDIR = "Falta decidir \"{columna}\" de un riesgo"
+ARREGLO_RIESGO_SIN_RAZON = "Di qué tiene o qué no tiene este producto para que aplique o no; " + DECIDE_ARQUITECTO
+ARREGLO_RIESGO_SIN_CONTROL = "Un riesgo que aplica dice con qué se controla aquí; " + DECIDE_ARQUITECTO
+
+# --- Funcionamiento y medición --------------------------------------------------------------------
+
+SECCION_FUNCIONAMIENTO = "Funcionamiento"
+TEMAS_DE_FUNCIONAMIENTO = ("Segundo plano", "Varias copias")
+SECCION_MEDICION = "Medición"
+PREFIJO_KPI = "KPI"
+COLUMNA_KPI = "KPI"
+COLUMNA_DONDE = "Dónde se mide"
+COLUMNA_QUE_SE_REGISTRA = "Qué se registra o por qué"
+COLUMNAS_MEDICION = (COLUMNA_KPI, COLUMNA_DONDE, COLUMNA_QUE_SE_REGISTRA)
+PATRON_ID_KPI = r"(?<![\w-])KPI-\d{1,6}(?![\w-])"
+PATRON_DONDE = r"(?i)producto|fuera"
+SECCION_VENCIMIENTOS = "Vencimientos"
+COLUMNAS_VENCIMIENTOS = ("Qué vence", "Cuándo", "Qué pasa")
+
+HAY_KPI = "el PRD tiene KPI"
+MOTIVO_KPI_AUSENTE = "En Medición no se dice cómo se mide {id}"
+ARREGLO_KPI_AUSENTE = (
+    "Añade su fila con lo que registra el producto, o \"fuera\" y por qué no puede medirlo; " + DECIDE_ARQUITECTO
+)
+MOTIVO_KPI_INEXISTENTE = "{id} no está en el PRD"
+ARREGLO_KPI_INEXISTENTE = "Usa un KPI del PRD; si falta uno, lo decide la usuaria en el PRD"
+MOTIVO_KPI_REPETIDO = "{id} está repetido en Medición"
+ARREGLO_KPI_REPETIDO = "Déjalo en una sola fila"
+MOTIVO_DONDE = "\"Dónde se mide\" dice \"{valor}\" y debe ser producto o fuera"
+ARREGLO_DONDE = "Elige uno; si el producto no puede registrarlo, es fuera; " + DECIDE_ARQUITECTO
+MOTIVO_KPI_SIN_DETALLE = "Falta decidir \"Qué se registra o por qué\" de {id}"
+ARREGLO_KPI_SIN_DETALLE = "Di qué dato se guarda y cuándo, o por qué se mide fuera; " + DECIDE_ARQUITECTO
+MOTIVO_VENCIMIENTO_SIN_DECIDIR = "Falta decidir \"{columna}\" en Vencimientos"
+ARREGLO_VENCIMIENTO_SIN_DECIDIR = "Llena esa celda; lo que ve la persona sale del PRD, y lo demás " + DECIDE_ARQUITECTO
+
+PREFIJO_SUPUESTO = "SUP"
+PATRON_SUPUESTO_TRATADO = r"^\s*(?:[-*+]\s+)?(SUP-\d{3})\s*:(.*)$"
+MOTIVO_SUPUESTO_SIN_TRATAR = "Supuestos no dice cómo se trata {pedido} del PRD"
+_LINEA_DE_SUPUESTO = "\"- {pedido}: <qué se hace mientras tanto>\" en \"## Supuestos\"; "
+ARREGLO_SUPUESTO_SIN_TRATAR = f"{REGLA_NUEVA}Añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
+ARREGLO_SUPUESTO_SIN_SU_SI = f"{_SIN_SU_SI}añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
+ARREGLO_SUPUESTO_EXIGIDO = (
+    "El RFC debe tratar cada supuesto de uso, también el que llega después. Si está aprobado, reábrelo; "
+    f"añade {_LINEA_DE_SUPUESTO}{DECIDE_ARQUITECTO}"
+)
+# Los ids del PRD que el RFC responde uno por uno; de los SUP- solo los de uso.
+PREFIJOS_QUE_RESPONDE_EL_RFC = (*PREFIJOS_EN_RFC, PREFIJO_KPI)
 
 AQE_01 = "AQE-01"
 AQE_02 = "AQE-02"
@@ -557,14 +744,23 @@ AQR_03 = "AQR-03"
 AQR_04 = "AQR-04"
 AQR_05 = "AQR-05"
 AQR_06 = "AQR-06"
+AQR_07 = "AQR-07"
+AQR_08 = "AQR-08"
 AQF_01 = "AQF-01"
 AQF_02 = "AQF-02"
 AQF_03 = "AQF-03"
 AQF_04 = "AQF-04"
+AQF_05 = "AQF-05"
 AQG_01 = "AQG-01"
 AQG_02 = "AQG-02"
 AQG_03 = "AQG-03"
 AQX_01 = "AQX-01"
+
+# Lo que se exige desde una regla posterior a las primeras arquitecturas: (sección, código si falta).
+SECCIONES_DE_CONTRATOS = ((SECCION_LLAMADAS, AQR_06), (SECCION_LISTAS, AQR_06))
+SECCIONES_DE_SEGURIDAD = ((SECCION_RIESGOS, AQR_07), (SECCION_CONTROLES, AQR_07))
+SECCIONES_DEL_RFC = ((SECCION_FUNCIONAMIENTO, AQR_08), (SECCION_MEDICION, AQR_08))
+SECCIONES_NUEVAS_DE_FICHA = ((SECCION_LLAMADAS, AQF_04), (SECCION_LISTAS, AQF_05), (SECCION_VENCIMIENTOS, AQF_05))
 
 _LIBRE = ("{motivo}", "{arreglo}")
 
@@ -587,12 +783,15 @@ MENSAJES_ARQUITECTURA = {
              "Pon en Decisión el ADR-NNN o un enlace a rfc.md"),
     AQR_05: _LIBRE,
     AQR_06: _LIBRE,
+    AQR_07: _LIBRE,
+    AQR_08: _LIBRE,
     AQF_01: _LIBRE,
     AQF_02: ("{id} no tiene ninguna funcionalidad que lo cubra",
              "Añade {id} a cubre en la ficha que lo resuelve, o crea esa ficha"),
     AQF_03: ("La ficha nombra {tipo} \"{nombre}\", que no existe",
              "Usa un nombre que exista o créalo primero"),
     AQF_04: _LIBRE,
+    AQF_05: _LIBRE,
     AQG_01: ("Falta el diagrama {diagrama}", "Añádelo en un bloque ```mermaid"),
     AQG_02: _LIBRE,
     AQG_03: ("El ERD y la sección Entidades no coinciden: {motivo}",

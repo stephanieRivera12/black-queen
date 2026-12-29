@@ -6,11 +6,13 @@ from itertools import chain
 from pathlib import Path
 from typing import Callable, Iterator, Sequence, Tuple
 
-from arquitectura_validador.aplicacion.leer import Carpeta, Requisitos, leer_carpeta, leer_requisitos
+from arquitectura_validador.aplicacion.leer import (
+    Carpeta, Requisitos, leer_carpeta, leer_requisitos, listas_de_la_ux,
+)
 from arquitectura_validador.aplicacion.puertos import LecturaArq
 from arquitectura_validador.constantes import (
     ARCHIVO_CONTRATOS, ARCHIVO_DECISIONES, ARCHIVO_MODELO, ARCHIVO_RFC, ARCHIVOS_DE_HISTORIA, ARCHIVOS_GENERALES,
-    CAMPO_CUBRE, CARPETA_FICHAS, PREFIJO_FUNCIONALIDAD,
+    ARCHIVO_SEGURIDAD, CAMPO_CUBRE, CARPETA_FICHAS, PREFIJO_FUNCIONALIDAD,
 )
 from arquitectura_validador.dominio.citas import citas, reglas_citas
 from arquitectura_validador.dominio.enlaces import reglas_enlaces
@@ -21,11 +23,15 @@ from arquitectura_validador.dominio.reglas.cierre import reglas_cierre
 from arquitectura_validador.dominio.reglas.decisiones import reglas_decisiones
 from arquitectura_validador.dominio.reglas.diagramas import reglas_diagramas_generales, reglas_mermaid
 from arquitectura_validador.dominio.reglas.entrada import reglas_entrada_arq
-from arquitectura_validador.dominio.reglas.fichas import Contexto, reglas_cobertura_arq, reglas_fichas
-from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
-from arquitectura_validador.dominio.reglas.llamadas import (
-    DocumentosConLlamadas, avisos_de_llamadas, reglas_llamadas,
+from arquitectura_validador.dominio.reglas.exigencias import (
+    DocumentosExigidos, avisos_de_exigencias, reglas_exigencias,
 )
+from arquitectura_validador.dominio.reglas.fichas import Contexto, reglas_cobertura_arq, reglas_fichas
+from arquitectura_validador.dominio.reglas.funcionamiento import reglas_funcionamiento
+from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
+from arquitectura_validador.dominio.reglas.llamadas import reglas_llamadas
+from arquitectura_validador.dominio.reglas.listas import reglas_listas
+from arquitectura_validador.dominio.reglas.seguridad import reglas_seguridad
 from arquitectura_validador.dominio.tipos import DocumentoArq, FaseArquitectura, IdPieza
 from prd_validador.constantes import CADENA_VACIA
 from prd_validador.dominio.tipos import Modo
@@ -70,7 +76,7 @@ def validar_arquitectura(lectura: LecturaArq, fase: FaseArquitectura, modo: Modo
         *_errores_de_decisiones(revision),
         *_errores_generales(revision),
         *_errores_de_fichas(revision),
-        *reglas_llamadas(_con_llamadas(revision)),
+        *_errores_de_lo_exigido(_exigidos(revision)),
         *_errores_de_referencias(revision),
         *chain.from_iterable(map(reglas_mermaid, documentos)),
         *cierre,
@@ -84,7 +90,7 @@ def _resultado(errores: Errores, revision: _Revision) -> ResultadoArq:
     cubiertos = frozenset(i for ficha in fichas for i in lista_de(ficha.campos, CAMPO_CUBRE))
     return ResultadoArq(
         errores, len(revision.carpeta.adrs), len(fichas), len(cubiertos & obligatorios), len(obligatorios),
-        avisos_de_llamadas(_con_llamadas(revision)),
+        avisos_de_exigencias(_exigidos(revision)),
     )
 
 
@@ -128,15 +134,24 @@ def _errores_de_fichas(revision: _Revision) -> Errores:
     return (*propios, *(reglas_cobertura_arq(fichas, requisitos.obligatorios) if exige_todo else ()))
 
 
-def _con_llamadas(revision: _Revision) -> DocumentosConLlamadas:
+def _errores_de_lo_exigido(documentos: DocumentosExigidos) -> Errores:
+    reglas = (reglas_exigencias, reglas_llamadas, reglas_listas, reglas_seguridad, reglas_funcionamiento)
+    return tuple(error for regla in reglas for error in regla(documentos))
+
+
+def _exigidos(revision: _Revision) -> DocumentosExigidos:
     documentos, entrada = revision.carpeta.documentos, revision.requisitos.entrada
-    return DocumentosConLlamadas(
+    return DocumentosExigidos(
         entrada=documentos.get(RUTA_ENTRADA),
         rfc=documentos.get(Path(ARCHIVO_RFC)),
         contratos=documentos.get(Path(ARCHIVO_CONTRATOS)),
+        seguridad=documentos.get(Path(ARCHIVO_SEGURIDAD)),
         fichas=() if revision.fase is FaseArquitectura.GENERAL else revision.carpeta.fichas,
+        prd=revision.requisitos.prd,
         # Sin entrada legible no se puede juzgar.
         sin_interfaz=entrada is None or entrada.ux is None,
+        listas=listas_de_la_ux(entrada, revision.lectura.proyecto),
+        completa=revision.fase is FaseArquitectura.COMPLETA,
     )
 
 

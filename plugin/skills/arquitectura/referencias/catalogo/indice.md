@@ -34,7 +34,7 @@ Regla de partida: se empieza por la base simple, que es la primera fila de cada 
 | Un módulo con reglas complejas que hay que probar solas, o un servicio externo que puede caerse o cambiar | `codigo/hexagonal.md` | Hexagonal en todo el producto |
 | Muchas acciones que no se parecen y un equipo que sabe refactorizar | `codigo/slices-verticales.md` | `codigo/capas.md` como división principal |
 
-Traen forma Django y ASP.NET Core con MVC. En Next.js, Node, FastAPI, Spring, Go, React Native y Flutter la forma de las reglas la pone el proyecto: capas.
+Traen forma Django y ASP.NET Core con MVC. En Next.js, Nuxt, SvelteKit, Node, FastAPI, Spring, Go, React Native y Flutter la forma de las reglas la pone el proyecto: capas.
 
 En la fila de hexagonal, las reglas complejas piden hexagonal en su módulo; un servicio externo pide solo un puerto alrededor de ese servicio. El resto sigue en la base.
 
@@ -63,6 +63,8 @@ Que algo sea por lotes, tenga picos o avise a varias partes no basta para poner 
 | Señal | Candidatas | Descarta |
 |---|---|---|
 | Base: una web con pantallas, en el lenguaje que el equipo ya domina | JavaScript o TypeScript: `lenguaje/nextjs.md`; Python: `lenguaje/django.md`; Java o Kotlin: `lenguaje/spring.md`; C#: `lenguaje/dotnet.md` | Cambiar de lenguaje por moda |
+| Una web con pantallas y un equipo que ya domina otro framework de JavaScript o TypeScript | Vue: `lenguaje/vue.md`; Svelte: `lenguaje/svelte.md`; Angular: `lenguaje/angular.md` | Cambiarse a `lenguaje/nextjs.md` por moda |
+| Pantallas detrás de un inicio de sesión que no deben salir en buscadores, y además el servidor es una API aparte | En el framework que ya se domina: `lenguaje/react-vite.md`, `lenguaje/vue.md` sin Nuxt o `lenguaje/angular.md` | `lenguaje/nextjs.md` |
 | Contenido público que se lee mucho más de lo que se usa y debe aparecer en buscadores, con alguien que sabe JavaScript | `lenguaje/astro.md` | `lenguaje/nextjs.md` y `lenguaje/flutter.md` |
 | Solo una API para una aplicación móvil u otro programa, en el lenguaje que el equipo ya domina | `lenguaje/node-api.md` (JavaScript o TypeScript), `lenguaje/fastapi.md` (Python), `lenguaje/spring.md` (Java o Kotlin), `lenguaje/dotnet.md` (C#) o `lenguaje/go.md` (Go) | `lenguaje/nextjs.md` y `lenguaje/django.md` |
 | Cambios que alguien debe ver al instante, sin recargar, en una parte del producto | En el lenguaje que ya se domina: `lenguaje/node-api.md`, `lenguaje/fastapi.md`, `lenguaje/spring.md`, `lenguaje/dotnet.md` o `lenguaje/go.md` | `lenguaje/astro.md` para esa parte |
@@ -72,9 +74,10 @@ Que algo sea por lotes, tenga picos o avise a varias partes no basta para poner 
 
 Manda el lenguaje que ya se domina, salvo que el producto pida algo que ese lenguaje no da. Casos sin respuesta directa en la tabla:
 
+- Un equipo que sabe TypeScript y no tiene preferencia entre frameworks: Next.js, o React con Vite si ya hay una API. Vue, Svelte y Angular se eligen porque el equipo los sabe, no por ser mejores.
 - Quien no domina ningún lenguaje: TypeScript, un solo lenguaje para pantalla y servidor (Next.js; Astro si es contenido; React Native si es una aplicación instalada). Es criterio propio. Quien ya domina uno se queda con el suyo aunque dude.
 - Un equipo de Java, Kotlin o C# que necesita una aplicación instalada: se le dice que el catálogo no tiene ficha de móvil en su lenguaje, se investiga en fuentes oficiales qué ofrece y se compara con `lenguaje/flutter.md`. La API sigue en su lenguaje.
-- Un equipo que solo domina Go y necesita pantallas: Go para la API; las pantallas se deciden aparte, con la regla de quien no domina ese lenguaje.
+- Un equipo que solo domina Go y necesita pantallas: Go para la API; las pantallas se deciden aparte: `lenguaje/react-vite.md`, porque el servidor ya existe.
 
 ## Persistencia
 

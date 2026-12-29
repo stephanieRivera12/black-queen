@@ -154,6 +154,8 @@ class CompatibilidadTest(ConErrores):
 
     def test_un_contratos_sin_interfaz_que_dice_no_aplica_no_avisa(self):
         archivos = cambiado(ENTRADA, "ux: docs/ux/taller", "ux: sin-interfaz")
+        # Una ficha con una lista sí pide los tamaños.
+        archivos = cambiado(F4, "## Listas\n", "## Listas\n\nNo aplica: nada crece.\n\n## Otra\n", archivos)
         archivos = {**archivos, CONTRATOS: "# Contratos\n\nNo aplica: es una tarea interna.\n"}
         self.assertEqual(validar(archivos).avisos, ())
         (aviso,) = validar({**archivos, CONTRATOS: "# Contratos\n\nJSON.\n"}).avisos
@@ -161,8 +163,10 @@ class CompatibilidadTest(ConErrores):
 
     def test_con_pantallas_ese_no_aplica_si_avisa(self):
         archivos = {**archivos_del_ejemplo(), CONTRATOS: "# Contratos\n\nNo aplica: es sencillo.\n"}
-        (aviso,) = validar(archivos).avisos
-        self.assertIn(CONTRATOS, aviso)
+        sin_listas = cambiado(F4, "## Listas\n", "## Listas\n\nNo aplica: nada crece.\n\n## Otra\n", archivos)
+        for caso in (archivos, sin_listas):
+            (aviso,) = validar(caso).avisos
+            self.assertIn(CONTRATOS, aviso)
 
     def test_una_ficha_en_borrador_debe_decidirlo(self):
         self.assert_error(en_borrador(F4, sin_llamadas(F4)), F4, "Falta la sección \"Llamadas\"")
@@ -356,6 +360,10 @@ class ContratosTest(ConErrores):
         self.assert_error(con_llamadas(CONTRATOS, "No aplica: es sencillo."), CONTRATOS, "No aplica")
         archivos = {**en_borrador(RFC, archivos_del_ejemplo()), CONTRATOS: "# Contratos\n\nNo aplica: es sencillo.\n"}
         self.assertIn((CONTRATOS, "AQR-06"), [(e.ruta.as_posix(), e.error.codigo) for e in validar(archivos).errores])
+
+    def test_un_tema_repetido_no_invalida_lo_aprobado_antes_de_esa_regla(self):
+        fila = next(f for f in archivos_del_ejemplo()[CONTRATOS].split("\n") if f.startswith("| Agrupar |"))
+        self.assert_valido(cambiado(CONTRATOS, fila, f"{fila}\n{fila}"))
 
     def test_sin_interfaz_puede_decir_no_aplica(self):
         for texto in ("# Contratos\n\nNo aplica: es una tarea interna.\n", "# Contratos\n\n## Llamadas\n\nNo aplica: nadie lo llama.\n"):

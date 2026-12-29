@@ -30,6 +30,9 @@ class ProyectoLegible(Protocol):
     def prd(self, fuente: str) -> Optional[str]:
         """El texto del PRD; None si no existe o sale del proyecto. Lanza ArchivoIlegible si no se puede leer."""
 
+    def entrada_ux(self, carpeta: str) -> Optional[str]:
+        """El texto de entrada.md de esa carpeta de UX; None si no se puede leer o sale del proyecto."""
+
     def existe(self, relativa: str) -> bool:
         """Dice si la ruta existe dentro del proyecto."""
 

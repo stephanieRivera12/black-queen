@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import FrozenSet, Mapping, Optional, Tuple
 
-from arquitectura_validador.aplicacion.puertos import LecturaArq, LectorArquitectura
+from arquitectura_validador.aplicacion.puertos import LecturaArq, LectorArquitectura, ProyectoLegible
 from arquitectura_validador.constantes import (
     AQD_01, AQD_04, AQE_01, AQF_01, AQR_01, ARCHIVO_DECISIONES, ARCHIVO_FICHA, ARCHIVOS_GENERALES,
     ARREGLO_NO_SE_LEE, CARPETA_ADR, CARPETA_FICHAS, MOTIVO_NO_SE_LEE, PREFIJO_CUBIERTO_ADEMAS,
@@ -21,6 +21,7 @@ from prd_validador.dominio.reglas.ids import ids_definidos
 from prd_validador.dominio.tipos import Documento, IdPrd
 from ux_validador.aplicacion.fuente import leer_fuente
 from ux_validador.constantes import RUTA_ENTRADA
+from ux_validador.dominio.listas import ListaQueCrece, leer_listas
 from ux_validador.dominio.tipos import TipoEntrada
 
 # Los archivos sin los que no hay carpeta, además de los generales.
@@ -101,6 +102,13 @@ def leer_requisitos(carpeta: Carpeta, lectura: LecturaArq) -> Requisitos:
     fuente = leer_fuente(entrada.base, lectura.proyecto.prd)
     propios = tuple(ErrorArq(documento.ruta, error) for error in fuente.errores)
     return Requisitos(entrada, fuente.prd, (*errores, *propios))
+
+
+def listas_de_la_ux(entrada: Optional[EntradaArq], proyecto: ProyectoLegible) -> Optional[Tuple[ListaQueCrece, ...]]:
+    """None si la UX es anterior a declararlas o está mal escrita: no hay con qué cruzar."""
+    texto = proyecto.entrada_ux(entrada.ux) if entrada and entrada.ux else None
+    declaracion = None if texto is None else leer_listas(texto)[0]
+    return declaracion.listas if declaracion and declaracion.declarada and declaracion.bien_escrita else None
 
 
 def _presentes(documentos: Mapping[Path, DocumentoArq], rutas: Tuple[Path, ...]) -> Tuple[DocumentoArq, ...]:

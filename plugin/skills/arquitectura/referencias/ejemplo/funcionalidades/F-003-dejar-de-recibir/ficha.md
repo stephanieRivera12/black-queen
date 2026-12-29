@@ -92,9 +92,17 @@ Borrado: `DELETE /api/clientes/{id}` sigue las [convenciones](../../contratos.md
 
 ### A otros servicios
 
-| Servicio | Cuándo | Cómo se agrupa | Máximo a la vez | Reintentos |
-|---|---|---|---|---|
-| WhatsApp | Al recibir una baja | No agrupa: es una sola confirmación por baja | 5 | 0 |
+| Servicio | Cuándo | Cómo se agrupa | Máximo a la vez | Reintentos | Tiempo límite |
+|---|---|---|---|---|---|
+| WhatsApp | Al recibir una baja | No agrupa: es una sola confirmación por baja | 5 | 0 | 10 segundos |
+
+## Listas
+
+No aplica: solo quita filas de la lista, que es de la ficha de ver el estado.
+
+## Vencimientos
+
+No aplica: la baja y el borrado se hacen en el momento. Las copias de seguridad caducan según el [RFC](../../rfc.md#infraestructura-y-despliegue).
 
 ## Seguridad propia
 
@@ -104,7 +112,7 @@ Borrado: `DELETE /api/clientes/{id}` sigue las [convenciones](../../contratos.md
 | El negocio reactiva a quien se dio de baja | La web no ofrece esa acción y el servidor no la admite |
 | Las respuestas del cliente guardan datos de más | El texto no se guarda |
 | Borrar clientes de otro negocio probando identificadores | Se busca dentro del negocio de la sesión y se responde 404 |
-| Otra web hace borrar con la sesión abierta | La cookie de sesión no viaja desde otros sitios, según [seguridad](../../seguridad.md) |
+| Otra web hace borrar con la sesión abierta | El servidor comprueba que la petición viene de la propia web, según [seguridad](../../seguridad.md#controles) |
 
 ## Diagramas
 

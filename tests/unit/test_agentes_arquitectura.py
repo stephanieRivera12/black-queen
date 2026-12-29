@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from tests.contexto import RAIZ, leer_ejemplo_arquitectura
-from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, TIPOS_MERMAID
+from arquitectura_validador.constantes import ARCHIVO_DECISIONES, DECISION_DECIDIDA, RIESGOS_OWASP, TAMANOS_INICIALES, TIPOS_MERMAID
 from arquitectura_validador.dominio.lectura import leer_documento, tabla_de
 from arquitectura_validador.dominio.mermaid import bloques_mermaid
 from arquitectura_validador.dominio.reglas.decisiones import tablas_de_decisiones
@@ -43,6 +43,11 @@ FRASES_ARQUITECTO = (
     "La primera ficha aprobada",
     "Decide la usuaria",
 )
+# Lo que la guía pide decidir y el arquitecto no puede dar por hecho ni alargar.
+REGLA_DE_LO_NUEVO = (
+    "Un `SUP-` del PRD sigue siendo un supuesto", "cuánto dura algo que la persona ve vencer es una pregunta",
+    "Lo que no aplica se resuelve en una línea con su razón",
+)
 # En un fallo con dinero, envíos o borrados solo se escribe la consecuencia directa de un requisito.
 REGLA_DE_FALLOS = (
     "toca dinero, un envío o un borrado", "consecuencia directa de un requisito",
@@ -62,11 +67,22 @@ APARTADOS_REVISOR = (
     "Tecnología sin motivo",
     "Seguridad y cimientos",
     "Llamadas",
+    "Listas y funcionamiento",
+)
+LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO = (
+    "un riesgo marcado `No` que este producto sí tiene", "un control que no sirve para ese riesgo",
+    "un orden que empata", "se busca, filtra u ordena solo lo que la pantalla ya cargó", "un índice que no sirve",
+    "algo que alguien espera y tarda debería ir en segundo plano", "en la memoria o el disco de una sola copia",
+    "algo que caduca y `Vencimientos` no nombra", "con ese dato no se puede calcular el KPI",
+    "un KPI marcado `fuera` que el producto ya podría registrar", "un `SUP-` tratado como un hecho confirmado",
+    "un servicio de AWS sin decir si AWS Emulator lo soporta", "que la UX no declara",
+    "cuenta el total exacto", "debe aparecer en buscadores y no tiene su propia dirección",
+    "un tiempo límite más largo que lo que una persona espera en esa pantalla",
 )
 LO_QUE_JUZGA_DE_LAS_LLAMADAS = (
     "por cada fila", "los mismos datos pedidos dos veces", "reintentos en más de una capa", "`Retry-After`",
     "caché compartida", "pestaña oculta", "un grupo sin máximo", "no es un hallazgo: el script ya avisa",
-    "los seis apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
+    "los siete apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
     "un `Motivo:` que no explica por qué no se puede agrupar", "una llamada que ningún `Contratos` define",
     "un servicio externo que la ficha usa y su tabla no nombra", "que no se detiene con la pestaña oculta",
     "una regla sin decidir", "una caché que no dice cuánto dura o qué la renueva",
@@ -83,6 +99,44 @@ REGLAS_DE_LLAMADAS = (
     "el límite a la vez es lo que lo protege", "y siempre se detiene con la pestaña oculta",
     "El 6 es un valor inicial propio de este plugin, no una norma externa",
     "si es un cobro, un envío o un borrado, se le pregunta a la usuaria", "o \"cuando convenga\" no responden",
+)
+REGLAS_DE_LISTAS = (
+    "20 y 50. Son valores iniciales propios de este plugin, no una norma externa", "`Motivo: <qué lo pide>`",
+    "Se escriben solo aquí: ni las fichas ni `Máximos` los repiten", "desde el último elemento visto",
+    "solo se usan si la UX las eligió, y llevan un tope", "ocurre en el servidor, sobre todos los datos",
+    "nombra el índice", "no se cuenta el total exacto", "cada parte tiene su propia dirección",
+    "`Lista | Orden | Desempate | Filtros | Forma | Continúa`", "`Forma` es la suya, sin cambiarla",
+    "un campo que nunca se repite, como `id`", "`hasta la página N` con `paginas`", "Cada lista va en una sola ficha",
+    "qué se ve si falla al pedir más y cuándo se acaba",
+)
+REGLAS_DE_FUNCIONAMIENTO = (
+    "`Funcionamiento` va después de `Infraestructura y despliegue`", "qué se hace sin que nadie espere",
+    "dónde queda lo pendiente para que un reinicio no lo pierda", "qué pasa si un trabajo se repite",
+    "nunca viven en la memoria o el disco de una sola", "dos copias no hacen el mismo trabajo dos veces",
+    "`KPI | Dónde se mide | Qué se registra o por qué`", "sin datos personales que no hagan falta",
+    "qué dato se guarda, en qué campo del modelo de datos",
+    "por qué el producto no puede saberlo y con qué lo mide el PRD", "antes de cortar, con número y unidad",
+    "`Qué vence | Cuándo | Qué pasa`", "El tiempo límite de un servicio va en `Llamadas`, y la sesión, en `seguridad.md`",
+)
+REGLAS_DE_AWS = (
+    "antes de recomendar un servicio de AWS revisa si AWS Emulator, su emulador oficial, lo soporta",
+    "qué operaciones usará el producto, no solo el nombre del servicio", "con enlace y fecha",
+    "AWS publica también las pruebas que el emulador todavía no pasa", "`soportado` solo si pasan las de esas operaciones",
+    "El puntaje es por servicio", "Si no lo sabes, `soportado en parte` o `sin confirmar`, nunca un sí", "el emulador no comprueba permisos ni sirve para medir carga",
+    "https://docs.aws.amazon.com/emulator/latest/userguide/check-project.html",
+)
+REGLAS_DE_SUPUESTOS = (
+    "uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que todavía falta",
+    "su línea empieza `- SUP-NNN:` y dice qué se hace mientras tanto y qué cambiaría si resulta falso",
+    "No lo trates como un hecho confirmado",
+)
+REGLAS_DE_SEGURIDAD = (
+    "`Riesgo | ¿Aplica? | Por qué | Control`", "nombra los 20 una sola vez", "un producto pequeño necesita pocas filas",
+    "\"Buenas prácticas\" no es un control", "A02, A03 y A10 aplican siempre", "de forma que se pueda probar",
+    "Al pasarse responde 429. La cuenta la comparten todas las copias", "`SameSite` no basta por sí solo",
+    "cookie `HttpOnly`, `Secure` y `SameSite`, cuándo vence y que al salir deja de servir",
+    "Nunca cualquiera si viajan credenciales", "https://top10.owasp.org/2025",
+    "https://api-security.owasp.org/editions/2023/en/0x11-t10",
 )
 FRASES_REVISOR = (
     REGLA_DATO, "revision.md", "Sin hallazgos", "guia-diagramas.md", "revisa solo esos", "conserva el resto",
@@ -167,6 +221,9 @@ class TestArquitecto(PruebaDeTextos):
     def test_no_decide_que_pasa_tras_un_fallo_delicado(self):
         self.assert_contiene(REGLA_DE_FALLOS, partir(ARQUITECTO)[1])
 
+    def test_ni_da_por_hecho_ni_alarga_lo_que_ahora_se_decide(self):
+        self.assert_contiene(REGLA_DE_LO_NUEVO, partir(ARQUITECTO)[1])
+
 
 class TestRevisor(PruebaDeTextos):
     def test_frases_fijadas(self):
@@ -174,6 +231,9 @@ class TestRevisor(PruebaDeTextos):
 
     def test_juzga_lo_que_el_script_no_puede_de_las_llamadas(self):
         self.assert_contiene(LO_QUE_JUZGA_DE_LAS_LLAMADAS, partir(REVISOR)[1])
+
+    def test_juzga_lo_que_el_script_no_puede_de_listas_seguridad_y_funcionamiento(self):
+        self.assert_contiene(LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO, partir(REVISOR)[1])
 
     def test_los_apartados_van_en_orden(self):
         cuerpo = partir(REVISOR)[1]
@@ -197,6 +257,25 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_trae_las_reglas_de_las_llamadas(self):
         self.assert_contiene(REGLAS_DE_LLAMADAS, guia(GUIA_DOCUMENTOS))
+
+    def test_documentos_trae_las_reglas_de_las_listas(self):
+        self.assert_contiene(REGLAS_DE_LISTAS, guia(GUIA_DOCUMENTOS))
+
+    def test_documentos_trae_las_reglas_de_funcionamiento_y_medicion(self):
+        self.assert_contiene(REGLAS_DE_FUNCIONAMIENTO, guia(GUIA_DOCUMENTOS))
+
+    def test_un_servicio_de_aws_se_revisa_en_el_emulador_antes_de_elegirlo(self):
+        self.assert_contiene(REGLAS_DE_AWS, guia(GUIA_DECISIONES))
+        for ficha in ("alojamiento/aws.md", "persistencia/dynamodb.md"):
+            texto = (CARPETA_REFERENCIAS / "catalogo" / ficha).read_text(encoding="utf-8")
+            self.assert_contiene(("AWS Emulator", f"`{GUIA_DECISIONES}`"), texto)
+
+    def test_documentos_dice_como_tratar_los_supuestos_del_prd(self):
+        self.assert_contiene(REGLAS_DE_SUPUESTOS, guia(GUIA_DOCUMENTOS))
+
+    def test_documentos_trae_las_reglas_de_seguridad_y_los_nombres_oficiales(self):
+        self.assert_contiene(REGLAS_DE_SEGURIDAD, guia(GUIA_DOCUMENTOS))
+        self.assert_contiene([f"| {i} | {nombre} |" for i, nombre in RIESGOS_OWASP.items()], guia(GUIA_DOCUMENTOS))
 
     def test_documentos_dice_que_hacer_con_una_fila_sin_respuesta(self):
         regla = "Un caso que queda como pregunta conserva su fila: deja la marca `[POR ACLARAR: …]` en la celda"
@@ -228,13 +307,59 @@ class TestEjemplo(unittest.TestCase):
     def test_las_reglas_de_llamadas_cuadran_con_la_ficha_que_envia_y_con_los_supuestos(self):
         contratos, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("contratos.md", "rfc.md"))
         envio = leer_ejemplo_arquitectura("funcionalidades/F-002-enviar-recordatorio/ficha.md")
-        self.assertRegex(envio, r"(?m)^\| WhatsApp \|.*\| 5 \| 1 \|$")
+        self.assertRegex(envio, r"(?m)^\| WhatsApp \|.*\| 5 \| 1 \| 10 segundos \|$")
         for frase in ("una sola capa, el proceso de envío, y una sola vez", "más hasta 30 segundos al azar",
                       "5 peticiones a la vez de cada proceso a WhatsApp"):
             self.assertIn(frase, contratos)
         supuestos = rfc[rfc.index("## Supuestos"):]
         for frase in ("con hasta 30 segundos más al azar", "5 mensajes a la vez como máximo"):
             self.assertIn(frase, supuestos)
+
+    def test_los_tamanos_de_las_listas_estan_en_un_solo_lugar(self):
+        contratos = leer_ejemplo_arquitectura("contratos.md")
+        for tema, tamano in TAMANOS_INICIALES.items():
+            self.assertIn(f"| {tema} | {tamano} |", contratos)
+        otros = [leer(ruta) for ruta in (CARPETA_REFERENCIAS / "ejemplo").rglob("*.md") if ruta.name != "contratos.md"]
+        for texto in (*otros, contratos[:contratos.index("## Listas")]):
+            self.assertNotRegex(texto, r"\b(?:20|50) (?:en 50|recordatorios|más recientes|elementos)|hasta (?:20|50)\b")
+
+    def test_lo_que_se_mide_tiene_donde_guardarse_y_cuando_borrarse(self):
+        modelo, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("modelo-de-datos.md", "rfc.md"))
+        pago = leer_ejemplo_arquitectura("funcionalidades/F-005-registrar-pago/ficha.md")
+        conservacion, medicion = seccion(modelo, "Datos sensibles y conservación"), seccion(rfc, "Medición")
+        self.assertIn("| pagado_el |", modelo)
+        self.assertIn("    date pagado_el\n", modelo)
+        self.assertIn("día del pago", conservacion)
+        self.assertIn("se borra con él", seccion(rfc, "Supuestos"))
+        for texto in (medicion, seccion(pago, "Datos")):
+            self.assertIn("`pagado_el`", texto)
+        self.assertIn("Al borrar a su cliente", seccion(pago, "Vencimientos"))
+        self.assertIn("antes de `vence_el`", medicion)
+
+    def test_los_ataques_desde_otra_web_siguen_la_regla_general(self):
+        ataques = [
+            linea for ruta in RUTA_FICHAS.glob("*/ficha.md") for linea in leer(ruta).split("\n")
+            if linea.startswith("| Otra web hace")
+        ]
+        self.assertEqual(len(ataques), 3)
+        for ataque in ataques:
+            with self.subTest(ataque=ataque):
+                self.assertIn("comprueba que la petición viene de la propia web", ataque)
+                self.assertIn("[seguridad](../../seguridad.md#controles)", ataque)
+
+    def test_los_valores_que_la_persona_nota_estan_en_los_supuestos(self):
+        supuestos = seccion(leer_ejemplo_arquitectura("rfc.md"), "Supuestos")
+        controles = seccion(leer_ejemplo_arquitectura("seguridad.md"), "Controles")
+        for valor in ("7 días sin uso", "10 ingresos fallidos en 15 minutos", "120 peticiones por minuto"):
+            with self.subTest(valor=valor):
+                self.assertIn(valor, controles)
+                self.assertIn(valor, supuestos)
+
+    def test_el_aviso_que_promete_seguridad_esta_en_observabilidad(self):
+        self.assertIn("se avisa si se disparan", leer_ejemplo_arquitectura("seguridad.md"))
+        observabilidad = seccion(leer_ejemplo_arquitectura("rfc.md"), "Observabilidad")
+        self.assertIn("ingresos fallidos", observabilidad)
+        self.assertIn("límites superados", observabilidad)
 
     def test_los_fallos_delicados_los_respondio_la_usuaria(self):
         respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")

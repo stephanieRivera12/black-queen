@@ -72,7 +72,7 @@ El puntero vive en `docs/ux/.ux-activo.json` y se desactiva al terminar:
 `/black-queen:arquitectura` define cómo se construye el producto, a partir de un PRD aprobado y su UX (si tiene pantallas), un spec o una tarea.
 Pregunta una decisión a la vez, con opciones y una recomendación; un arquitecto escribe los documentos, un revisor los revisa y la usuaria aprueba.
 Deja en `docs/arquitectura/<nombre>/` un `README.md`, el RFC, los ADR, el modelo de datos, la seguridad, los contratos y una ficha con diagramas por funcionalidad.
-Cada ficha dice cuántas veces llama cada pantalla al servidor, para que no crezca con los datos. Una arquitectura aprobada antes de esta regla sigue siendo válida.
+También quedan escritos cuántas veces llama cada pantalla al servidor, cómo se piden las listas que crecen, qué riesgos de seguridad aplican, qué corre en segundo plano y cómo se mide cada KPI. Una arquitectura aprobada antes de estas reglas sigue siendo válida: solo avisa.
 También sirve para retomar la fase o cambiar algo ya decidido: antes de tocar nada, muestra qué documentos hay que repasar.
 
 El puntero vive en `docs/arquitectura/.arquitectura-activo.json` y se desactiva al terminar:

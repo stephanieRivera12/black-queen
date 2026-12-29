@@ -92,13 +92,21 @@ El negocio dice a quién avisar, cuánto debe, cuándo vence y qué día sale el
 
 No aplica: programar solo usa la base de datos.
 
+## Listas
+
+No aplica: la búsqueda de clientes trae pocos y no sigue, y la lista de recordatorios es de la ficha de ver el estado.
+
+## Vencimientos
+
+No aplica: lo que se guarda aquí no caduca. Lo que pasa con un aviso vencido está en la ficha del envío.
+
 ## Seguridad propia
 
 | Abuso | Control |
 |---|---|
 | Programar sobre el cliente de otro negocio cambiando el `cliente_id` | El servidor busca el cliente dentro del negocio de la sesión |
 | Mandar mensajes a quien no los pidió | Sin la confirmación no se crea el cliente. La baja no se puede deshacer desde la web |
-| Otra web hace programar con la sesión abierta | La cookie de sesión no viaja desde otros sitios, según [seguridad](../../seguridad.md) |
+| Otra web hace programar con la sesión abierta | El servidor comprueba que la petición viene de la propia web, según [seguridad](../../seguridad.md#controles) |
 | Meter código en el nombre del cliente | El nombre se muestra como texto y tiene un largo máximo |
 
 ## Diagramas
