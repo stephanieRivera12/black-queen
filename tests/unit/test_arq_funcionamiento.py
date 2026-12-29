@@ -86,7 +86,12 @@ class MedicionTest(ConErrores):
 
     def test_no_aplica_solo_sin_ningun_kpi(self):
         self.assert_error(con_seccion("Medición", RFC, "No aplica: es sencillo."), RFC, "No aplica")
-        archivos = con_seccion("Medición", RFC, "No aplica: es un pedido sin KPI.")
+        self.assert_sin_medicion_que_exigir(con_seccion("Medición", RFC, "No aplica: es un pedido sin KPI."))
+
+    def test_un_pedido_sin_prd_puede_medir_lo_suyo(self):
+        self.assert_sin_medicion_que_exigir(archivos_del_ejemplo())
+
+    def assert_sin_medicion_que_exigir(self, archivos):
         archivos[ENTRADA] = (
             "---\ntipo: spec\nux: docs/ux/taller\nproyecto: nuevo\nfecha: 2026-12-22\n---\n\n"
             "## Pedido\n- T-001 — Programar\n"
@@ -144,6 +149,12 @@ class VencimientosTest(ConErrores):
             for nueva in ("", "por definir", "<x>"):
                 with self.subTest(columna=columna, nueva=nueva):
                     self.assert_error(cambiado(F2, fila, fila.replace(celda, nueva)), F2, columna)
+
+    def test_una_duda_marcada_espera_a_la_aprobacion(self):
+        fila = "| Un recordatorio en Enviando | A los cinco minutos | Pasa a fallido y no se reintenta |"
+        archivos = cambiado(F2, fila, "| Un recordatorio en Enviando | [POR ACLARAR: ¿cuánto se espera?] | |")
+        self.assert_valido(archivos)
+        self.assertTrue(any("AQX-01" in l for l in lineas(archivos, modo=Modo.ESTRICTO)))
 
 
 class CompatibilidadTest(ConErrores):

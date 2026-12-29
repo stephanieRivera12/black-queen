@@ -24,7 +24,7 @@ def prd_con(afecta):
 
 class SupuestosTest(ConErrores):
     def test_cada_supuesto_de_uso_dice_como_se_trata(self):
-        for linea in ("", "- El producto sigue SUP-005.", *(f"- SUP-005: {nada}" for nada in SIN_DECIDIR)):
+        for linea in ("", "- El producto sigue SUP-005.", "- Para SUP-005: se sigue lo recomendado.", *(f"- SUP-005: {nada}" for nada in SIN_DECIDIR)):
             with self.subTest(linea):
                 self.assert_error(en_borrador(RFC, con_linea(linea)), RFC, "SUP-005")
         for linea in ("- **SUP-005:** se sigue WCAG 2.2 AA.", "* SUP-005 : se sigue WCAG 2.2 AA.", "SUP-005: se sigue."):

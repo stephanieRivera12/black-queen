@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from typing import FrozenSet, Iterator, Optional, Sequence, Tuple
+from typing import FrozenSet, Iterator, Sequence, Tuple
 
 from arquitectura_validador.constantes import (
     AQF_04, AQR_06, ARREGLO_A_LA_VEZ, ARREGLO_CANTIDAD, ARREGLO_CUALES, ARREGLO_MOMENTO, ARREGLO_MOMENTO_REPETIDO,
