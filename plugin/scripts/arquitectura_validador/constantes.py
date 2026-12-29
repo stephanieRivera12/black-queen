@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Tuple
 
 FASE_GENERAL = "general"
 FASE_FUNCIONALIDAD = "funcionalidad"
@@ -718,6 +718,123 @@ ARREGLO_KPI_SIN_DETALLE = "Di qué dato se guarda y cuándo, o por qué se mide 
 MOTIVO_VENCIMIENTO_SIN_DECIDIR = "Falta decidir \"{columna}\" en Vencimientos"
 ARREGLO_VENCIMIENTO_SIN_DECIDIR = "Llena esa celda; lo que ve la persona sale del PRD, y lo demás " + DECIDE_ARQUITECTO
 
+# --- Dependencias ---------------------------------------------------------------------------------
+
+SECCION_DEPENDENCIAS = "Dependencias"
+COLUMNA_VIVE = "Dónde vive"
+COLUMNA_PUEDE_USAR = "Puede usar"
+COLUMNAS_DEPENDENCIAS = (COLUMNA_PARTE, COLUMNA_VIVE, COLUMNA_PUEDE_USAR)
+PARTE_REGLAS = "Reglas del negocio"
+PARTE_ARRANQUE = "Arranque"
+USA_NADA = "Nada"
+USA_TODO = "Todo"
+SEPARADOR_CIRCULO = " → "
+
+MOTIVO_SIN_REGLAS_DEL_NEGOCIO = f"En Dependencias falta la fila \"{PARTE_REGLAS}\""
+ARREGLO_SIN_REGLAS_DEL_NEGOCIO = (
+    f"Añádela con \"{USA_NADA}\" en Puede usar; si el producto no tiene reglas propias, \"No aplica: <razón>\""
+)
+MOTIVO_REGLAS_USAN = f"\"{PARTE_REGLAS}\" dice que puede usar \"{{valor}}\""
+ARREGLO_REGLAS_USAN = (
+    f"Escribe \"{USA_NADA}\": las reglas declaran lo que necesitan y otra parte lo cumple; " + DECIDE_ARQUITECTO
+)
+MOTIVO_PARTE_SIN_NOMBRE = "Una fila de Dependencias no tiene un nombre propio en Parte"
+ARREGLO_PARTE_SIN_NOMBRE = f"Nombra la parte; \"{USA_NADA}\" y \"{USA_TODO}\" solo valen en Puede usar"
+MOTIVO_PARTE_REPETIDA = "La parte \"{parte}\" está repetida en Dependencias"
+ARREGLO_PARTE_REPETIDA = "Deja una sola fila por parte"
+MOTIVO_PARTE_SIN_LUGAR = "Falta decidir \"Dónde vive\" de \"{parte}\""
+ARREGLO_PARTE_SIN_LUGAR = "Escribe su carpeta; " + DECIDE_ARQUITECTO
+MOTIVO_PARTE_SIN_USO = "Falta decidir \"Puede usar\" de \"{parte}\""
+ARREGLO_USO = (
+    f"Escribe \"{USA_NADA}\" o nombres de la columna Parte separados por comas; " + DECIDE_ARQUITECTO
+)
+MOTIVO_USA_TODO = f"\"{{parte}}\" dice \"{USA_TODO}\", que solo vale para {PARTE_ARRANQUE}"
+MOTIVO_USA_ARRANQUE = "\"{parte}\" usa \"{usada}\", y ninguna parte puede"
+MOTIVO_USA_INEXISTENTE = "\"{parte}\" usa \"{usada}\", que no está en la columna Parte"
+MOTIVO_SE_USA_A_SI_MISMA = "\"{parte}\" se usa a sí misma"
+ARREGLO_QUITA_EL_USO = "Quítala de su Puede usar; " + DECIDE_ARQUITECTO
+MOTIVO_CIRCULO = "Hay partes que se usan en círculo: {circulo}"
+ARREGLO_CIRCULO = "Quita uno de esos usos: una declara lo que necesita y la otra lo cumple; " + DECIDE_ARQUITECTO
+
+# --- Operación ------------------------------------------------------------------------------------
+
+SECCION_OPERACION = "Operación"
+TEMA_RECUPERACION = "Recuperación"
+TEMA_AVISOS = "Avisos"
+ETIQUETA_CAIDO = "Caído"
+ETIQUETA_PERDIDA = "Pérdida"
+ETIQUETA_COPIAS = "Copias"
+ETIQUETA_RECIBE = "Recibe"
+ETIQUETA_HACE = "Hace"
+# Lo que responde cada tema, con el nombre que lleva delante: "Decide: <quién>".
+ETIQUETAS_DE_OPERACION: Mapping[str, Tuple[str, ...]] = {
+    TEMA_RECUPERACION: (ETIQUETA_CAIDO, ETIQUETA_PERDIDA, ETIQUETA_COPIAS),
+    "Versión mala": ("Señal", "Vuelta", "Datos"),
+    TEMA_AVISOS: (ETIQUETA_RECIBE, ETIQUETA_HACE),
+    "Incidente": ("Cortar", "Decide", "Avisar"),
+}
+PATRON_ETIQUETA_DE_OPERACION = r"(?i)(?<!\w)({etiquetas})\s*:"
+# Hasta dos decimales: "1.000 horas" no se lee como una hora.
+_TIEMPO = rf"(?P<cantidad>[0-9]{{1,6}}(?:[.,][0-9]{{1,2}})?)\s*(?P<unidad>{_UNIDADES})(?!\w)"
+PATRON_PLAZO = rf"(?i)\s*(?:hasta\s+)?{_TIEMPO}"
+PATRON_FRECUENCIA = rf"(?i)\s*cada\s+{_TIEMPO}"
+# Por la primera letra de la unidad.
+SEGUNDOS_POR_UNIDAD: Mapping[str, int] = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+COMA_DECIMAL = ","
+PUNTO_DECIMAL = "."
+
+ARREGLO_TEMA_DE_OPERACION = (
+    "Añade su fila con {etiquetas}. Los plazos y quién recibe los avisos salen de \"## Respuestas\"; si la usuaria no "
+    "lo sabe, propón un valor y escríbelo en Supuestos"
+)
+MOTIVO_SIN_ETIQUETA = "En Operación, \"{tema}\" no dice \"{etiqueta}:\""
+MOTIVO_AVISO_A_MEDIAS = "En Operación, los avisos dicen {recibe} \"Recibe:\" y {hace} \"Hace:\""
+ARREGLO_AVISO_A_MEDIAS = "Cada aviso lleva los dos: quién lo recibe y qué hace al recibirlo"
+MOTIVO_PLAZO = "\"{etiqueta}:\" dice \"{valor}\" y debe empezar por un tiempo"
+ARREGLO_PLAZO = "Escribe un número y su unidad, en minutos, horas o días, como \"{etiqueta}: 8 horas\""
+MOTIVO_FRECUENCIA = "\"Copias:\" dice \"{valor}\" y no da cada cuánto se hacen"
+ARREGLO_FRECUENCIA = "Escribe \"Copias: cada 24 horas\", con su número, o \"Copias: No aplica: <razón>\" sin datos"
+MOTIVO_COPIAS_INSUFICIENTES = "Las copias no alcanzan: se hacen cada {copias} y solo se acepta perder {perdida}"
+ARREGLO_COPIAS_INSUFICIENTES = (
+    "Haz copias más seguidas, o pregúntale a la usuaria si acepta perder más; no cambies su respuesta por tu cuenta"
+)
+
+# --- Costos ---------------------------------------------------------------------------------------
+
+SECCION_COSTOS = "Costos"
+COLUMNA_PIEZA = "Pieza"
+COLUMNAS_DE_COSTO = ("Al inicio", "Al crecer")
+COLUMNA_FUENTE = "Fuente"
+COLUMNAS_COSTOS = (COLUMNA_PIEZA, *COLUMNAS_DE_COSTO, COLUMNA_FUENTE)
+SIN_CONFIRMAR = "sin confirmar"
+# Un número y el código de tres letras de su moneda.
+PATRON_COSTO = r"[0-9]{1,12}(?:[.,][0-9]{1,3}){0,4} ?[A-Z]{3}"
+PATRON_ENLACE_SEGURO = r"https://[^\s/)]"
+PATRON_FECHA = r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])"
+AVISO_DE_GASTO = "aviso de gasto"
+PATRON_AVISO_DE_GASTO = (
+    rf"(?i)\s*(?:[-*+]\s+)?{AVISO_DE_GASTO}\s*:\s*(?:desde\s+)?(?-i:{PATRON_COSTO}) al mes, a (?P<quien>\S.*)"
+)
+
+MOTIVO_PIEZA_SIN_NOMBRE = "Una fila de Costos no nombra su Pieza"
+ARREGLO_PIEZA_SIN_NOMBRE = "Nombra la pieza que se paga"
+MOTIVO_COSTO = "\"{columna}\" dice \"{valor}\" y debe ser un costo mensual, como 7 USD"
+ARREGLO_COSTO = (
+    "Escribe el número y las tres letras de la moneda. Si no lo consultaste en la página oficial, "
+    f"\"{SIN_CONFIRMAR}\": nunca un precio de memoria"
+)
+MOTIVO_COSTO_SIN_FUENTE = "La Fuente de un costo no trae su enlace https y su fecha"
+ARREGLO_COSTO_SIN_FUENTE = (
+    f"Añade el enlace oficial y el día en que lo consultaste, AAAA-MM-DD; "
+    f"si no lo abriste, pon \"{SIN_CONFIRMAR}\" en el costo"
+)
+MOTIVO_SIN_CONFIRMAR_SIN_FUENTE = "La Fuente de un costo sin confirmar está vacía"
+ARREGLO_SIN_CONFIRMAR_SIN_FUENTE = "Di dónde se consulta o de qué depende"
+MOTIVO_SIN_AVISO_DE_GASTO = "Costos no dice desde qué gasto se avisa y a quién en \"Aviso de gasto:\""
+ARREGLO_SIN_AVISO_DE_GASTO = (
+    "Añade bajo la tabla \"Aviso de gasto: 50 USD al mes, a <quién>\", comparado con el presupuesto de entrada.md"
+)
+
 PREFIJO_SUPUESTO = "SUP"
 PATRON_SUPUESTO_TRATADO = r"^\s*(?:[-*+]\s+)?(SUP-\d{3})\s*:(.*)$"
 MOTIVO_SUPUESTO_SIN_TRATAR = "Supuestos no dice cómo se trata {pedido} del PRD"
@@ -746,6 +863,9 @@ AQR_05 = "AQR-05"
 AQR_06 = "AQR-06"
 AQR_07 = "AQR-07"
 AQR_08 = "AQR-08"
+AQR_09 = "AQR-09"
+AQR_10 = "AQR-10"
+AQR_11 = "AQR-11"
 AQF_01 = "AQF-01"
 AQF_02 = "AQF-02"
 AQF_03 = "AQF-03"
@@ -759,7 +879,10 @@ AQX_01 = "AQX-01"
 # Lo que se exige desde una regla posterior a las primeras arquitecturas: (sección, código si falta).
 SECCIONES_DE_CONTRATOS = ((SECCION_LLAMADAS, AQR_06), (SECCION_LISTAS, AQR_06))
 SECCIONES_DE_SEGURIDAD = ((SECCION_RIESGOS, AQR_07), (SECCION_CONTROLES, AQR_07))
-SECCIONES_DEL_RFC = ((SECCION_FUNCIONAMIENTO, AQR_08), (SECCION_MEDICION, AQR_08))
+SECCIONES_DEL_RFC = (
+    (SECCION_FUNCIONAMIENTO, AQR_08), (SECCION_MEDICION, AQR_08), (SECCION_DEPENDENCIAS, AQR_09),
+    (SECCION_OPERACION, AQR_10), (SECCION_COSTOS, AQR_11),
+)
 SECCIONES_NUEVAS_DE_FICHA = ((SECCION_LLAMADAS, AQF_04), (SECCION_LISTAS, AQF_05), (SECCION_VENCIMIENTOS, AQF_05))
 
 _LIBRE = ("{motivo}", "{arreglo}")
@@ -785,6 +908,9 @@ MENSAJES_ARQUITECTURA = {
     AQR_06: _LIBRE,
     AQR_07: _LIBRE,
     AQR_08: _LIBRE,
+    AQR_09: _LIBRE,
+    AQR_10: _LIBRE,
+    AQR_11: _LIBRE,
     AQF_01: _LIBRE,
     AQF_02: ("{id} no tiene ninguna funcionalidad que lo cubra",
              "Añade {id} a cubre en la ficha que lo resuelve, o crea esa ficha"),

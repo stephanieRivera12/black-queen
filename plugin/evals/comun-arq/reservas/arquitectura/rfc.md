@@ -19,6 +19,16 @@ Una aplicación web en Next.js (ADR-001) sobre PostgreSQL (ADR-002).
 
 El diagrama está en la [página de entrada](README.md#cómo-está-construido).
 
+## Dependencias
+
+| Parte | Dónde vive | Puede usar |
+|---|---|---|
+| Reglas del negocio | `src/dominio/` | Nada |
+| Datos | `src/datos/` | Reglas del negocio |
+| Pagos | `src/pagos/` | Reglas del negocio |
+| Web | `src/app/` | Reglas del negocio |
+| Arranque | `src/arranque/` | Todo |
+
 ## Tecnologías
 
 | Para qué | Qué usamos |
@@ -48,6 +58,15 @@ Una plataforma administrada con la base incluida.
 
 Cada reserva queda registrada con su identificador y su hora, sin nombres.
 
+## Operación
+
+| Tema | Regla |
+|---|---|
+| Recuperación | Caído: 24 horas. Pérdida: 24 horas. Copias: cada 24 horas |
+| Versión mala | Señal: no se puede abrir la agenda. Vuelta: la plataforma pone la versión anterior. Datos: se quedan como están, porque una migración no quita nada que la anterior use |
+| Avisos | No aplica: la administración mira la agenda a diario |
+| Incidente | Cortar: la clave de la pasarela. Decide: la administración. Avisar: a quienes reservaron |
+
 ## Medición
 
 | KPI | Dónde se mide | Qué se registra o por qué |
@@ -70,6 +89,14 @@ Cada reserva queda registrada con su identificador y su hora, sin nombres.
 | Qué se queda corto | Qué medida lo avisa | Siguiente paso |
 |---|---|---|
 | La plataforma inicial | La agenda tarda en abrir | Subir de plan |
+
+## Costos
+
+| Pieza | Al inicio | Al crecer | Fuente |
+|---|---|---|---|
+| Plataforma con la base | sin confirmar | sin confirmar | Página de precios de la plataforma que se elija |
+
+Aviso de gasto: 25 USD al mes, a la administración.
 
 ## Decisiones
 

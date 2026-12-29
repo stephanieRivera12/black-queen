@@ -20,7 +20,9 @@ from arquitectura_validador.dominio.errores import ErrorArq
 from arquitectura_validador.dominio.lectura import id_de, leer_documento, lista_de
 from arquitectura_validador.dominio.reglas.adr import reglas_adr
 from arquitectura_validador.dominio.reglas.cierre import reglas_cierre
+from arquitectura_validador.dominio.reglas.costos import reglas_costos
 from arquitectura_validador.dominio.reglas.decisiones import reglas_decisiones
+from arquitectura_validador.dominio.reglas.dependencias import reglas_dependencias
 from arquitectura_validador.dominio.reglas.diagramas import reglas_diagramas_generales, reglas_mermaid
 from arquitectura_validador.dominio.reglas.entrada import reglas_entrada_arq
 from arquitectura_validador.dominio.reglas.exigencias import (
@@ -31,6 +33,7 @@ from arquitectura_validador.dominio.reglas.funcionamiento import reglas_funciona
 from arquitectura_validador.dominio.reglas.general import Generales, entidades_del_modelo, reglas_generales
 from arquitectura_validador.dominio.reglas.llamadas import reglas_llamadas
 from arquitectura_validador.dominio.reglas.listas import reglas_listas
+from arquitectura_validador.dominio.reglas.operacion import reglas_operacion
 from arquitectura_validador.dominio.reglas.seguridad import reglas_seguridad
 from arquitectura_validador.dominio.tipos import DocumentoArq, FaseArquitectura, IdPieza
 from prd_validador.constantes import CADENA_VACIA
@@ -135,7 +138,10 @@ def _errores_de_fichas(revision: _Revision) -> Errores:
 
 
 def _errores_de_lo_exigido(documentos: DocumentosExigidos) -> Errores:
-    reglas = (reglas_exigencias, reglas_llamadas, reglas_listas, reglas_seguridad, reglas_funcionamiento)
+    reglas = (
+        reglas_exigencias, reglas_llamadas, reglas_listas, reglas_seguridad, reglas_funcionamiento, reglas_dependencias,
+        reglas_operacion, reglas_costos,
+    )
     return tuple(error for regla in reglas for error in regla(documentos))
 
 

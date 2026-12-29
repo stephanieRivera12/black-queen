@@ -34,6 +34,8 @@ FILA_DE_SERVICIO = (
     "Sale en segundo plano, en el proceso de envío | 5 | 1 | 10 segundos |"
 )
 FILA_DE_KPI = "| KPI-002 | producto | Los mismos dos campos: el promedio de días entre `vence_el` y `pagado_el` |"
+FILA_DE_PARTE = "| Web | `src/web/` | Reglas del negocio |"
+FILA_DE_COSTO = "| Proceso web | 7 USD | 25 USD | [Render](https://render.com/pricing), 2026-12-29 |"
 FILA_DE_RIESGO = (
     "| A03: piezas de terceros con fallos | Sí | Usa paquetes de otros | Versiones fijas y revisión automática en cada cambio |"
 )
@@ -87,6 +89,24 @@ def en_un_supuesto(texto):
     archivos = archivos_del_ejemplo()
     archivos["rfc.md"] = archivos["rfc.md"].replace("- SUP-005:", texto)
     return archivos
+
+
+def en_la_recuperacion(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["rfc.md"] = archivos["rfc.md"].replace("| Recuperación | ", f"| Recuperación | {texto}")
+    return archivos
+
+
+def en_el_aviso_de_gasto(texto):
+    archivos = archivos_del_ejemplo()
+    archivos["rfc.md"] = archivos["rfc.md"].replace("Aviso de gasto: ", f"Aviso de gasto: {texto}")
+    return archivos
+
+
+def cadena_de_partes(tamano):
+    """Cada parte usa la siguiente y la última no usa ninguna: hay que recorrerla entera."""
+    fila = "x | P{} |\n| P{} | "
+    return "".join(fila.format(n, n) for n in range(tamano // len(fila))) + "x"
 
 
 def muchas_listas(tamano):
@@ -156,6 +176,15 @@ def casos():
         yield f"{hostil} en un KPI", en_la_tabla_de("rfc.md", FILA_DE_KPI, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
     for hostil in (" ", "- ", "SUP-005 ", "SUP-005: por definir "):
         yield f"{hostil} en un supuesto", en_un_supuesto, repetido_y_otra_cosa(hostil), UNA_LINEA
+    for columna, hostil in ((0, "a"), (1, ","), (2, "Datos,"), (2, "Web, ")):
+        yield f"{hostil} en una dependencia", en_la_tabla_de("rfc.md", FILA_DE_PARTE, columna), en_una_linea(hostil), UNA_LINEA
+    yield "cadena de partes", en_la_tabla_de("rfc.md", FILA_DE_PARTE, 1), cadena_de_partes, ACUMULACION
+    for hostil in ("Caído:", "Caído ", "Copias: cada 1", "hasta ", "0", "Pérdida: 0 "):
+        yield f"{hostil} en la recuperación", en_la_recuperacion, repetido_y_otra_cosa(hostil), UNA_LINEA
+    for columna, hostil in ((1, "1"), (1, "1,1"), (3, "https://"), (3, "2026-12-29 "), (3, "2026-12-")):
+        yield f"{hostil} en un costo", en_la_tabla_de("rfc.md", FILA_DE_COSTO, columna), repetido_y_otra_cosa(hostil), UNA_LINEA
+    for hostil in (" ", "- ", "desde ", "1", "1,1", "5 USD al mes, a "):
+        yield f"{hostil} en el aviso de gasto", en_el_aviso_de_gasto, repetido_y_otra_cosa(hostil), UNA_LINEA
     yield "muchas listas", en_la_tabla_de(F4, FILA_DE_LISTA, 1), muchas_listas, ACUMULACION
     comillas = lambda n: 'a[\n' + LINEA_SIN_COMILLAS * (n // len(LINEA_SIN_COMILLAS))
     yield "comilla sin cerrar", en_flujo, comillas, TEXTO_EN_LINEAS

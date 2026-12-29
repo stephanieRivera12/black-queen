@@ -28,6 +28,17 @@ El diagrama está en la [página de entrada](README.md#cómo-está-construido).
 
 Las reglas de Clientes y Recordatorios no dependen de la web, de la base ni de WhatsApp. Llegan a ellos por abstracciones.
 
+## Dependencias
+
+| Parte | Dónde vive | Puede usar |
+|---|---|---|
+| Reglas del negocio | `src/reglas/`, con una carpeta por módulo y las abstracciones que necesitan | Nada |
+| Base de datos | `src/datos/` | Reglas del negocio |
+| WhatsApp | `src/whatsapp/` | Reglas del negocio |
+| Web | `src/web/` | Reglas del negocio |
+| Envío | `src/envio/` | Reglas del negocio |
+| Arranque | `src/arranque/`, uno por proceso: conecta cada abstracción con su pieza | Todo |
+
 ## Tecnologías
 
 | Para qué | Qué usamos |
@@ -68,6 +79,15 @@ Se vigilan tres medidas al día: envíos hechos en su día (NFR-002), mensajes q
 
 Se avisa a quien mantiene el producto si el proceso de envío se detiene o si en una hora hay más de 100 ingresos fallidos o límites superados.
 
+## Operación
+
+| Tema | Regla |
+|---|---|
+| Recuperación | Caído: 8 horas. Pérdida: 1 hora. Copias: cada 10 minutos, porque la plataforma deja volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos. Al volver, lo que debía salir en el rato perdido pasa a fallido: el mensaje pudo salir |
+| Versión mala | Señal: tras publicar, el envío se detiene o fallan más del 5 % de los mensajes. Vuelta: la plataforma pone otra vez la versión anterior. Datos: se quedan como están, porque una migración nunca quita ni renombra algo que la versión anterior todavía usa |
+| Avisos | Envío detenido. Recibe: Ana Torres, por correo. Hace: lo reinicia y, si sigue igual, vuelve a la versión anterior. Más de 100 ingresos fallidos o límites superados en una hora. Recibe: Ana Torres, por correo. Hace: revisa qué cuentas entraron en ese rato y les cierra la sesión |
+| Incidente | Cortar: la clave filtrada, que se cambia enseguida; si se filtraron datos, también todas las sesiones. Decide: Ana Torres. Avisar: a los negocios afectados, para que avisen a sus clientes |
+
 ## Medición
 
 | KPI | Dónde se mide | Qué se registra o por qué |
@@ -94,6 +114,22 @@ Se avisa a quien mantiene el producto si el proceso de envío se detiene o si en
 | El proceso de envío | Los envíos en su día bajan del 99 % | Darle su propio despliegue y correr más de una copia |
 | La tabla como cola | Lo pendiente se acumula y la base responde más lento | Añadir un sistema de colas aparte |
 | Las consultas de estado | La lista de recordatorios tarda en abrir | Revisar índices antes de pensar en una caché |
+| El [límite diario de WhatsApp](https://developers.facebook.com/docs/whatsapp/messaging-limits), consultado el 2026-12-29: 250 personas distintas en 24 horas para una cuenta nueva | Un día con más de 200 clientes por avisar | Verificar el negocio ante WhatsApp, que lo sube a 2.000 |
+
+## Costos
+
+Cuánto cuesta al mes con el uso de NFR-004: 50 negocios y 2.000 recordatorios al inicio, 500 y 20.000 al crecer.
+
+| Pieza | Al inicio | Al crecer | Fuente |
+|---|---|---|---|
+| Proceso web | 7 USD | 25 USD | [Render](https://render.com/pricing), 2026-12-29 |
+| Proceso de envío | 7 USD | 7 USD | [Render](https://render.com/pricing), 2026-12-29 |
+| PostgreSQL, sin contar 0,30 USD por cada GB guardado | 6 USD | 19 USD | [Render](https://render.com/pricing), 2026-12-29 |
+| Mensajes de WhatsApp | sin confirmar | sin confirmar | Cobra por mensaje entregado, según el país de cada cliente: [precios](https://developers.facebook.com/docs/whatsapp/pricing), 2026-12-29 |
+
+Aviso de gasto: 50 USD al mes, a Ana Torres por correo.
+
+Sin los mensajes son 20 USD al inicio y 51 USD al crecer, dentro de los 60 USD de presupuesto. Los mensajes van aparte y hay que confirmar su precio antes de publicar.
 
 ## Decisiones
 
@@ -117,6 +153,9 @@ Se avisa a quien mantiene el producto si el proceso de envío se detiene o si en
 ## Supuestos
 
 - SUP-005: la web sigue WCAG 2.2 nivel AA, lo que recomienda el PRD, mientras se pregunta a dueños y clientes. Pedir más después cambia pantallas, no datos ni contratos.
+- La plataforma administrada es Render: de ahí salen los precios y las copias. Con otra se revisan [Operación](#operación) y [Costos](#costos).
+- Si hay que volver a una copia, una baja o un borrado hechos en la última hora se pierden y hay que repetirlos.
+- Si se filtran datos, se avisa a los negocios afectados. Falta confirmar qué más exige la ley de su país.
 - Los recordatorios salen a una misma hora del día, con la zona horaria del negocio.
 - El aviso de un envío fallido se ve en la lista de recordatorios de la web.
 - El cliente pide no recibir más mensajes respondiendo BAJA, como le indica el mensaje. No importan las mayúsculas ni los espacios de alrededor, y recibe una confirmación. Cualquier otra respuesta se ignora y no se guarda.

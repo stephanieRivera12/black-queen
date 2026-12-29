@@ -22,17 +22,14 @@ Se sigue la organización que trae el framework (modelo, vista y controlador). L
 
 ## Hasta dónde escala y qué se cambia después
 - ASP.NET Core permite partir una app grande en áreas, cada una con su MVC.
-- Aviso: un cambio en una parte rompe pruebas de otra, o cuesta ubicar el código de un área.
-- Siguiente paso: reorganizar por área del negocio con límites, como hizo Shopify con su app Rails.
+- Aviso: un cambio en una parte rompe pruebas de otra, o cuesta ubicar el código de un área. Siguiente paso: reorganizar por área del negocio con límites, como hizo Shopify con su app Rails.
 
 ## Combina con
 - `despliegue/monolito-modular.md`: es la forma natural de publicarlo.
-- `comunicacion/directa.md`: el controlador llama al modelo en el mismo programa.
+- `comunicacion/directa.md`: el controlador llama a las reglas en el mismo programa.
 
 ## Errores comunes
-- Reglas del negocio en el controlador o en la vista.
-- Llamar MVC a cualquier separación: es un patrón que se cita mal con frecuencia.
-- Escribir las reglas dentro de los modelos del framework, o que llamen directo a la base o a un servicio externo.
+- Escribir reglas del negocio en el controlador, en la vista o dentro de los modelos del framework, o que llamen directo a la base o a un servicio externo.
 
 ## Carpetas
 ```
@@ -42,8 +39,19 @@ app/
   adaptadores/   cumplen esas interfaces con models/ o servicios externos
   views/         pantallas
   controllers/   reciben las peticiones
+  arranque/      conecta los adaptadores con las reglas
 ```
-`models/`, `views/` y `controllers/` son de Rails; `dominio/` y `adaptadores/` las agrega el proyecto.
+`models/`, `views/` y `controllers/` son de Rails; `dominio/`, `adaptadores/` y `arranque/` las agrega el proyecto.
+
+## Dependencias
+| Parte | Dónde vive | Puede usar |
+|---|---|---|
+| Reglas del negocio | `app/dominio/` | Nada |
+| Modelos | `app/models/` | Nada |
+| Adaptadores | `app/adaptadores/` | Modelos, Reglas del negocio |
+| Vistas | `app/views/` | Nada |
+| Controladores | `app/controllers/` | Reglas del negocio, Vistas |
+| Arranque | `app/arranque/` | Todo |
 
 ## Fuentes
 - Ruby on Rails Guides, Getting Started: https://guides.rubyonrails.org/getting_started.html (consultado el 2026-12-22)
