@@ -33,7 +33,7 @@ FILA_DE_SERVICIO = (
     "| WhatsApp | En cada revisión, por lo que ya toca enviar | No agrupa: su API recibe un mensaje por petición. "
     "Sale en segundo plano, en el proceso de envío | 5 | 1 | 10 segundos |"
 )
-FILA_DE_KPI = "| KPI-002 | producto | Lo mismo que el anterior: los días entre el vencimiento y la marca |"
+FILA_DE_KPI = "| KPI-002 | producto | Los mismos dos campos: el promedio de días entre `vence_el` y `pagado_el` |"
 FILA_DE_RIESGO = (
     "| A03: piezas de terceros con fallos | Sí | Usa paquetes de otros | Versiones fijas y revisión automática en cada cambio |"
 )
