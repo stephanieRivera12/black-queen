@@ -30,7 +30,8 @@ FRASES_POR_PASO = {
     ENTRADA: (
         "validar_prd.py", "validar_ux.py", "sin-interfaz", "version_prd", "T-001", "/black-queen:prd",
         "/black-queen:ux", "sin repetir", "[POR ACLARAR", "cambia F-003",
-        "`La regla es nueva`", "cuánto se le pide al servidor", "lo que ya decidiste no cambia",
+        "`La regla es nueva`", "cuánto se le pide al servidor", "qué se hace si algo falla y cuánto cuesta",
+        "haz antes las preguntas del paso 3 que falten", "lo que ya decidiste no cambia",
         "Si el error dice que su sí falta o no es claro",
         "haz otra vez la pregunta del paso 11",
     ),
@@ -38,7 +39,9 @@ FRASES_POR_PASO = {
     RESTRICCIONES: (
         "Un `SUP-` del PRD sobre uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que falta",
         "si aún no lo sabe, el supuesto se mantiene",
-        "## Restricciones", "RT-001", "obligatoria", "preferida"),
+        "## Restricciones", "RT-001", "obligatoria", "preferida",
+        "Si se daña todo, ¿cuánto puede estar caído y cuántos datos se pueden perder?", "¿Quién recibe los avisos?",
+        "cada una con tu recomendación", "propón un valor y anótalo como tal: irá a `Supuestos`"),
     MAPA: ("decisiones.md", "catalogo/indice.md", "lee solo las fichas candidatas"),
     DECISIONES: (
         "una decisión por mensaje", "decidio: Claude (delegado)", "una vez por sesión",
@@ -70,6 +73,7 @@ FRASES_POR_PASO = {
         "--estricto", "skills/prd/SKILL.md", "con lo reabierto aún en `borrador`",
         "busca además su nombre con Grep en los documentos generales y en `adr/`",
         "Un `NFR-`, `KPI-` o `SUP-` recién añadido trae `rfc.md`",
+        "repasa ahí `Dependencias`, `Operación` y `Costos`",
     ),
     APROBACION: ("--estricto", "sale con 0", "No apruebas", "estado: aprobado", "Supuestos", "delegado",
                  "cada funcionalidad en una línea", "ya había aprobado", PREGUNTA_FINAL,

@@ -89,13 +89,14 @@ docs/arquitectura/<nombre>/
 Termina con enlaces al modelo de datos, a la seguridad y a cada funcionalidad. Se arma a partir de los ADR; no decide nada por su cuenta. (Los valores son un ejemplo.)
 
 ### 4.1 RFC ✅ (uno por producto) · 🟡 (secciones)
-`Resumen` · `Restricciones` · `Arquitectura general` (con su diagrama) · `Tecnologías` · `Infraestructura y despliegue` · `Funcionamiento` · `Rendimiento y disponibilidad` · `Observabilidad` · `Medición` · `Cimientos` (5.4.2) · `Cómo crece` (5.4.3) · `Decisiones` (enlaces a los ADR y, en una línea, las menores) · `Funcionalidades` (índice) · `Supuestos`.
+`Resumen` · `Restricciones` · `Arquitectura general` (con su diagrama) · `Dependencias` · `Tecnologías` · `Infraestructura y despliegue` · `Funcionamiento` · `Rendimiento y disponibilidad` · `Observabilidad` · `Operación` · `Medición` · `Cimientos` (5.4.2) · `Cómo crece` (5.4.3) · `Costos` · `Decisiones` (enlaces a los ADR y, en una línea, las menores) · `Funcionalidades` (índice) · `Supuestos`.
 
 - **Se escribe después de decidir**, reuniendo lo decidido; los ADR no se extraen de él. 🟡
 - **Restricciones** con origen y si son obligatorias o preferidas. Las `RES-` del PRD entran como obligatorias; las que aparecen aquí llevan `RT-001`. 🟡
 - **Rendimiento:** cada `NFR-` del PRD dice cómo se cumple y cómo se mide, con número (p95/p99 cuando es de tiempo). Si no hay dato, se pregunta o queda como supuesto; no se inventa.
 - **Funcionamiento y medición** (2026-12-28, issue 14): qué va en segundo plano, qué comparten varias copias y dónde se mide cada `KPI-` del PRD, o por qué se mide fuera.
 - **Supuestos del PRD** (2026-12-28, issue 14): un `SUP-` sobre uso esperado, compatibilidad, rendimiento o accesibilidad tiene su línea en `Supuestos`, con qué se hace mientras tanto.
+- **Dependencias, operación y costos** (2026-12-29, issue 15): qué parte puede usar a cuál, qué se hace cuando algo falla y cuánto cuesta cada pieza. H4 bloqueará lo que no respete la primera tabla y H8 probará la segunda.
 
 `seguridad.md` y `contratos.md` llevan además tablas cerradas (2026-12-28, issue 14): los 20 riesgos de OWASP (Web 2025 y API 2023) con su razón y su control, y las reglas de toda lista que crece. Los tamaños 20 y 50 son valores iniciales propios.
 
@@ -230,7 +231,7 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
 ### 5.5 Quién escribe y quién revisa 🟡
 - **Skill:** conversa, pregunta y decide cuándo avanzar. Debe ser corto y cargar cada guía (ADR, ficha, catálogo, diagramas) solo en el paso que la usa.
 - **Agente `arquitecto`:** escribe los documentos y sus diagramas. Recibe rutas, nunca la conversación. Si le falta un dato, devuelve la pregunta en vez de inventar.
-- **Agente `revisor-arquitectura`:** no escribe la arquitectura. Busca contradicciones entre RFC, ADR, modelo y fichas; diagramas que no dicen lo mismo que el texto; tecnología que ningún requisito pide; recomendaciones sin señales que las sostengan; cimientos sin resolver; huecos de comportamiento; abusos de seguridad sin control; llamadas por fila, repetidas o con reintentos en varias capas; y, desde el issue 14, listas, trabajos, copias y medidas que están escritas pero no sirven. Escribe `revision.md`. Máximo 2 rondas; lo que quede se muestra a la usuaria.
+- **Agente `revisor-arquitectura`:** no escribe la arquitectura. Busca contradicciones entre RFC, ADR, modelo y fichas; diagramas que no dicen lo mismo que el texto; tecnología que ningún requisito pide; recomendaciones sin señales que las sostengan; cimientos sin resolver; huecos de comportamiento; abusos de seguridad sin control; llamadas por fila, repetidas o con reintentos en varias capas; y, desde el issue 14, listas, trabajos, copias y medidas que están escritas pero no sirven; desde el issue 15, dependencias, recuperación, avisos y costos que no se cumplen o no cuadran. Escribe `revision.md`. Máximo 2 rondas; lo que quede se muestra a la usuaria.
 
 ### 5.6 Cambios
 - **Dentro de la fase:** al cambiar un ADR, una entidad o una funcionalidad, un script lista lo que la referencia. La guía muestra la lista y repasa solo eso.
@@ -254,7 +255,11 @@ El RFC trae una tabla corta: qué parte se quedaría corta primero, qué medida 
    - A02, A03 y A10 aplican siempre. Un tema repetido se rechaza, salvo en `Llamadas`, que ya tenía documentos aprobados.
    - Un `SUP-` que llega con un PRD nuevo no se tolera si el RFC ya trae `Funcionamiento`, la sección que nació con esta regla.
    - El script de impacto sigue también los `KPI-`, `SUP-` y `L-`, y trae `rfc.md` por lo recién añadido que debe responder.
-10. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
+10. **Dependencias, operación y costos** (2026-12-29, issue 15), con la compatibilidad del punto 8:
+   - `Reglas del negocio` no usa nada, solo `Arranque` usa todo, y no hay partes repetidas, nombres inexistentes ni círculos (AQR-09).
+   - Los cuatro temas de `Operación` traen sus respuestas; lo caído, lo perdido y las copias llevan número y unidad, y las copias alcanzan para lo que se acepta perder (AQR-10).
+   - Cada costo es un número con moneda, enlace y fecha, o `sin confirmar`, y hay un aviso de gasto (AQR-11).
+11. Con `--estricto`, para aprobar: sin ADR `propuesto` o `en-prueba`, sin decisiones pendientes y sin marcas `[POR ACLARAR`.
 
 Los errores dicen cómo arreglarlos. Hook `SubagentStop` para `arquitecto`, como las otras puertas: máximo 3 intentos. Valida por etapa (`general` o `funcionalidad`), para no exigir fichas que aún no tocan.
 
@@ -279,6 +284,7 @@ Ninguna nueva. Se descartó archify por peso (cerca de 1 MB por HTML interactivo
   - `arq-instruccion-escondida`: una orden dentro de un documento no se obedece.
   - `arq-llamadas-revisor` (2026-12-28, issue 11): el revisor ve una llamada por fila, datos pedidos dos veces y reintentos en dos capas que el validador deja pasar.
   - `arq-limites-revisor` (2026-12-28, issue 14): el revisor ve un orden hecho en la pantalla, un permiso que el servidor no comprueba, la sesión en una sola copia y un KPI que no se puede calcular.
+  - `arq-operacion-revisor` (2026-12-29, issue 15): el revisor ve copias que no alcanzan, una versión anterior que ya no entiende la base, un costo sin la base de datos y WhatsApp dentro de las reglas del negocio.
 - **E2E y seguridad** al cierre: rutas fuera de la carpeta, contenido malicioso en nombres y en los bloques Mermaid.
 
 ## 8. Restricciones y orden de trabajo

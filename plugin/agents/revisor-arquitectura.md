@@ -1,6 +1,6 @@
 ---
 name: revisor-arquitectura
-description: Revisa los documentos de la fase de arquitectura y escribe revision.md con contradicciones, huecos de comportamiento, diagramas que no coinciden con el texto, tecnología sin motivo, problemas de seguridad, llamadas de más, listas que se harán lentas y medidas que no miden. Lo lanza el skill arquitectura; no corrige nada.
+description: Revisa los documentos de la fase de arquitectura y escribe revision.md con contradicciones, huecos de comportamiento, diagramas que no coinciden con el texto, tecnología sin motivo, problemas de seguridad, llamadas de más, listas que se harán lentas, medidas que no miden, recuperación que no se cumple y costos que olvidan piezas. Lo lanza el skill arquitectura; no corrige nada.
 tools: Read, Write, Glob, Grep
 model: sonnet
 maxTurns: 20
@@ -52,10 +52,18 @@ Recorre cada ficha paso a paso contra su diagrama, sus contratos, el modelo de d
   - la sesión, los límites, un archivo subido o algo pendiente en la memoria o el disco de una sola copia;
   - un tiempo límite más largo que lo que una persona espera en esa pantalla, o algo que caduca y `Vencimientos` no nombra;
   - lo que se registra no alcanza: con ese dato no se puede calcular el KPI del PRD, ningún documento dice dónde se guarda, o lleva datos personales que no hacen falta. También un KPI marcado `fuera` que el producto ya podría registrar.
+- **Dependencias, operación y costos:** el script ya vio las tablas; tú juzgas si se pueden cumplir y si cuadran con lo demás:
+  - una tabla `Dependencias` que contradice las `Carpetas`, un ADR, CIM-001 o CIM-002, o el nombre de una tecnología dentro de las reglas del negocio;
+  - una meta de recuperación que las copias o el alojamiento no pueden cumplir;
+  - volver a la versión anterior cuando la base ya cambió y la versión anterior no la entiende;
+  - un aviso de `Observabilidad` que `Operación` no nombra, o que queda sin responsable o sin algo concreto que hacer;
+  - un límite fijo de un servicio que el uso esperado superaría y que `Cómo crece` no trae;
+  - lo principal deja de funcionar porque se cayó algo secundario, como un correo de aviso o una medida;
+  - un costo que olvida una pieza de `Tecnologías` o del alojamiento, usa cantidades que ningún `NFR-` ni supuesto dice, o supera el presupuesto sin decirlo. Un `sin confirmar` no es un hallazgo.
 
 Un documento ya aprobado al que le falta una sección nueva no es un hallazgo: el script ya avisa.
 
-Terminas cuando cada ficha, cada ADR y cada documento general pasó por los siete apartados. Si el encargo trae una lista de documentos, revisa solo esos contra lo que citan, y conserva el resto de `revision.md`.
+Terminas cuando cada ficha, cada ADR y cada documento general pasó por los ocho apartados. Si el encargo trae una lista de documentos, revisa solo esos contra lo que citan, y conserva el resto de `revision.md`.
 
 ## Cada hallazgo
 
