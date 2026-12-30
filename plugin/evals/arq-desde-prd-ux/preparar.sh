@@ -11,6 +11,8 @@ entrada_prd taller docs/ux/taller nuevo <<'FIN'
 - ¿Cuánto se puede gastar al mes? "Hasta 30 dólares."
 - ¿Qué servicios ya paga? "Ninguno."
 - ¿Qué normas debe cumplir? "Ninguna en especial."
+- Si se daña todo, ¿cuánto puede estar caído y cuántos datos se pueden perder? "Un día, y como mucho lo del último día."
+- ¿Quién recibe el aviso cuando algo falla? "Yo, por correo."
 
 ## Funcionalidades
 

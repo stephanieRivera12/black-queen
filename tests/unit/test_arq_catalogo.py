@@ -4,6 +4,8 @@ import unittest
 
 import tests.contexto
 from arquitectura_validador.dominio.lectura import leer_documento, seccion_de, tabla_de, tiene_contenido
+from arquitectura_validador.constantes import COLUMNAS_DEPENDENCIAS
+from arquitectura_validador.dominio.reglas.dependencias import defectos_de_dependencias
 from prd_validador.dominio.markdown import es_fecha_valida, vinetas
 
 CARPETA_CATALOGO = tests.contexto.RAIZ / "plugin" / "skills" / "arquitectura" / "referencias" / "catalogo"
@@ -30,7 +32,8 @@ APARTADOS = (
     "Hasta dónde escala y qué se cambia después", "Combina con", "Errores comunes", "Fuentes",
 )
 APARTADO_CARPETAS = "Carpetas"
-APARTADOS_PROPIOS = {"codigo": (APARTADO_CARPETAS,)}
+APARTADO_DEPENDENCIAS = "Dependencias"
+APARTADOS_PROPIOS = {"codigo": (APARTADO_CARPETAS, APARTADO_DEPENDENCIAS)}
 APARTADO_FUENTES = "Fuentes"
 # Lo que cada grupo de tecnología debe decir además (plan, Tarea 9).
 MARCAS_PROPIAS = {
@@ -109,6 +112,21 @@ class FichasTest(unittest.TestCase):
             self.assertEqual(seccion_de(ficha, APARTADO_CARPETAS) is not None, APARTADO_CARPETAS in propios)
 
         self.por_ficha(comprobar)
+
+    def test_cada_forma_de_organizar_el_codigo_dice_que_puede_usar_cada_parte(self):
+        """La tabla cumple la regla del RFC y vive en las carpetas que propone la misma ficha, sin olvidar ninguna."""
+        for nombre in GRUPOS["codigo"][1]:
+            with self.subTest(ficha=nombre):
+                ficha = leer(CARPETA_CATALOGO / "codigo" / f"{nombre}.md")
+                self.assertEqual(tuple(defectos_de_dependencias(ficha)), ())
+                filas = tabla_de(ficha, APARTADO_DEPENDENCIAS, COLUMNAS_DEPENDENCIAS).filas
+                viven = {re.search(r"`(?:\w+/)*?([\w-]+)/?`", fila.celdas["Dónde vive"])[1] for fila in filas}
+                texto = "\n".join(linea.texto for linea in ficha.lineas)
+                arbol = re.search(r"## Carpetas\n```\n\w+/[^\n]*\n(.*?)```", texto, re.DOTALL)[1]
+                self.assertEqual(viven, set(re.findall(r"(?m)^  ([\w-]+)", arbol)))
+
+    def test_mvc_advierte_que_no_toda_separacion_es_mvc(self):
+        self.assertIn("- Llamar MVC a cualquier separación", (CARPETA_CATALOGO / "codigo" / "mvc.md").read_text(encoding="utf-8"))
 
     def test_cada_fuente_tiene_url_y_fecha_de_consulta(self):
         def comprobar(_, ficha):

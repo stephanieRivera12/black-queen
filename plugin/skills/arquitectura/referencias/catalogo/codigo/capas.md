@@ -39,7 +39,16 @@ src/
   presentacion/   pantallas y controladores
   dominio/        reglas e interfaces; no importa el framework ni la base
   datos/          implementa esas interfaces
+  arranque/       conecta los datos con las reglas
 ```
+
+## Dependencias
+| Parte | Dónde vive | Puede usar |
+|---|---|---|
+| Reglas del negocio | `src/dominio/` | Nada |
+| Presentación | `src/presentacion/` | Reglas del negocio |
+| Datos | `src/datos/` | Reglas del negocio |
+| Arranque | `src/arranque/` | Todo |
 
 ## Fuentes
 - Martin Fowler, Presentation Domain Data Layering: https://martinfowler.com/bliki/PresentationDomainDataLayering.html (consultado el 2026-12-22)

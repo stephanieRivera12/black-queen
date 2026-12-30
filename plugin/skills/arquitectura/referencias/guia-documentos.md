@@ -11,6 +11,7 @@ Cada cosa se escribe en un solo sitio y los demás la enlazan. Si vale para todo
 | Llamadas | `contratos.md`: reglas de agrupar, caché, reintentos y máximos | Qué llama cada pantalla y cada servicio, y cuántas veces |
 | Listas | `contratos.md`: tamaños y reglas de toda lista que crece | Qué lista crece, su orden, sus filtros y cómo se pide más |
 | Funcionamiento | `rfc.md`: qué va en segundo plano, varias copias y cómo se mide cada `KPI-` | El tiempo límite de cada servicio y lo que vence |
+| Dependencias, operación y costos | `rfc.md`: qué parte usa a cuál, qué se hace si algo falla y cuánto cuesta al mes | Qué ve la persona si un servicio se cae |
 | Seguridad | `seguridad.md`: los 20 riesgos de OWASP, sesión, límites, permisos, secretos y registros | Los abusos de esta funcionalidad y su control |
 | Decisiones | ADR o una línea en el RFC | Los ADR que la afectan, en `adr` |
 
@@ -19,17 +20,29 @@ Usa en todas partes los nombres del modelo de datos. Una sección que no aplica 
 ## RFC
 
 - `Restricciones`: las `RES-` del PRD, que son obligatorias, y las `RT-` de `entrada.md`.
+- `Dependencias` va después de `Arquitectura general`, con la tabla `Parte | Dónde vive | Puede usar`. Parte de la que trae la ficha del catálogo que se eligió y usa las carpetas de este proyecto. Sin reglas propias o sin código por partes, `No aplica: <razón>`:
+  - Siempre hay una fila `Reglas del negocio`, con `Nada`: no conoce la web, la base ni el nombre de ninguna tecnología. Declara lo que necesita y otra parte lo cumple.
+  - `Puede usar` es `Nada`, `Todo` o nombres de la columna `Parte`, separados por comas y sin círculos. Solo `Arranque` puede llevar `Todo`, y nadie la usa: es quien conecta las piezas al encender.
 - `Funcionamiento` va después de `Infraestructura y despliegue`, con la tabla `Tema | Regla` y estos dos temas:
   - **Segundo plano:** qué se hace sin que nadie espere, dónde queda lo pendiente para que un reinicio no lo pierda y qué pasa si un trabajo se repite. Si no hay nada, "No se usa" y por qué.
   - **Varias copias:** qué comparten dos copias encendidas a la vez. La sesión, los límites, los archivos subidos y lo pendiente nunca viven en la memoria o el disco de una sola, y dos copias no hacen el mismo trabajo dos veces.
 - `Rendimiento y disponibilidad`: cada `NFR-` del PRD, con cómo se cumple y cómo se mide, con número.
-- `Medición` va después de `Observabilidad`, con la tabla `KPI | Dónde se mide | Qué se registra o por qué`. Cada `KPI-` del PRD tiene una fila; sin ninguno, `No aplica: <razón>`:
+- `Operación` va después de `Observabilidad`, con la tabla `Tema | Regla` y estos cuatro temas. Cada regla lleva sus palabras seguidas de dos puntos, porque las lee un script. Los tres últimos admiten `No aplica: <razón>`. La sección entera, solo si nadie más depende del producto y no guarda datos de otras personas:
+  - **Recuperación:** `Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`, con número y unidad y una sola vez cada uno: si hay varias, la meta más exigente en `Caído` y `Pérdida`, y la más espaciada en `Copias`, que es la que limita. Los dos primeros son lo que respondió la usuaria. No perder nada se escribe `0 minutos`. Las copias son las que el alojamiento de verdad hace, nunca más espaciadas que `Pérdida`; si se copia todo el tiempo, `Copias: continua`. Cualquier explicación va tras una coma. Sin datos que guardar, `Pérdida` y `Copias` llevan las dos `No aplica: <razón>`.
+  - **Versión mala:** `Señal: … Vuelta: … Datos: …`. Cómo se nota, cómo se vuelve a la anterior y qué pasa con los datos que ya cambiaron. La versión anterior tiene que entender la base nueva: lo que se quita, se quita en una entrega posterior.
+  - **Avisos:** por cada aviso de `Observabilidad`, su nombre y `Recibe: <quién>. Hace: <qué>`. Un aviso sin respuesta no es un aviso.
+  - **Incidente:** `Cortar: … Decide: … Avisar: …`, si se filtra una clave o un dato personal.
+- `Medición` va después de `Operación`, con la tabla `KPI | Dónde se mide | Qué se registra o por qué`. Cada `KPI-` del PRD tiene una fila; sin ninguno, `No aplica: <razón>`:
   - `producto`: qué dato se guarda, en qué campo del modelo de datos, en qué momento, y cómo sale de ahí el número. Con lo mínimo y sin datos personales que no hagan falta.
   - `fuera`: por qué el producto no puede saberlo y con qué lo mide el PRD.
 - `Cimientos`: di cómo se cumple cada uno en este producto. Si la frase sirve para cualquier otro, no responde.
-- `Cómo crece`: lo primero que se quedaría corto, la medida que lo avisa y el paso siguiente. Siempre hay al menos una fila.
+- `Cómo crece`: lo primero que se quedaría corto, la medida que lo avisa y el paso siguiente. Siempre hay al menos una fila. Un límite fijo de un servicio que el uso esperado pueda alcanzar también va aquí, con enlace y fecha.
+- `Costos` va después de `Cómo crece`, con la tabla `Pieza | Al inicio | Al crecer | Fuente`: el costo mensual de cada pieza de `Tecnologías` y del alojamiento, como `7 USD`. Lo gratuito o ya incluido se escribe `0 USD`. Solo si nada se paga, `No aplica: <razón>`:
+  - Las cantidades de uso salen de los `NFR-` y supuestos que ya existen.
+  - `Fuente` lleva el enlace oficial y la fecha de la consulta. Un precio que nadie consultó es `sin confirmar`, nunca un número de memoria, y `Fuente` dice de qué depende.
+  - Debajo, `Aviso de gasto: <costo> al mes, a <quién>`, y si el total cabe en el presupuesto de `entrada.md`. Si no cabe o falta un precio por confirmar, se dice.
 - `Supuestos`: lo que diste por cierto sin que nadie lo dijera. Un `SUP-` del PRD sobre uso esperado, compatibilidad, rendimiento o accesibilidad es un dato que todavía falta: su línea empieza `- SUP-NNN:` y dice qué se hace mientras tanto y qué cambiaría si resulta falso. No lo trates como un hecho confirmado.
-- `Decisiones`: cada ADR con su enlace. De las demás, copia su `Resultado`.
+- `Decisiones`: cada ADR con su enlace. De las demás, copia su `Resultado` sin los precios, que van en `Costos`.
 
 ## README
 

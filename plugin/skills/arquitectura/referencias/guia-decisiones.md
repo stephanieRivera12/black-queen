@@ -12,7 +12,7 @@ Un tema entra solo si un requisito, una restricción o una pantalla lo necesita,
 
 Usa `catalogo/indice.md` para pasar de las señales del producto a las opciones. "Por si crece" no es una señal: va en `Cómo crece` del RFC.
 
-Un precio, un límite o una versión se consulta en la fuente oficial en ese momento y se escribe con enlace y fecha. Sin fuente, di que no lo sabes.
+Un precio, un límite o una versión se consulta en la fuente oficial en ese momento y se escribe con enlace y fecha. Sin fuente, di que no lo sabes. El arquitecto no consulta la web: el costo mensual de lo elegido, al inicio y al crecer, y sus límites fijos quedan en su `Resultado`, después del `ADR-NNN` si lo tiene, y de ahí salen los `Costos` del RFC.
 
 ## Un servicio de AWS
 

@@ -117,7 +117,7 @@ class FichasTest(unittest.TestCase):
         self.assertEqual(tuple(ruta for ruta in DOCUMENTOS if ruta.startswith("funcionalidades/")), FICHAS)
         for ruta in DOCUMENTOS:
             carpeta = (RUTA_EJEMPLO_ARQUITECTURA / ruta).parent
-            for destino in re.findall(r"\]\(([^)#:\s]+)", leer_ejemplo_arquitectura(ruta)):
+            for destino in re.findall(r"\]\((?!https:)([^)#:\s]+)", leer_ejemplo_arquitectura(ruta)):
                 with self.subTest(ruta, destino=destino):
                     self.assertTrue((carpeta / destino).is_file())
         for indice in (README, RFC):

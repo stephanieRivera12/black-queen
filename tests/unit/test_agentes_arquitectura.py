@@ -68,6 +68,37 @@ APARTADOS_REVISOR = (
     "Seguridad y cimientos",
     "Llamadas",
     "Listas y funcionamiento",
+    "Dependencias, operación y costos",
+)
+LO_QUE_JUZGA_DE_DEPENDENCIAS_OPERACION_Y_COSTOS = (
+    "contradice las `Carpetas`, un ADR, CIM-001 o CIM-002", "el nombre de una tecnología dentro de las reglas del negocio",
+    "una meta de recuperación que las copias o el alojamiento no pueden cumplir",
+    "la base ya cambió y la versión anterior no la entiende", "sin responsable o sin algo concreto que hacer",
+    "un límite fijo de un servicio que el uso esperado superaría",
+    "lo principal deja de funcionar porque se cayó algo secundario",
+    "olvida una pieza de `Tecnologías`", "supera el presupuesto sin decirlo", "o dirigido a nadie, también el de gasto",
+    "un `No aplica` en una de las tres secciones cuya razón no es cierta",
+)
+# De un Resultado: la frase que termina con el enlace a los precios.
+FRASE_DE_PRECIOS = r"(?<=\. )[^()]*\(\[precios\]\([^)]*\), [\d-]+\)\. "
+REGLAS_DE_DEPENDENCIAS = (
+    "`Dependencias` va después de `Arquitectura general`", "`Parte | Dónde vive | Puede usar`",
+    "Siempre hay una fila `Reglas del negocio`, con `Nada`", "Solo `Arranque` puede llevar `Todo`, y nadie la usa",
+    "sin círculos", "ficha del catálogo",
+)
+REGLAS_DE_OPERACION = (
+    "`Operación` va después de `Observabilidad`", "`Caído: <tiempo>. Pérdida: <tiempo>. Copias: cada <tiempo>`",
+    "`Señal: … Vuelta: … Datos: …`", "`Recibe: <quién>. Hace: <qué>`", "`Cortar: … Decide: … Avisar: …`",
+    "nunca más espaciadas que `Pérdida`", "Un aviso sin respuesta no es un aviso",
+    "solo si nadie más depende del producto y no guarda datos de otras personas", "No perder nada se escribe `0 minutos`",
+    "`Copias: continua`", "la meta más exigente en `Caído` y `Pérdida`, y la más espaciada en `Copias`",
+    "copia su `Resultado` sin los precios, que van en `Costos`",
+)
+REGLAS_DE_COSTOS = (
+    "`Costos` va después de `Cómo crece`", "`Pieza | Al inicio | Al crecer | Fuente`", "`sin confirmar`",
+    "nunca un número de memoria", "`Aviso de gasto: <costo> al mes, a <quién>`", "presupuesto de `entrada.md`",
+    "salen de los `NFR-` y supuestos que ya existen", "límite fijo", "Solo si nada se paga",
+    "Lo gratuito o ya incluido se escribe `0 USD`",
 )
 LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO = (
     "un riesgo marcado `No` que este producto sí tiene", "un control que no sirve para ese riesgo",
@@ -82,7 +113,7 @@ LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO = (
 LO_QUE_JUZGA_DE_LAS_LLAMADAS = (
     "por cada fila", "los mismos datos pedidos dos veces", "reintentos en más de una capa", "`Retry-After`",
     "caché compartida", "pestaña oculta", "un grupo sin máximo", "no es un hallazgo: el script ya avisa",
-    "los siete apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
+    "los ocho apartados", "sin espera que crezca y parte al azar, sin respetar `Retry-After`",
     "un `Motivo:` que no explica por qué no se puede agrupar", "una llamada que ningún `Contratos` define",
     "un servicio externo que la ficha usa y su tabla no nombra", "que no se detiene con la pestaña oculta",
     "una regla sin decidir", "una caché que no dice cuánto dura o qué la renueva",
@@ -218,6 +249,11 @@ class TestArquitecto(PruebaDeTextos):
     def test_explica_las_tres_fases(self):
         self.assert_contiene([f"**{fase}**" for fase in FASES_ARQUITECTO], partir(ARQUITECTO)[1])
 
+    def test_la_recuperacion_y_los_avisos_se_preguntan_y_un_precio_no_se_inventa(self):
+        reglas = ("cuánto puede estar caído, cuántos datos se pueden perder o quién recibe el aviso cuando algo falla",
+                  "no la busques de memoria: `sin confirmar`")
+        self.assert_contiene(reglas, partir(ARQUITECTO)[1])
+
     def test_no_decide_que_pasa_tras_un_fallo_delicado(self):
         self.assert_contiene(REGLA_DE_FALLOS, partir(ARQUITECTO)[1])
 
@@ -234,6 +270,9 @@ class TestRevisor(PruebaDeTextos):
 
     def test_juzga_lo_que_el_script_no_puede_de_listas_seguridad_y_funcionamiento(self):
         self.assert_contiene(LO_QUE_JUZGA_DE_LISTAS_SEGURIDAD_Y_FUNCIONAMIENTO, partir(REVISOR)[1])
+
+    def test_juzga_lo_que_el_script_no_puede_de_dependencias_operacion_y_costos(self):
+        self.assert_contiene(LO_QUE_JUZGA_DE_DEPENDENCIAS_OPERACION_Y_COSTOS, partir(REVISOR)[1])
 
     def test_los_apartados_van_en_orden(self):
         cuerpo = partir(REVISOR)[1]
@@ -263,6 +302,12 @@ class TestGuias(PruebaDeTextos):
 
     def test_documentos_trae_las_reglas_de_funcionamiento_y_medicion(self):
         self.assert_contiene(REGLAS_DE_FUNCIONAMIENTO, guia(GUIA_DOCUMENTOS))
+
+    def test_documentos_trae_las_reglas_de_dependencias_operacion_y_costos(self):
+        self.assert_contiene((*REGLAS_DE_DEPENDENCIAS, *REGLAS_DE_OPERACION, *REGLAS_DE_COSTOS), guia(GUIA_DOCUMENTOS))
+
+    def test_decisiones_guarda_los_precios_que_el_arquitecto_no_puede_consultar(self):
+        self.assertIn("El arquitecto no consulta la web", guia(GUIA_DECISIONES))
 
     def test_un_servicio_de_aws_se_revisa_en_el_emulador_antes_de_elegirlo(self):
         self.assert_contiene(REGLAS_DE_AWS, guia(GUIA_DECISIONES))
@@ -302,7 +347,8 @@ class TestEjemplo(unittest.TestCase):
         for resultado in resultados:
             with self.subTest(resultado=resultado):
                 self.assertIn("Se descart", resultado)
-                self.assertIn(resultado.lower(), rfc)
+                self.assertIn(re.sub(FRASE_DE_PRECIOS, "", resultado).lower(), rfc)
+        self.assertNotRegex(seccion(leer_ejemplo_arquitectura("rfc.md"), "Decisiones"), "USD|precios")
 
     def test_las_reglas_de_llamadas_cuadran_con_la_ficha_que_envia_y_con_los_supuestos(self):
         contratos, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in ("contratos.md", "rfc.md"))
@@ -360,6 +406,45 @@ class TestEjemplo(unittest.TestCase):
         observabilidad = seccion(leer_ejemplo_arquitectura("rfc.md"), "Observabilidad")
         self.assertIn("ingresos fallidos", observabilidad)
         self.assertIn("límites superados", observabilidad)
+
+    def test_la_operacion_cumple_lo_que_respondio_la_usuaria(self):
+        respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")
+        rfc = leer_ejemplo_arquitectura("rfc.md")
+        for respuesta, regla in (("vuelva en 8 horas", "Caído: 8 horas"), ("la última hora", "Pérdida: 1 hora"),
+                                 ("Yo, por correo", "Recibe: Ana Torres, por correo")):
+            with self.subTest(respuesta):
+                self.assertIn(respuesta, respuestas)
+                self.assertIn(regla, seccion(rfc, "Operación"))
+        self.assertEqual(seccion(rfc, "Operación").count("Recibe:"), 2)
+
+    def test_lo_consultado_esta_junto_a_su_decision_y_de_ahi_sale_el_rfc(self):
+        decisiones, rfc = (leer_ejemplo_arquitectura(nombre) for nombre in (ARCHIVO_DECISIONES, "rfc.md"))
+        whatsapp, alojamiento = (
+            next(linea for linea in decisiones.splitlines() if linea.startswith(f"| {i} |")) for i in ("D-005", "D-008"))
+        enlaces = set(re.findall(r"https://[^)\s]+", seccion(rfc, "Costos") + seccion(rfc, "Cómo crece")))
+        self.assertEqual(len(enlaces), 3)
+        for enlace in enlaces:
+            self.assertIn(enlace, whatsapp + alojamiento)
+        for dato in ("Render", "7 USD", "25 USD", "6 USD", "19 USD", "0,30 USD", "últimos 3 días", "últimos 10 minutos", "2026-12-29"):
+            with self.subTest(dato):
+                self.assertIn(dato, alojamiento)
+        for dato in ("250 personas", "2.000", "falta confirmar", "2026-12-29"):
+            self.assertIn(dato, whatsapp)
+        self.assertNotIn("Render", seccion(rfc, "Supuestos"))
+        for texto in (seccion(rfc, "Infraestructura y despliegue"), leer_ejemplo_arquitectura("README.md")):
+            self.assertIn("Render", texto)
+
+    def test_los_costos_suman_lo_que_dicen_y_caben_en_el_presupuesto(self):
+        costos = seccion(leer_ejemplo_arquitectura("rfc.md"), "Costos")
+        filas = [linea.split(" | ") for linea in costos.splitlines() if " USD | " in linea]
+        inicio, crecer = (sum(int(fila[columna].split()[0]) for fila in filas) for columna in (1, 2))
+        self.assertIn(f"{inicio} USD al inicio y {crecer} USD al crecer", costos)
+        self.assertIn("Hasta 60 dólares", seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas"))
+        self.assertIn("los 60 USD de presupuesto", costos)
+        self.assertLess(50, crecer)
+        self.assertLessEqual(crecer, 60)
+        for pieza in ("web", "envío", "PostgreSQL", "WhatsApp"):
+            self.assertRegex(costos, rf"(?m)^\| [^|]*{pieza}")
 
     def test_los_fallos_delicados_los_respondio_la_usuaria(self):
         respuestas = seccion(leer_ejemplo_arquitectura(ENTRADA), "Respuestas")

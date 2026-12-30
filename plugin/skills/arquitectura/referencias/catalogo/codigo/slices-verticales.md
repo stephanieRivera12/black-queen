@@ -42,7 +42,18 @@ src/
     anular-cita/
   dominio/           solo reglas que varios slices comparten
   infraestructura/   implementa lo que piden los slices
+  arranque/          conecta la infraestructura con los slices
 ```
+
+## Dependencias
+| Parte | Dónde vive | Puede usar |
+|---|---|---|
+| Reglas del negocio | `src/dominio/` | Nada |
+| Cada slice | `src/funcionalidades/` | Reglas del negocio |
+| Infraestructura | `src/infraestructura/` | Cada slice, Reglas del negocio |
+| Arranque | `src/arranque/` | Todo |
+
+Un slice no usa a otro.
 
 ## Fuentes
 - Jimmy Bogard, Vertical Slice Architecture: https://www.jimmybogard.com/vertical-slice-architecture/ (consultado el 2026-12-22)

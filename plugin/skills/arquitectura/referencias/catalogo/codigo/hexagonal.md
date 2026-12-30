@@ -40,8 +40,16 @@ src/
   dominio/        reglas
   aplicacion/     casos de uso y puertos (interfaces)
   adaptadores/    web, base de datos, servicios externos
-  arranque        conecta adaptadores con puertos
+  arranque/       conecta adaptadores con puertos
 ```
+
+## Dependencias
+| Parte | Dónde vive | Puede usar |
+|---|---|---|
+| Reglas del negocio | `src/dominio/` | Nada |
+| Casos de uso | `src/aplicacion/` | Reglas del negocio |
+| Adaptadores | `src/adaptadores/` | Casos de uso, Reglas del negocio |
+| Arranque | `src/arranque/` | Todo |
 
 ## Fuentes
 - Alistair Cockburn, Hexagonal architecture: https://alistair.cockburn.us/hexagonal-architecture/ (consultado el 2026-12-22)
