@@ -1,7 +1,7 @@
 # black-queen — Diseño del contrato (H3) y el constructor (H4)
 
 Fecha: 2026-12-25
-Estado: **aprobado por la usuaria el 2026-12-25.** Nada construido. Lo que toca definir en PRD, UX y arquitectura salió de aquí a los issues 11 a 14, que van antes del plan de H3 (17). H3 lo recibe y H4 lo comprueba.
+Estado: **reemplazado el 2026-12-30** por `2026-12-30-contrato-diseno.md` (H3) y `2026-12-30-constructor-diseno.md` (H4), ya aprobados. Se conserva como historial.
 Respaldo: hoja de ruta en `docs/research/2026-12-04-software-factory-investigacion.md`; diseño de H2 en `docs/design/2026-12-22-arquitectura-diseno.md`.
 
 Leyenda: ✅ decidido por la usuaria · 🟡 propuesta de Claude, la usuaria puede corregirla.
