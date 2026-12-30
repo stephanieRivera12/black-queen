@@ -11,7 +11,7 @@ from prd_validador.dominio.tipos import Modo
 
 FILA = fila_de("Proceso web", RFC)
 FUENTE = "[Render](https://render.com/pricing), 2026-12-29"
-AVISO = "Aviso de gasto: 50 USD al mes, a Ana Torres por correo."
+AVISO = "Aviso de gasto: 55 USD al mes, a Ana Torres por correo. Al recibirlo, revisa qué pieza subió antes de llegar a los 60."
 
 
 def con_fila(pieza="Proceso web", inicio="7 USD", crecer="25 USD", fuente=FUENTE):

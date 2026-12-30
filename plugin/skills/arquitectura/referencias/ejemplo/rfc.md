@@ -85,7 +85,7 @@ Se avisa a quien mantiene el producto si el proceso de envío se detiene o si en
 |---|---|
 | Recuperación | Caído: 8 horas. Pérdida: 1 hora. Copias: cada 10 minutos, porque Render deja volver a cualquier momento de los últimos 3 días, salvo los últimos 10 minutos. Al volver, lo que debía salir en el rato perdido pasa a fallido: el mensaje pudo salir |
 | Versión mala | Señal: tras publicar, el envío se detiene o fallan más del 5 % de los mensajes. Vuelta: Render pone otra vez la versión anterior. Datos: se quedan como están, porque una migración nunca quita ni renombra algo que la versión anterior todavía usa |
-| Avisos | Envío detenido. Recibe: Ana Torres, por correo. Hace: lo reinicia y, si sigue igual, vuelve a la versión anterior. Más de 100 ingresos fallidos o límites superados en una hora. Recibe: Ana Torres, por correo. Hace: revisa qué cuentas entraron en ese rato y les cierra la sesión |
+| Avisos | Envío detenido. Recibe: Ana Torres, por correo. Hace: lo reinicia y, si sigue igual, vuelve a la versión anterior. Más de 100 ingresos fallidos o límites superados en una hora. Recibe: Ana Torres, por correo. Hace: borra las sesiones guardadas en PostgreSQL, así todos vuelven a entrar, y si sigue detiene la web mientras lo revisa |
 | Incidente | Cortar: la clave filtrada, que se cambia enseguida; si se filtraron datos, también todas las sesiones. Decide: Ana Torres. Avisar: a los negocios afectados, para que avisen a sus clientes |
 
 ## Medición
@@ -127,7 +127,7 @@ Cuánto cuesta al mes con el uso de NFR-004: 50 negocios y 2.000 recordatorios a
 | PostgreSQL, sin contar 0,30 USD por cada GB guardado | 6 USD | 19 USD | [Render](https://render.com/pricing), 2026-12-29 |
 | Mensajes de WhatsApp | sin confirmar | sin confirmar | Cobra por mensaje entregado, según el país de cada cliente: [precios](https://developers.facebook.com/docs/whatsapp/pricing), 2026-12-29 |
 
-Aviso de gasto: 50 USD al mes, a Ana Torres por correo.
+Aviso de gasto: 55 USD al mes, a Ana Torres por correo. Al recibirlo, revisa qué pieza subió antes de llegar a los 60.
 
 Sin los mensajes son 20 USD al inicio y 51 USD al crecer, dentro de los 60 USD de presupuesto. Los mensajes van aparte y hay que confirmar su precio antes de publicar.
 

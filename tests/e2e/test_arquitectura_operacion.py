@@ -11,7 +11,7 @@ CODIGOS = ("AQR-09", "AQR-10", "AQR-11")
 WEB = "| Web | `src/web/` | Reglas del negocio |"
 FILA_DE_DATOS = "| Base de datos | `src/datos/` | Reglas del negocio |"
 COSTO = "| Proceso web | 7 USD |"
-AVISO = "Aviso de gasto: 50 USD al mes, a Ana Torres por correo."
+AVISO = "Aviso de gasto: 55 USD al mes, a Ana Torres por correo. Al recibirlo, revisa qué pieza subió antes de llegar a los 60."
 # (qué dice bien, qué dice mal, código, lo que explica el error)
 DEFECTOS = (
     ("| Reglas del negocio | `src/reglas/`", "| Reglas | `src/reglas/`", "AQR-09", "falta la fila"),
@@ -29,7 +29,7 @@ DEFECTOS = (
     (COSTO, "| Proceso web | unos 7 |", "AQR-11", "nunca un precio de memoria"),
     (f"{COSTO} 25 USD | [Render](https://render.com/pricing), 2026-12-29 |", f"{COSTO} 25 USD | Render |", "AQR-11", "enlace https"),
     (AVISO, "", "AQR-11", "Aviso de gasto"),
-    (AVISO, "Aviso de gasto: 50 USD", "AQR-11", "está mal escrito"),
+    (AVISO, "Aviso de gasto: 55 USD", "AQR-11", "está mal escrito"),
     ("Pérdida: 1 hora", "Pérdida: No aplica: no guarda datos", "AQR-10", "Pérdida:"),
     ("Pérdida: 1 hora.", "Pérdida: 1 hora. Pérdida: 1 día.", "AQR-10", "la más exigente"),
     (WEB, WEB.replace("Web", "Web, móvil"), "AQR-09", "lleva una coma"),
